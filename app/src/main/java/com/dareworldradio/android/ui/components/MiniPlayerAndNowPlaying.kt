@@ -1,0 +1,383 @@
+package com.dareworldradio.android.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.dareworldradio.android.R
+import com.dareworldradio.android.domain.model.PlaybackStatus
+import com.dareworldradio.android.domain.model.PlaybackUiState
+import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
+import com.dareworldradio.android.ui.accessibility.accessibleHeading
+import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
+import com.dareworldradio.android.ui.accessibility.politeLiveRegion
+import com.dareworldradio.android.ui.theme.LocalIsHighContrast
+import java.util.Locale
+
+@Composable
+fun MiniPlayerBar(
+    playbackState: PlaybackUiState,
+    onOpenNowPlaying: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlayStop: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isHighContrast = LocalIsHighContrast.current
+    val playerRegionLabel = stringResource(R.string.player_region_label)
+    val station = playbackState.currentStation
+    val stationName = station?.name ?: stringResource(R.string.player_no_station)
+    val statusText = resolvePlaybackStatusText(playbackState, stationName)
+
+    val playStopLabel = if (playbackState.isActive) {
+        stringResource(R.string.action_stop)
+    } else {
+        stringResource(R.string.action_play)
+    }
+    val openDetailsLabel = stringResource(R.string.now_playing_open_desc, stationName)
+
+    Surface(
+        tonalElevation = 4.dp,
+        border = if (isHighContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { paneTitle = playerRegionLabel },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .accessibleFocusRing()
+                    .clickable(
+                        enabled = station != null,
+                        onClickLabel = openDetailsLabel,
+                        role = Role.Button,
+                        onClick = onOpenNowPlaying,
+                    )
+                    .padding(end = 8.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = stationName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (playbackState.status == PlaybackStatus.ERROR) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (playbackState.status == PlaybackStatus.ERROR) {
+                        Modifier.assertiveLiveRegion()
+                    } else {
+                        Modifier.politeLiveRegion()
+                    },
+                )
+            }
+
+            IconButton(
+                onClick = onPrevious,
+                enabled = station != null,
+                modifier = Modifier
+                    .size(48.dp)
+                    .accessibleFocusRing(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(R.string.action_previous_station),
+                )
+            }
+
+            FilledIconButton(
+                onClick = onTogglePlayStop,
+                enabled = station != null,
+                modifier = Modifier
+                    .size(48.dp)
+                    .accessibleFocusRing(),
+            ) {
+                Icon(
+                    imageVector = if (playbackState.isActive) {
+                        Icons.Rounded.Stop
+                    } else {
+                        Icons.Rounded.PlayArrow
+                    },
+                    contentDescription = playStopLabel,
+                )
+            }
+
+            IconButton(
+                onClick = onNext,
+                enabled = station != null,
+                modifier = Modifier
+                    .size(48.dp)
+                    .accessibleFocusRing(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(R.string.action_next_station),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun NowPlayingDialog(
+    playbackState: PlaybackUiState,
+    isFavorite: Boolean,
+    onPrevious: () -> Unit,
+    onTogglePlayStop: () -> Unit,
+    onNext: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onCopyStreamUrl: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val station = playbackState.currentStation ?: return
+    val statusText = resolvePlaybackStatusText(playbackState, station.name)
+    val playStopText = if (playbackState.isActive) {
+        stringResource(R.string.action_stop)
+    } else {
+        stringResource(R.string.action_play)
+    }
+    val favLabel = if (isFavorite) {
+        stringResource(R.string.action_remove_favorite, station.name)
+    } else {
+        stringResource(R.string.action_add_favorite, station.name)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.now_playing_heading),
+                modifier = Modifier.accessibleHeading(),
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = station.name,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (station.subtitle.isNotBlank()) {
+                    Text(
+                        text = station.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (station.language.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.now_playing_language_label, station.language),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (station.homepage.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.now_playing_homepage_label, station.homepage),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                HorizontalDivider()
+
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = if (playbackState.status == PlaybackStatus.ERROR) {
+                        Modifier.assertiveLiveRegion()
+                    } else {
+                        Modifier.politeLiveRegion()
+                    },
+                )
+
+                if (playbackState.nowPlayingDisplay.isNotBlank()) {
+                    Text(
+                        text = stringResource(
+                            R.string.now_playing_track_label,
+                            playbackState.nowPlayingDisplay,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+
+                if (playbackState.sleepTimerRemainingSec > 0) {
+                    Text(
+                        text = stringResource(
+                            R.string.sleep_timer_remaining,
+                            formatDurationSeconds(playbackState.sleepTimerRemainingSec),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = onPrevious,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipPrevious,
+                            contentDescription = stringResource(R.string.action_previous_station),
+                        )
+                    }
+                    Button(
+                        onClick = onTogglePlayStop,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = if (playbackState.isActive) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                        )
+                        Text(text = playStopText, modifier = Modifier.padding(start = 6.dp))
+                    }
+                    OutlinedButton(
+                        onClick = onNext,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipNext,
+                            contentDescription = stringResource(R.string.action_next_station),
+                        )
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = null,
+                    )
+                    Text(text = favLabel, modifier = Modifier.padding(start = 8.dp))
+                }
+
+                OutlinedButton(
+                    onClick = onCopyStreamUrl,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = null,
+                    )
+                    Text(
+                        text = stringResource(R.string.action_copy_url),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .accessibleFocusRing(),
+            ) {
+                Text(stringResource(R.string.now_playing_close))
+            }
+        },
+    )
+}
+
+@Composable
+private fun resolvePlaybackStatusText(
+    playbackState: PlaybackUiState,
+    stationName: String,
+): String = when (playbackState.status) {
+    PlaybackStatus.IDLE -> stringResource(R.string.state_idle)
+    PlaybackStatus.CONNECTING -> stringResource(R.string.state_connecting, stationName)
+    PlaybackStatus.PLAYING -> {
+        if (playbackState.nowPlayingDisplay.isNotBlank()) {
+            playbackState.nowPlayingDisplay
+        } else {
+            stringResource(R.string.state_playing, stationName)
+        }
+    }
+    PlaybackStatus.ERROR -> stringResource(
+        R.string.state_error,
+        playbackState.errorMessage.orEmpty(),
+    )
+}
+
+fun formatDurationSeconds(totalSeconds: Int): String {
+    val safeSeconds = totalSeconds.coerceAtLeast(0)
+    val minutes = safeSeconds / 60
+    val seconds = safeSeconds % 60
+    return String.format(Locale.US, "%02d:%02d", minutes, seconds)
+}

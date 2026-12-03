@@ -1,0 +1,154 @@
+package com.dareworldradio.android.data.catalog
+
+import android.content.Context
+import com.dareworldradio.android.domain.model.CatalogManifest
+import java.io.File
+import java.io.InputStream
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
+
+/**
+ * Extracts and SHA-256 verifies the bundled compressed catalog (`assets/catalog/catalog.db.gz`)
+ * or a downloaded OTA catalog update into Android's local `databases/catalog.db`.
+ * User favorites, custom stations, and history stay completely isolated in `user_data.db`.
+ */
+class BundledCatalogInstaller(private val context: Context) {
+
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun readBundledManifest(): CatalogManifest? = runCatching {
+        context.assets.open(ASSET_MANIFEST_PATH).bufferedReader(Charsets.UTF_8).use { reader ->
+            CatalogIntegrityVerifier.parseManifest(reader.readText())
+        }
+    }.getOrNull()
+
+    fun installedCatalogVersion(): String =
+        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: "2.6.1"
+
+    fun ensureBundledCatalogInstalled(dbHelper: CatalogDatabaseHelper): Boolean {
+        val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
+        val manifest = readBundledManifest() ?: return false
+        val installedSha = prefs.getString(KEY_INSTALLED_DB_SHA256, null)
+
+        if (dbFile.exists() && dbFile.length() > 1_000_000L && installedSha == manifest.dbSha256) {
+            return true
+        }
+
+        // Close any open SQLite handles before replacing the catalog file atomically
+        dbHelper.close()
+        dbFile.parentFile?.mkdirs()
+
+        val tempDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.tmp")
+        return runCatching {
+            val gzDigest = MessageDigest.getInstance("SHA-256")
+            val dbDigest = MessageDigest.getInstance("SHA-256")
+
+            context.assets.open(ASSET_CATALOG_GZ_PATH).use { rawStream ->
+                DigestInputStream(rawStream, gzDigest).use { gzChecked ->
+                    GZIPInputStream(gzChecked, 32_768).use { gunzip ->
+                        tempDb.outputStream().buffered(32_768).use { out ->
+                            val buffer = ByteArray(32_768)
+                            var n = gunzip.read(buffer)
+                            while (n > 0) {
+                                dbDigest.update(buffer, 0, n)
+                                out.write(buffer, 0, n)
+                                n = gunzip.read(buffer)
+                            }
+                        }
+                    }
+                }
+            }
+
+            val actualGzSha = gzDigest.digest().joinToString("") { "%02x".format(it) }
+            val actualDbSha = dbDigest.digest().joinToString("") { "%02x".format(it) }
+
+            check(CatalogIntegrityVerifier.matchesSha256(actualGzSha, manifest.gzipSha256)) {
+                "Bundled catalog.db.gz SHA-256 mismatch"
+            }
+            check(CatalogIntegrityVerifier.matchesSha256(actualDbSha, manifest.dbSha256)) {
+                "Extracted catalog.db SHA-256 mismatch"
+            }
+
+            // Clean any stale WAL/SHM sidecar files before atomic move
+            File("${dbFile.absolutePath}-wal").delete()
+            File("${dbFile.absolutePath}-shm").delete()
+            if (dbFile.exists()) dbFile.delete()
+            check(tempDb.renameTo(dbFile)) { "Failed to move verified catalog.db into place" }
+
+            prefs.edit()
+                .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
+                .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
+                .apply()
+            true
+        }.onFailure {
+            tempDb.delete()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Installs an over-the-air compressed catalog stream after verifying both
+     * gzip and uncompressed SQLite SHA-256 checksums.
+     */
+    fun installFromVerifiedGzipStream(
+        dbHelper: CatalogDatabaseHelper,
+        gzipStream: InputStream,
+        manifest: CatalogManifest,
+    ): Result<CatalogManifest> = runCatching {
+        val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
+        dbFile.parentFile?.mkdirs()
+        val tempDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.ota.tmp")
+
+        try {
+            val gzDigest = MessageDigest.getInstance("SHA-256")
+            val dbDigest = MessageDigest.getInstance("SHA-256")
+
+            DigestInputStream(gzipStream, gzDigest).use { gzChecked ->
+                GZIPInputStream(gzChecked, 32_768).use { gunzip ->
+                    tempDb.outputStream().buffered(32_768).use { out ->
+                        val buffer = ByteArray(32_768)
+                        var n = gunzip.read(buffer)
+                        while (n > 0) {
+                            dbDigest.update(buffer, 0, n)
+                            out.write(buffer, 0, n)
+                            n = gunzip.read(buffer)
+                        }
+                    }
+                }
+            }
+
+            val actualGzSha = gzDigest.digest().joinToString("") { "%02x".format(it) }
+            val actualDbSha = dbDigest.digest().joinToString("") { "%02x".format(it) }
+
+            check(CatalogIntegrityVerifier.matchesSha256(actualGzSha, manifest.gzipSha256)) {
+                "Downloaded catalog.db.gz SHA-256 verification failed"
+            }
+            check(CatalogIntegrityVerifier.matchesSha256(actualDbSha, manifest.dbSha256)) {
+                "Extracted catalog.db SHA-256 verification failed"
+            }
+
+            dbHelper.close()
+            File("${dbFile.absolutePath}-wal").delete()
+            File("${dbFile.absolutePath}-shm").delete()
+            if (dbFile.exists()) dbFile.delete()
+            check(tempDb.renameTo(dbFile)) { "Failed to replace catalog.db" }
+
+            prefs.edit()
+                .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
+                .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
+                .apply()
+
+            manifest
+        } finally {
+            if (tempDb.exists()) tempDb.delete()
+        }
+    }
+
+    companion object {
+        const val ASSET_CATALOG_GZ_PATH = "catalog/catalog.db.gz"
+        const val ASSET_MANIFEST_PATH = "catalog/catalog-manifest.json"
+        private const val PREFS_NAME = "dare_catalog_installer"
+        private const val KEY_INSTALLED_VERSION = "installed_catalog_version"
+        private const val KEY_INSTALLED_DB_SHA256 = "installed_db_sha256"
+    }
+}

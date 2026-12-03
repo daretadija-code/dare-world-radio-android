@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dare World Radio</string>
+    <string name="app_author">Author: Darko Tadić</string>
+    <string name="app_version_label">Version %1$s</string>
+    <string name="app_about_heading">About Dare World Radio</string>
+    <string name="app_about_summary">Free, accessible worldwide internet radio player by Darko Tadić with offline SQLite catalog, FTS5 search, TalkBack support, and background Media3 playback.</string>
+
+    <!-- Navigation tabs -->
+    <string name="nav_home">Catalog</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_recent">Recent</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_bar_label">Main navigation</string>
+
+    <!-- Home & Full Catalog Browsing -->
+    <string name="home_heading">World Radio Catalog</string>
+    <string name="catalog_stats_summary">%1$d stations • %2$d countries • %3$d cities</string>
+    <string name="catalog_loading">Preparing worldwide station catalog…</string>
+    <string name="catalog_refresh">Refresh from Radio Browser</string>
+    <string name="catalog_refresh_desc">Download latest active stations from Radio Browser online catalog</string>
+    <string name="catalog_refresh_success">Loaded %1$d stations into catalog.</string>
+    <string name="catalog_refresh_error">Could not refresh stations: %1$s</string>
+    <string name="catalog_ota_update">Check catalog update (SHA-256)</string>
+    <string name="catalog_ota_desc">Download and verify the latest compressed catalog from GitHub without reinstalling the app</string>
+    <string name="catalog_ota_success">Catalog updated to %1$s (%2$d stations, SHA-256 verified).</string>
+    <string name="catalog_ota_error">Catalog update failed: %1$s</string>
+
+    <!-- Browse hierarchy filters -->
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_exyu">Ex-YU</string>
+    <string name="home_filter_recent_added">Newest</string>
+    <string name="home_filter_continents">Continents</string>
+    <string name="home_filter_country_label">Countries</string>
+    <string name="home_filter_city_label">Cities</string>
+    <string name="home_filter_genre_label">Genres</string>
+    <string name="home_filter_category_label">Categories</string>
+    <string name="home_clear_filters">Reset filters</string>
+    <string name="home_random_station">Random station</string>
+    <string name="home_random_station_desc">Play a random radio station from the catalog</string>
+    <string name="home_empty_title">No stations match the active filter</string>
+    <string name="home_empty_body">Reset filters or tap Refresh to load stations.</string>
+
+    <!-- Continent labels -->
+    <string name="continent_europe">Europe</string>
+    <string name="continent_north_america">North America</string>
+    <string name="continent_south_america">South America</string>
+    <string name="continent_asia">Asia</string>
+    <string name="continent_africa">Africa</string>
+    <string name="continent_oceania">Oceania</string>
+    <string name="continent_other">Other</string>
+
+    <!-- Search -->
+    <string name="search_heading">Search Stations</string>
+    <string name="search_field_label">Search radio stations</string>
+    <string name="search_placeholder">Type station name, country, city, or genre</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_scope_heading">Search filter</string>
+    <string name="search_scope_all">All fields</string>
+    <string name="search_scope_name">Station name</string>
+    <string name="search_scope_country">Country</string>
+    <string name="search_scope_city">City</string>
+    <string name="search_scope_genre">Genre</string>
+    <string name="search_results_count">Found %1$d radio stations</string>
+    <string name="search_prompt">Enter a search term or pick a filter above.</string>
+    <string name="search_empty_results">No radio stations match your search.</string>
+
+    <!-- Favorites, Categories & Custom Stations -->
+    <string name="favorites_heading">Favorites &amp; My Stations</string>
+    <string name="favorites_count">%1$d favorite stations</string>
+    <string name="favorites_empty">No favorite stations in this category yet. Use the favorite button on any station to save it here.</string>
+    <string name="favorites_all_categories">All categories</string>
+    <string name="favorites_new_category">New category</string>
+    <string name="favorites_new_category_desc">Create a new category for favorite radio stations</string>
+    <string name="favorites_category_name_label">Category name</string>
+    <string name="favorites_category_created">Created favorite category: %1$s</string>
+    <string name="favorites_category_delete">Delete category %1$s</string>
+    <string name="favorites_category_deleted">Deleted category %1$s</string>
+    <string name="favorites_move_category">Move to category</string>
+    <string name="favorites_moved_to_category">Moved %1$s to %2$s</string>
+    <string name="action_add_favorite">Add %1$s to favorites</string>
+    <string name="action_remove_favorite">Remove %1$s from favorites</string>
+    <string name="announce_favorite_added">Added %1$s to favorites</string>
+    <string name="announce_favorite_removed">Removed %1$s from favorites</string>
+    <string name="state_favorite">Favorite</string>
+
+    <string name="custom_stations_heading">My Radio Stations (%1$d)</string>
+    <string name="action_add_custom_station">Add custom station</string>
+    <string name="action_add_custom_station_desc">Manually add a custom internet radio station stream</string>
+    <string name="dialog_add_custom_title">Add Custom Radio Station</string>
+    <string name="field_station_name">Station name (required)</string>
+    <string name="field_stream_url">Stream URL (http:// or https://)</string>
+    <string name="field_country_optional">Country (optional)</string>
+    <string name="field_city_optional">City (optional)</string>
+    <string name="field_genre_optional">Genre (optional)</string>
+    <string name="announce_custom_added">Added custom station: %1$s</string>
+    <string name="announce_custom_deleted">Removed custom station: %1$s</string>
+    <string name="action_delete_custom_station">Delete custom station %1$s</string>
+
+    <!-- Recent / History -->
+    <string name="recent_heading">Recently Played</string>
+    <string name="recent_empty">No listening history yet. Stations you play will appear here.</string>
+    <string name="recent_history_disabled">Listening history is currently turned off in Settings.</string>
+    <string name="action_clear_history">Clear history</string>
+    <string name="action_clear_history_desc">Delete all recently played stations from history</string>
+    <string name="dialog_clear_history_title">Clear listening history?</string>
+    <string name="dialog_clear_history_body">This will remove all recently played stations from this device. Your favorites will remain untouched.</string>
+    <string name="announce_history_cleared">Listening history cleared</string>
+
+    <!-- Playback controls & Now Playing -->
+    <string name="player_region_label">Radio player controls</string>
+    <string name="player_no_station">No station selected</string>
+    <string name="now_playing_heading">Now Playing</string>
+    <string name="now_playing_open_desc">Open full Now Playing details for %1$s</string>
+    <string name="now_playing_track_label">Current track or show: %1$s</string>
+    <string name="now_playing_station_info">Station details</string>
+    <string name="now_playing_language_label">Language: %1$s</string>
+    <string name="now_playing_homepage_label">Website: %1$s</string>
+    <string name="now_playing_close">Close Now Playing</string>
+    <string name="action_play">Play</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_previous_station">Previous station</string>
+    <string name="action_next_station">Next station</string>
+    <string name="action_play_station">Play %1$s</string>
+    <string name="action_stop_station">Stop %1$s</string>
+    <string name="action_copy_url">Copy stream URL</string>
+    <string name="action_copy_url_station">Copy stream URL for %1$s</string>
+    <string name="announce_url_copied">Stream URL copied to clipboard</string>
+    <string name="state_idle">Stopped</string>
+    <string name="state_connecting">Connecting to %1$s</string>
+    <string name="state_playing">Playing %1$s</string>
+    <string name="state_error">Playback error: %1$s</string>
+    <string name="state_selected">Selected</string>
+    <string name="state_not_selected">Not selected</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="dialog_confirm">Confirm</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_save">Save</string>
+
+    <!-- Settings -->
+    <string name="settings_heading">Settings</string>
+    <string name="settings_language_heading">Language</string>
+    <string name="language_sr_latn">Srpski (latinica)</string>
+    <string name="language_sr_cyrl">Српски (ћирилица)</string>
+    <string name="language_en">English</string>
+    <string name="announce_language_changed">Language changed to %1$s</string>
+
+    <string name="settings_theme_heading">Contrast &amp; Color Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_high_contrast">High Contrast</string>
+
+    <string name="settings_text_size_heading">Text Size</string>
+    <string name="text_scale_normal">Normal (100%)</string>
+    <string name="text_scale_large">Large (115%)</string>
+    <string name="text_scale_extra_large">Extra Large (130%)</string>
+    <string name="text_scale_huge">Huge (150%)</string>
+
+    <string name="settings_playback_heading">Playback &amp; Accessibility</string>
+    <string name="setting_auto_reconnect">Auto-reconnect on stream drop</string>
+    <string name="setting_auto_reconnect_desc">Automatically try to reconnect if the internet radio stream disconnects</string>
+    <string name="setting_save_history">Save listening history</string>
+    <string name="setting_save_history_desc">Keep a list of recently played stations on this device</string>
+    <string name="setting_talkback_verbose">Detailed TalkBack announcements</string>
+    <string name="setting_talkback_verbose_desc">Announce station country, city, codec, and live playback status changes</string>
+
+    <string name="settings_sleep_timer_heading">Sleep Timer</string>
+    <string name="sleep_timer_off">Off</string>
+    <string name="sleep_timer_minutes">%1$d minutes</string>
+    <string name="sleep_timer_remaining">Sleep timer active: %1$s remaining</string>
+    <string name="announce_sleep_timer_set">Sleep timer set for %1$d minutes</string>
+    <string name="announce_sleep_timer_cancelled">Sleep timer turned off</string>
+    <string name="announce_sleep_timer_finished">Sleep timer finished. Playback stopped.</string>
+
+    <string name="settings_catalog_heading">Station Catalog &amp; Updates</string>
+    <string name="settings_catalog_info">Installed catalog: v%1$s (%2$d stations across %3$d countries and %4$d cities)</string>
+
+    <!-- Windows/Android Favorites Sync Prep -->
+    <string name="settings_sync_heading">Favorites Sync (Windows &amp; Android)</string>
+    <string name="settings_sync_desc">Export or import favorites in the shared JSON format keyed by station_uuid, compatible with future Windows and Android sync.</string>
+    <string name="action_export_favorites">Export favorites (JSON)</string>
+    <string name="action_import_favorites">Import favorites (JSON)</string>
+    <string name="announce_export_success">Exported %1$d favorites to JSON file.</string>
+    <string name="announce_import_success">Imported favorites: %1$d added, %2$d updated.</string>
+    <string name="announce_sync_error">Favorites transfer error: %1$s</string>
+
+    <string name="settings_keyboard_heading">Keyboard &amp; TalkBack Navigation</string>
+    <string name="settings_keyboard_hint">Enter or Space activates the focused item. Ctrl+P plays or stops. Ctrl+S stops playback. Ctrl+F opens Search. Ctrl+1 to Ctrl+5 switch tabs. Every station card supports TalkBack custom actions for Play/Stop, Favorite, and Copy URL.</string>
+</resources>

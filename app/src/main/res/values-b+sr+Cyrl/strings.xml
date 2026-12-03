@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dare World Radio</string>
+    <string name="app_author">Аутор: Дарко Тадић</string>
+    <string name="app_version_label">Верзија %1$s</string>
+    <string name="app_about_heading">О апликацији Dare World Radio</string>
+    <string name="app_about_summary">Бесплатан, приступачан интернет радио-плејер аутора Дарка Тадића са offline SQLite каталогом, FTS5 претрагом, TalkBack подршком и позадинском Media3 репродукцијом.</string>
+
+    <!-- Навигационе картице -->
+    <string name="nav_home">Каталог</string>
+    <string name="nav_search">Претрага</string>
+    <string name="nav_favorites">Омиљене</string>
+    <string name="nav_recent">Недавно</string>
+    <string name="nav_settings">Подешавања</string>
+    <string name="nav_bar_label">Главна навигација</string>
+
+    <!-- Почетна и пуни каталог -->
+    <string name="home_heading">Светски радио каталог</string>
+    <string name="catalog_stats_summary">%1$d станица • %2$d држава • %3$d градова</string>
+    <string name="catalog_loading">Припрема светског каталога станица…</string>
+    <string name="catalog_refresh">Освежи из Radio Browser каталога</string>
+    <string name="catalog_refresh_desc">Преузми најновије активне станице из Radio Browser онлајн каталога</string>
+    <string name="catalog_refresh_success">Учитано %1$d станица у каталог.</string>
+    <string name="catalog_refresh_error">Није могуће освежити станице: %1$s</string>
+    <string name="catalog_ota_update">Провери ажурирање каталога (SHA-256)</string>
+    <string name="catalog_ota_desc">Преузми и верификуј најновији компресовани каталог са GitHub-а без поновне инсталације апликације</string>
+    <string name="catalog_ota_success">Каталог ажуриран на верзију %1$s (%2$d станица, SHA-256 потврђен).</string>
+    <string name="catalog_ota_error">Ажурирање каталога није успело: %1$s</string>
+
+    <!-- Хијерархија прегледања -->
+    <string name="home_filter_all">Све</string>
+    <string name="home_filter_exyu">Ex-YU</string>
+    <string name="home_filter_recent_added">Најновије</string>
+    <string name="home_filter_continents">Континенти</string>
+    <string name="home_filter_country_label">Државе</string>
+    <string name="home_filter_city_label">Градови</string>
+    <string name="home_filter_genre_label">Жанрови</string>
+    <string name="home_filter_category_label">Категорије</string>
+    <string name="home_clear_filters">Поништи филтере</string>
+    <string name="home_random_station">Насумична станица</string>
+    <string name="home_random_station_desc">Пусти насумичну радио-станицу из каталога</string>
+    <string name="home_empty_title">Нема станица за изабране филтере</string>
+    <string name="home_empty_body">Поништите филтере или додирните Освежи да учитате станице.</string>
+
+    <!-- Називи континената -->
+    <string name="continent_europe">Европа</string>
+    <string name="continent_north_america">Северна Америка</string>
+    <string name="continent_south_america">Јужна Америка</string>
+    <string name="continent_asia">Азија</string>
+    <string name="continent_africa">Африка</string>
+    <string name="continent_oceania">Океанија</string>
+    <string name="continent_other">Остало</string>
+
+    <!-- Претрага -->
+    <string name="search_heading">Претрага станица</string>
+    <string name="search_field_label">Претрага радио-станица</string>
+    <string name="search_placeholder">Унесите назив станице, државу, град или жанр</string>
+    <string name="search_clear">Обриши претрагу</string>
+    <string name="search_scope_heading">Филтер претраге</string>
+    <string name="search_scope_all">Сва поља</string>
+    <string name="search_scope_name">Назив станице</string>
+    <string name="search_scope_country">Држава</string>
+    <string name="search_scope_city">Град</string>
+    <string name="search_scope_genre">Жанр</string>
+    <string name="search_results_count">Пронађено %1$d радио-станица</string>
+    <string name="search_prompt">Унесите појам за претрагу или изаберите филтер изнад.</string>
+    <string name="search_empty_results">Нема радио-станица које одговарају претрази.</string>
+
+    <!-- Омиљене, категорије и Моје станице -->
+    <string name="favorites_heading">Омиљене и Моје станице</string>
+    <string name="favorites_count">%1$d омиљених станица</string>
+    <string name="favorites_empty">Нема омиљених станица у овој категорији. Користите дугме за омиљене на било којој станици да је сачувате овде.</string>
+    <string name="favorites_all_categories">Све категорије</string>
+    <string name="favorites_new_category">Нова категорија</string>
+    <string name="favorites_new_category_desc">Направи нову категорију за омиљене радио-станице</string>
+    <string name="favorites_category_name_label">Назив категорије</string>
+    <string name="favorites_category_created">Креирана категорија омиљених: %1$s</string>
+    <string name="favorites_category_delete">Обриши категорију %1$s</string>
+    <string name="favorites_category_deleted">Обрисана категорија %1$s</string>
+    <string name="favorites_move_category">Премести у категорију</string>
+    <string name="favorites_moved_to_category">Станица %1$s премештена у категорију %2$s</string>
+    <string name="action_add_favorite">Додај %1$s у омиљене</string>
+    <string name="action_remove_favorite">Уклони %1$s из омиљених</string>
+    <string name="announce_favorite_added">Станица %1$s додата у омиљене</string>
+    <string name="announce_favorite_removed">Станица %1$s уклоњена из омиљених</string>
+    <string name="state_favorite">Омиљена</string>
+
+    <string name="custom_stations_heading">Моје радио-станице (%1$d)</string>
+    <string name="action_add_custom_station">Додај своју станицу</string>
+    <string name="action_add_custom_station_desc">Ручно додај сопствену интернет радио-станицу</string>
+    <string name="dialog_add_custom_title">Додај сопствену радио-станицу</string>
+    <string name="field_station_name">Назив станице (обавезно)</string>
+    <string name="field_stream_url">URL стрима (http:// или https://)</string>
+    <string name="field_country_optional">Држава (опционо)</string>
+    <string name="field_city_optional">Град (опционо)</string>
+    <string name="field_genre_optional">Жанр (опционо)</string>
+    <string name="announce_custom_added">Додата сопствена станица: %1$s</string>
+    <string name="announce_custom_deleted">Уклоњена сопствена станица: %1$s</string>
+    <string name="action_delete_custom_station">Обриши сопствену станицу %1$s</string>
+
+    <!-- Недавно / Историја -->
+    <string name="recent_heading">Недавно слушане станице</string>
+    <string name="recent_empty">Још нема историје слушања. Станице које пустите појавиће се овде.</string>
+    <string name="recent_history_disabled">Чување историје слушања је тренутно искључено у подешавањима.</string>
+    <string name="action_clear_history">Обриши историју</string>
+    <string name="action_clear_history_desc">Обриши све недавно слушане станице из историје</string>
+    <string name="dialog_clear_history_title">Обрисати историју слушања?</string>
+    <string name="dialog_clear_history_body">Ово ће уклонити све недавно слушане станице са овог уређаја. Ваше омиљене станице остају сачуване.</string>
+    <string name="announce_history_cleared">Историја слушања је обрисана</string>
+
+    <!-- Контроле плејера и Now Playing -->
+    <string name="player_region_label">Контроле радио-плејера</string>
+    <string name="player_no_station">Није изабрана станица</string>
+    <string name="now_playing_heading">Тренутно се емитује</string>
+    <string name="now_playing_open_desc">Отвори детаље тренутне репродукције за %1$s</string>
+    <string name="now_playing_track_label">Тренутна песма или емисија: %1$s</string>
+    <string name="now_playing_station_info">Подаци о станици</string>
+    <string name="now_playing_language_label">Језик: %1$s</string>
+    <string name="now_playing_homepage_label">Веб-сајт: %1$s</string>
+    <string name="now_playing_close">Затвори приказ репродукције</string>
+    <string name="action_play">Пусти</string>
+    <string name="action_stop">Заустави</string>
+    <string name="action_previous_station">Претходна станица</string>
+    <string name="action_next_station">Следећа станица</string>
+    <string name="action_play_station">Пусти %1$s</string>
+    <string name="action_stop_station">Заустави %1$s</string>
+    <string name="action_copy_url">Копирај URL стрима</string>
+    <string name="action_copy_url_station">Копирај URL стрима за %1$s</string>
+    <string name="announce_url_copied">URL стрима је копиран у привремену меморију</string>
+    <string name="state_idle">Заустављено</string>
+    <string name="state_connecting">Повезивање на %1$s</string>
+    <string name="state_playing">Репродукује се %1$s</string>
+    <string name="state_error">Грешка при репродукцији: %1$s</string>
+    <string name="state_selected">Изабрано</string>
+    <string name="state_not_selected">Није изабрано</string>
+    <string name="state_on">Укључено</string>
+    <string name="state_off">Искључено</string>
+    <string name="dialog_confirm">Потврди</string>
+    <string name="dialog_cancel">Откажи</string>
+    <string name="dialog_save">Сачувај</string>
+
+    <!-- Подешавања -->
+    <string name="settings_heading">Подешавања</string>
+    <string name="settings_language_heading">Језик апликације</string>
+    <string name="language_sr_latn">Srpski (latinica)</string>
+    <string name="language_sr_cyrl">Српски (ћирилица)</string>
+    <string name="language_en">English</string>
+    <string name="announce_language_changed">Језик промењен на %1$s</string>
+
+    <string name="settings_theme_heading">Контраст и тема боја</string>
+    <string name="theme_system">Системска</string>
+    <string name="theme_light">Светла</string>
+    <string name="theme_dark">Тамна</string>
+    <string name="theme_high_contrast">Високи контраст</string>
+
+    <string name="settings_text_size_heading">Величина текста</string>
+    <string name="text_scale_normal">Стандардна (100%)</string>
+    <string name="text_scale_large">Велика (115%)</string>
+    <string name="text_scale_extra_large">Веома велика (130%)</string>
+    <string name="text_scale_huge">Највећа (150%)</string>
+
+    <string name="settings_playback_heading">Репродукција и приступачност</string>
+    <string name="setting_auto_reconnect">Аутоматско поновно повезивање</string>
+    <string name="setting_auto_reconnect_desc">Аутоматски покушај повезивања ако се интернет стрим прекине</string>
+    <string name="setting_save_history">Чувај историју слушања</string>
+    <string name="setting_save_history_desc">Чувај листу недавно слушаних станица на овом уређају</string>
+    <string name="setting_talkback_verbose">Детаљне TalkBack најаве</string>
+    <string name="setting_talkback_verbose_desc">Најављуј државу, град, кодек и промене стања репродукције</string>
+
+    <string name="settings_sleep_timer_heading">Тајмер за спавање</string>
+    <string name="sleep_timer_off">Искључен</string>
+    <string name="sleep_timer_minutes">%1$d минута</string>
+    <string name="sleep_timer_remaining">Тајмер за спавање активан: преостало %1$s</string>
+    <string name="announce_sleep_timer_set">Тајмер за спавање подешен на %1$d минута</string>
+    <string name="announce_sleep_timer_cancelled">Тајмер за спавање је искључен</string>
+    <string name="announce_sleep_timer_finished">Тајмер за спавање је истекао. Репродукција је заустављена.</string>
+
+    <string name="settings_catalog_heading">Каталог станица и ажурирања</string>
+    <string name="settings_catalog_info">Инсталирани каталог: v%1$s (%2$d станица у %3$d држава и %4$d градова)</string>
+
+    <!-- Припрема синхронизације Windows / Android -->
+    <string name="settings_sync_heading">Синхронизација омиљених (Windows и Android)</string>
+    <string name="settings_sync_desc">Извезите или увезите омиљене станице у заједничком JSON формату са station_uuid идентификатором, спремном за будућу синхронизацију са Windows верзијом.</string>
+    <string name="action_export_favorites">Извези омиљене (JSON)</string>
+    <string name="action_import_favorites">Увези омиљене (JSON)</string>
+    <string name="announce_export_success">Извезено %1$d омиљених станица у JSON фајл.</string>
+    <string name="announce_import_success">Увезене омиљене станице: додато %1$d, ажурирано %2$d.</string>
+    <string name="announce_sync_error">Грешка при преносу омиљених: %1$s</string>
+
+    <string name="settings_keyboard_heading">Навигација тастатуром и TalkBack-ом</string>
+    <string name="settings_keyboard_hint">Enter или Размак активирају фокусирану ставку. Ctrl+P пушта или зауставља. Ctrl+S зауставља. Ctrl+F отвара претрагу. Ctrl+1 до Ctrl+5 мењају картице. Свака станица има TalkBack радње за Пусти/Заустави, Омиљене и Копирај URL.</string>
+</resources>

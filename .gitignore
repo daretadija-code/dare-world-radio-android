@@ -1,0 +1,27 @@
+# Gradle & build outputs
+.gradle/
+build/
+app/build/
+*/build/
+
+# Local environment paths (contains local Android SDK path)
+local.properties
+
+# IDE & OS metadata
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Generated packages & signing secrets
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+keystore.properties
+
+# Logs & temporary files
+*.log
+*.tmp

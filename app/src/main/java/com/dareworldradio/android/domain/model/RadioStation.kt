@@ -1,0 +1,280 @@
+package com.dareworldradio.android.domain.model
+
+/**
+ * Core radio station model schema-compatible with Dare World Radio 2.6.1
+ * (canonical [stationUuid] primary key shared across Windows & Android).
+ */
+data class RadioStation(
+    val stationUuid: String,
+    val name: String,
+    val streamUrl: String,
+    val resolvedUrl: String = "",
+    val homepage: String = "",
+    val favicon: String = "",
+    val country: String = "",
+    val countryCode: String = "",
+    val continent: String = "",
+    val state: String = "",
+    val city: String = "",
+    val tags: String = "",
+    val language: String = "",
+    val codec: String = "",
+    val bitrate: Int = 0,
+    val votes: Int = 0,
+    val clickCount: Int = 0,
+    val isHls: Boolean = false,
+    val isCustom: Boolean = false,
+    val categories: String = "",
+    val source: String = "radio-browser.info",
+    val addedAtUtc: String = "",
+) {
+    val effectiveStreamUrl: String
+        get() = resolvedUrl.ifBlank { streamUrl }
+
+    val subtitle: String
+        get() = listOfNotNull(
+            city.takeIf { it.isNotBlank() },
+            country.takeIf { it.isNotBlank() },
+            tags.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
+            language.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
+            codec.takeIf { it.isNotBlank() }?.uppercase()?.let { c ->
+                if (bitrate > 0) "$c ${bitrate}kbps" else c
+            },
+        ).joinToString(" • ")
+
+    fun accessibleDescription(verbose: Boolean): String {
+        if (!verbose) {
+            return listOfNotNull(
+                name,
+                country.takeIf { it.isNotBlank() },
+            ).joinToString(", ")
+        }
+        return listOfNotNull(
+            name,
+            city.takeIf { it.isNotBlank() },
+            country.takeIf { it.isNotBlank() },
+            tags.split(',').take(2).map { it.trim() }.filter { it.isNotBlank() }
+                .takeIf { it.isNotEmpty() }?.joinToString(", "),
+            language.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
+            codec.takeIf { it.isNotBlank() }?.uppercase()?.let { c ->
+                if (bitrate > 0) "$c $bitrate kbps" else c
+            },
+        ).joinToString(", ")
+    }
+}
+
+data class FacetItem(
+    val key: String,
+    val label: String,
+    val count: Int,
+)
+
+data class CatalogStats(
+    val totalStations: Int = 0,
+    val continentCount: Int = 0,
+    val countryCount: Int = 0,
+    val cityCount: Int = 0,
+    val catalogVersion: String = "2.6.1",
+)
+
+data class CatalogManifest(
+    val catalogVersion: String,
+    val generatedAtUtc: String,
+    val stationCount: Int,
+    val continentCount: Int,
+    val countryCount: Int,
+    val cityCount: Int,
+    val dbSizeBytes: Long,
+    val dbSha256: String,
+    val gzipSizeBytes: Long,
+    val gzipSha256: String,
+    val downloadUrl: String = "",
+)
+
+data class BrowseFilter(
+    val continent: String? = null,
+    val country: String? = null,
+    val city: String? = null,
+    val genre: String? = null,
+    val category: String? = null,
+    val exYuOnly: Boolean = false,
+    val recentlyAddedOnly: Boolean = false,
+) {
+    val isEmpty: Boolean
+        get() = continent == null &&
+            country == null &&
+            city == null &&
+            genre == null &&
+            category == null &&
+            !exYuOnly &&
+            !recentlyAddedOnly
+}
+
+enum class SearchScope {
+    ALL,
+    NAME,
+    COUNTRY,
+    CITY,
+    GENRE,
+}
+
+/**
+ * Favorite station persisted with snapshot fields so it stays playable and
+ * sync-ready across Windows and Android via [stationUuid].
+ */
+data class FavoriteStation(
+    val stationUuid: String,
+    val categoryId: String = DEFAULT_CATEGORY_ID,
+    val sortOrder: Int = 0,
+    val addedAtUtc: String,
+    val updatedAtUtc: String = addedAtUtc,
+    val snapshotName: String,
+    val snapshotUrl: String,
+    val snapshotCountry: String = "",
+    val snapshotCity: String = "",
+    val snapshotTags: String = "",
+    val snapshotLanguage: String = "",
+    val snapshotCodec: String = "",
+    val snapshotBitrate: Int = 0,
+    val snapshotFavicon: String = "",
+) {
+    fun toRadioStation(): RadioStation = RadioStation(
+        stationUuid = stationUuid,
+        name = snapshotName,
+        streamUrl = snapshotUrl,
+        favicon = snapshotFavicon,
+        country = snapshotCountry,
+        city = snapshotCity,
+        tags = snapshotTags,
+        language = snapshotLanguage,
+        codec = snapshotCodec,
+        bitrate = snapshotBitrate,
+    )
+
+    companion object {
+        const val DEFAULT_CATEGORY_ID = "default"
+
+        fun fromStation(
+            station: RadioStation,
+            addedAtUtc: String,
+            categoryId: String = DEFAULT_CATEGORY_ID,
+            sortOrder: Int = 0,
+        ): FavoriteStation = FavoriteStation(
+            stationUuid = station.stationUuid,
+            categoryId = categoryId,
+            sortOrder = sortOrder,
+            addedAtUtc = addedAtUtc,
+            updatedAtUtc = addedAtUtc,
+            snapshotName = station.name,
+            snapshotUrl = station.effectiveStreamUrl,
+            snapshotCountry = station.country,
+            snapshotCity = station.city,
+            snapshotTags = station.tags,
+            snapshotLanguage = station.language,
+            snapshotCodec = station.codec,
+            snapshotBitrate = station.bitrate,
+            snapshotFavicon = station.favicon,
+        )
+    }
+}
+
+data class FavoriteCategory(
+    val id: String,
+    val name: String,
+    val sortOrder: Int = 0,
+)
+
+data class RecentStationEntry(
+    val id: Long = 0L,
+    val stationUuid: String,
+    val stationName: String,
+    val country: String = "",
+    val city: String = "",
+    val streamUrl: String,
+    val tags: String = "",
+    val codec: String = "",
+    val bitrate: Int = 0,
+    val favicon: String = "",
+    val playedAtUtc: String,
+) {
+    fun toRadioStation(): RadioStation = RadioStation(
+        stationUuid = stationUuid,
+        name = stationName,
+        streamUrl = streamUrl,
+        favicon = favicon,
+        country = country,
+        city = city,
+        tags = tags,
+        codec = codec,
+        bitrate = bitrate,
+    )
+}
+
+enum class PlaybackStatus {
+    IDLE,
+    CONNECTING,
+    PLAYING,
+    ERROR,
+}
+
+data class PlaybackUiState(
+    val currentStation: RadioStation? = null,
+    val status: PlaybackStatus = PlaybackStatus.IDLE,
+    val nowPlayingTitle: String = "",
+    val nowPlayingArtist: String = "",
+    val errorMessage: String? = null,
+    val sleepTimerSelectedMinutes: Int = 0,
+    val sleepTimerRemainingSec: Int = 0,
+) {
+    val isActive: Boolean
+        get() = status == PlaybackStatus.PLAYING || status == PlaybackStatus.CONNECTING
+
+    val nowPlayingDisplay: String
+        get() = when {
+            nowPlayingArtist.isNotBlank() && nowPlayingTitle.isNotBlank() &&
+                !nowPlayingTitle.contains(nowPlayingArtist, ignoreCase = true) ->
+                "$nowPlayingArtist — $nowPlayingTitle"
+            nowPlayingTitle.isNotBlank() -> nowPlayingTitle
+            nowPlayingArtist.isNotBlank() -> nowPlayingArtist
+            else -> ""
+        }
+}
+
+enum class AppThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
+    HIGH_CONTRAST,
+}
+
+enum class AppLanguage(val tag: String) {
+    SR_LATN("sr-Latn"),
+    SR_CYRL("sr-Cyrl"),
+    EN("en");
+
+    companion object {
+        fun fromTag(tag: String?): AppLanguage =
+            entries.firstOrNull { it.tag.equals(tag, ignoreCase = true) } ?: SR_LATN
+    }
+}
+
+enum class TextScaleOption(val factor: Float) {
+    NORMAL(1.0f),
+    LARGE(1.15f),
+    EXTRA_LARGE(1.30f),
+    HUGE(1.50f);
+
+    companion object {
+        fun fromName(name: String?): TextScaleOption =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: NORMAL
+    }
+}
+
+data class AppSettings(
+    val language: AppLanguage = AppLanguage.SR_LATN,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val textScale: TextScaleOption = TextScaleOption.NORMAL,
+    val autoReconnect: Boolean = true,
+    val saveListeningHistory: Boolean = true,
+    val talkBackVerbose: Boolean = true,
+)

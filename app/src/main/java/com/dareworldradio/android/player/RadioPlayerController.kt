@@ -1,0 +1,415 @@
+package com.dareworldradio.android.player
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.dareworldradio.android.data.playlist.PlaylistStreamResolver
+import com.dareworldradio.android.domain.model.PlaybackStatus
+import com.dareworldradio.android.domain.model.PlaybackUiState
+import com.dareworldradio.android.domain.model.RadioStation
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.launch
+
+/**
+ * Application-scoped Media3 controller coordinating:
+ * - Background playback via [RadioPlaybackService]
+ * - Full MediaItem queue so Lock-Screen / Notification / Bluetooth Next & Previous work natively
+ * - Wrapper playlist resolution (.pls, .m3u, .asx, .xspf) while preserving HLS (.m3u8)
+ * - Live ICY Now Playing metadata & state restoration after Activity recreation
+ * - Configurable auto-reconnect & Sleep Timer countdown
+ */
+class RadioPlayerController(private val context: Context) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val _playbackState = MutableStateFlow(PlaybackUiState())
+    val playbackState: StateFlow<PlaybackUiState> = _playbackState.asStateFlow()
+
+    private var mediaController: MediaController? = null
+    private var connectJob: Job? = null
+    private var playJob: Job? = null
+    private var reconnectJob: Job? = null
+    private var sleepTimerJob: Job? = null
+
+    private var activeQueue: List<RadioStation> = emptyList()
+    private var autoReconnectEnabled: Boolean = true
+    private var reconnectAttempts: Int = 0
+    private var pendingStationToPlay: RadioStation? = null
+    private var onSleepTimerFinishedCallback: (() -> Unit)? = null
+    private var onStationStartedCallback: ((RadioStation) -> Unit)? = null
+
+    private val playerListener = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) {
+                reconnectAttempts = 0
+                reconnectJob?.cancel()
+            }
+            syncStateFromPlayer()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                reconnectAttempts = 0
+                reconnectJob?.cancel()
+            }
+            syncStateFromPlayer()
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val uuid = mediaItem?.mediaId ?: return
+            val matched = activeQueue.firstOrNull { it.stationUuid == uuid }
+                ?: restoreStationFromMediaItem(mediaItem)
+                ?: return
+
+            _playbackState.update {
+                it.copy(
+                    currentStation = matched,
+                    nowPlayingTitle = "",
+                    nowPlayingArtist = "",
+                    errorMessage = null,
+                )
+            }
+
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                onStationStartedCallback?.invoke(matched)
+            }
+        }
+
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            applyNowPlayingMetadata(mediaMetadata)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val message = error.localizedMessage ?: error.errorCodeName
+            _playbackState.update {
+                it.copy(
+                    status = PlaybackStatus.ERROR,
+                    errorMessage = message,
+                )
+            }
+            scheduleReconnectIfAllowed()
+        }
+    }
+
+    fun setAutoReconnect(enabled: Boolean) {
+        autoReconnectEnabled = enabled
+        if (!enabled) {
+            reconnectJob?.cancel()
+        }
+    }
+
+    fun setOnSleepTimerFinished(callback: () -> Unit) {
+        onSleepTimerFinishedCallback = callback
+    }
+
+    fun setOnStationStarted(callback: (RadioStation) -> Unit) {
+        onStationStartedCallback = callback
+    }
+
+    fun setStationQueue(stations: List<RadioStation>) {
+        if (stations.isNotEmpty()) {
+            activeQueue = stations
+        }
+    }
+
+    fun connect() {
+        if (mediaController != null || connectJob?.isActive == true) return
+        connectJob = scope.launch {
+            runCatching {
+                val sessionToken = SessionToken(
+                    context,
+                    ComponentName(context, RadioPlaybackService::class.java),
+                )
+                val controller = MediaController.Builder(context, sessionToken)
+                    .buildAsync()
+                    .await()
+                mediaController = controller
+                controller.addListener(playerListener)
+                syncStateFromPlayer()
+                pendingStationToPlay?.let { pending ->
+                    pendingStationToPlay = null
+                    playStation(pending)
+                }
+            }.onFailure { throwable ->
+                _playbackState.update {
+                    it.copy(
+                        status = PlaybackStatus.ERROR,
+                        errorMessage = throwable.localizedMessage ?: "MediaController connection error",
+                    )
+                }
+            }
+        }
+    }
+
+    fun playStation(station: RadioStation, queueContext: List<RadioStation>? = null) {
+        if (station.effectiveStreamUrl.isBlank()) return
+        if (!queueContext.isNullOrEmpty()) {
+            activeQueue = queueContext
+        } else if (activeQueue.none { it.stationUuid == station.stationUuid }) {
+            activeQueue = listOf(station)
+        }
+
+        reconnectJob?.cancel()
+        reconnectAttempts = 0
+        playJob?.cancel()
+
+        _playbackState.update {
+            it.copy(
+                currentStation = station,
+                status = PlaybackStatus.CONNECTING,
+                nowPlayingTitle = "",
+                nowPlayingArtist = "",
+                errorMessage = null,
+            )
+        }
+
+        val controller = mediaController
+        if (controller == null) {
+            pendingStationToPlay = station
+            connect()
+            return
+        }
+
+        playJob = scope.launch {
+            val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
+            val queue = activeQueue.take(MAX_LOCKSCREEN_QUEUE_SIZE).let { trimmed ->
+                if (trimmed.any { it.stationUuid == station.stationUuid }) trimmed else listOf(station) + trimmed
+            }
+            val startIndex = queue.indexOfFirst { it.stationUuid == station.stationUuid }.coerceAtLeast(0)
+            val mediaItems = queue.map { item ->
+                val url = if (item.stationUuid == station.stationUuid) directUrl else item.effectiveStreamUrl
+                buildMediaItem(item, url)
+            }
+
+            controller.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
+            controller.prepare()
+            controller.play()
+        }
+    }
+
+    fun playNextStation(): RadioStation? {
+        val list = activeQueue
+        if (list.isEmpty()) return null
+        val currentUuid = _playbackState.value.currentStation?.stationUuid
+        val currentIndex = list.indexOfFirst { it.stationUuid == currentUuid }
+        val nextStation = if (currentIndex == -1 || currentIndex + 1 >= list.size) {
+            list.first()
+        } else {
+            list[currentIndex + 1]
+        }
+        playStation(nextStation)
+        return nextStation
+    }
+
+    fun playPreviousStation(): RadioStation? {
+        val list = activeQueue
+        if (list.isEmpty()) return null
+        val currentUuid = _playbackState.value.currentStation?.stationUuid
+        val currentIndex = list.indexOfFirst { it.stationUuid == currentUuid }
+        val prevStation = if (currentIndex <= 0) {
+            list.last()
+        } else {
+            list[currentIndex - 1]
+        }
+        playStation(prevStation)
+        return prevStation
+    }
+
+    fun togglePlayStop() {
+        val state = _playbackState.value
+        val station = state.currentStation ?: return
+        if (state.isActive) {
+            stop()
+        } else {
+            playStation(station)
+        }
+    }
+
+    fun stop() {
+        playJob?.cancel()
+        reconnectJob?.cancel()
+        reconnectAttempts = 0
+        pendingStationToPlay = null
+
+        mediaController?.stop()
+        mediaController?.clearMediaItems()
+        _playbackState.update {
+            it.copy(
+                status = PlaybackStatus.IDLE,
+                nowPlayingTitle = "",
+                nowPlayingArtist = "",
+                errorMessage = null,
+            )
+        }
+    }
+
+    fun startSleepTimer(minutes: Int) {
+        sleepTimerJob?.cancel()
+        if (minutes <= 0) {
+            _playbackState.update {
+                it.copy(
+                    sleepTimerSelectedMinutes = 0,
+                    sleepTimerRemainingSec = 0,
+                )
+            }
+            return
+        }
+        val totalSeconds = minutes * 60
+        _playbackState.update {
+            it.copy(
+                sleepTimerSelectedMinutes = minutes,
+                sleepTimerRemainingSec = totalSeconds,
+            )
+        }
+        sleepTimerJob = scope.launch {
+            var remaining = totalSeconds
+            while (remaining > 0) {
+                delay(1_000L)
+                remaining--
+                _playbackState.update { it.copy(sleepTimerRemainingSec = remaining) }
+            }
+            _playbackState.update {
+                it.copy(
+                    sleepTimerSelectedMinutes = 0,
+                    sleepTimerRemainingSec = 0,
+                )
+            }
+            stop()
+            onSleepTimerFinishedCallback?.invoke()
+        }
+    }
+
+    fun cancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        _playbackState.update {
+            it.copy(
+                sleepTimerSelectedMinutes = 0,
+                sleepTimerRemainingSec = 0,
+            )
+        }
+    }
+
+    fun release() {
+        connectJob?.cancel()
+        playJob?.cancel()
+        reconnectJob?.cancel()
+        sleepTimerJob?.cancel()
+        mediaController?.removeListener(playerListener)
+        mediaController?.release()
+        mediaController = null
+    }
+
+    private fun scheduleReconnectIfAllowed() {
+        if (!autoReconnectEnabled) return
+        val station = _playbackState.value.currentStation ?: return
+        if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
+
+        reconnectAttempts++
+        val delayMs = when (reconnectAttempts) {
+            1 -> 3_000L
+            2 -> 6_000L
+            else -> 10_000L
+        }
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(delayMs)
+            val current = _playbackState.value.currentStation
+            if (current?.stationUuid == station.stationUuid && _playbackState.value.status == PlaybackStatus.ERROR) {
+                val controller = mediaController ?: return@launch
+                _playbackState.update { it.copy(status = PlaybackStatus.CONNECTING, errorMessage = null) }
+                val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
+                controller.setMediaItem(buildMediaItem(station, directUrl))
+                controller.prepare()
+                controller.play()
+            }
+        }
+    }
+
+    private fun buildMediaItem(station: RadioStation, directUrl: String): MediaItem {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(station.name)
+            .setSubtitle(station.subtitle)
+            .setStation(station.name)
+            .build()
+
+        return MediaItem.Builder()
+            .setMediaId(station.stationUuid)
+            .setUri(directUrl)
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
+    private fun syncStateFromPlayer() {
+        val controller = mediaController ?: return
+        val status = when {
+            controller.playerError != null -> PlaybackStatus.ERROR
+            controller.playbackState == Player.STATE_BUFFERING -> PlaybackStatus.CONNECTING
+            controller.isPlaying -> PlaybackStatus.PLAYING
+            else -> PlaybackStatus.IDLE
+        }
+
+        val restoredStation = _playbackState.value.currentStation
+            ?: controller.currentMediaItem?.let { item ->
+                activeQueue.firstOrNull { it.stationUuid == item.mediaId }
+                    ?: restoreStationFromMediaItem(item)
+            }
+
+        _playbackState.update { current ->
+            current.copy(
+                currentStation = restoredStation,
+                status = status,
+                errorMessage = if (status == PlaybackStatus.ERROR) current.errorMessage else null,
+            )
+        }
+
+        applyNowPlayingMetadata(controller.mediaMetadata)
+    }
+
+    private fun applyNowPlayingMetadata(mediaMetadata: MediaMetadata) {
+        val stationName = _playbackState.value.currentStation?.name.orEmpty()
+        val rawTitle = (mediaMetadata.title ?: mediaMetadata.displayTitle)?.toString()?.trim().orEmpty()
+        val rawArtist = mediaMetadata.artist?.toString()?.trim().orEmpty()
+        val cleanTitle = if (rawTitle.equals(stationName, ignoreCase = true)) "" else rawTitle
+
+        if (cleanTitle.isNotEmpty() || rawArtist.isNotEmpty()) {
+            _playbackState.update {
+                it.copy(
+                    nowPlayingTitle = cleanTitle,
+                    nowPlayingArtist = rawArtist,
+                )
+            }
+        }
+    }
+
+    private fun restoreStationFromMediaItem(item: MediaItem): RadioStation? {
+        val uuid = item.mediaId
+        val uri = item.localConfiguration?.uri?.toString().orEmpty()
+        val name = (item.mediaMetadata.station ?: item.mediaMetadata.title)?.toString().orEmpty()
+        if (uuid.isBlank() || name.isBlank()) return null
+        return RadioStation(
+            stationUuid = uuid,
+            name = name,
+            streamUrl = uri,
+        )
+    }
+
+    companion object {
+        private const val MAX_RECONNECT_ATTEMPTS = 3
+        private const val MAX_LOCKSCREEN_QUEUE_SIZE = 50
+    }
+}

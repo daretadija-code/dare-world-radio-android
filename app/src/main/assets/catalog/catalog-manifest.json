@@ -1,0 +1,12 @@
+{
+  "catalog_version": "2.6.1",
+  "generated_at_utc": "2026-12-03T22:23:17Z",
+  "station_count": 65377,
+  "continent_count": 7,
+  "country_count": 235,
+  "city_count": 3877,
+  "db_size_bytes": 49115136,
+  "db_sha256": "06829f342d622b6cf5c7050b91a5bf0188d9ab3dbb1c69112450145ca35b3022",
+  "gzip_size_bytes": 15551489,
+  "gzip_sha256": "66af0639f5102c91b503ffb4ebfb5f1eb3dbbb521b8ff5ab628660f81b563681"
+}
