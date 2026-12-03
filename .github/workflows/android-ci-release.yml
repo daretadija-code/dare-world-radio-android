@@ -83,9 +83,19 @@ jobs:
           KEY_ALIAS: ${{ secrets.DWR_KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/dwr-release.p12"
-            keytool -list -keystore "$RUNNER_TEMP/dwr-release.p12" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/dwr-release.p12"
+            if keytool -list -keystore "$RUNNER_TEMP/dwr-release.p12" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              RESOLVED_ALIAS="$KEY_ALIAS"
+            else
+              RESOLVED_ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/dwr-release.p12" -storepass "$KEYSTORE_PASS" | awk -F',' '/PrivateKeyEntry/ {print $1; exit}')
+            fi
+            if [ -z "$RESOLVED_ALIAS" ]; then
+              echo "ERROR: No PrivateKeyEntry found in keystore."
+              exit 1
+            fi
+            keytool -list -keystore "$RUNNER_TEMP/dwr-release.p12" -storepass "$KEYSTORE_PASS" -alias "$RESOLVED_ALIAS"
             echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "resolved_alias=$RESOLVED_ALIAS" >> "$GITHUB_OUTPUT"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "WARNING: Release signing secrets are not configured; building unsigned release APK."
@@ -95,7 +105,7 @@ jobs:
         env:
           DWR_KEYSTORE_PATH: ${{ runner.temp }}/dwr-release.p12
           DWR_KEYSTORE_PASSWORD: ${{ secrets.DWR_KEYSTORE_PASSWORD }}
-          DWR_KEY_ALIAS: ${{ secrets.DWR_KEY_ALIAS }}
+          DWR_KEY_ALIAS: ${{ steps.signing.outputs.resolved_alias }}
           DWR_KEY_PASSWORD: ${{ secrets.DWR_KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
