@@ -2,6 +2,7 @@ package com.dareworldradio.android
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,7 +10,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,7 +39,7 @@ class MainActivityLaunchAndAccessibilityTest {
     private fun waitForCatalogStationsLoaded() {
         composeRule.waitUntil(timeoutMillis = 30_000L) {
             composeRule.onAllNodes(
-                SemanticsMatcher.keyIsDefined(SemanticsProperties.CustomActions),
+                SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
                 useUnmergedTree = false,
             ).fetchSemanticsNodes().isNotEmpty()
         }
@@ -78,11 +78,11 @@ class MainActivityLaunchAndAccessibilityTest {
 
         // Station cards with merged contentDescription and Play/Favorite/Copy URL custom actions
         val stationNodes = composeRule.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.CustomActions),
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
             useUnmergedTree = false,
         ).fetchSemanticsNodes()
         assertTrue("Expected station cards with TalkBack custom actions", stationNodes.isNotEmpty())
-        val firstActions = stationNodes.first().config[SemanticsProperties.CustomActions]
+        val firstActions = stationNodes.first().config[SemanticsActions.CustomActions]
         assertTrue("Expected at least 3 TalkBack custom actions per station card", firstActions.size >= 3)
         val firstDescription = stationNodes.first().config[SemanticsProperties.ContentDescription].joinToString(" ")
         assertTrue("Expected non-empty TalkBack description on station card", firstDescription.isNotBlank())
@@ -114,7 +114,7 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.onNode(hasSetTextAction()).performTextInput("Beograd")
             composeRule.waitUntil(timeoutMillis = 10_000L) {
                 composeRule.onAllNodes(
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.CustomActions),
+                    SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
                 ).fetchSemanticsNodes().isNotEmpty()
             }
 
@@ -157,7 +157,7 @@ class MainActivityLaunchAndAccessibilityTest {
 
         // Tap first station card to start Media3 playback via RadioPlaybackService
         composeRule.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.CustomActions),
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
         ).onFirst().performClick()
 
         // Verify MiniPlayerBar accepted the selected station (no longer empty)
