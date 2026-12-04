@@ -70,6 +70,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
@@ -667,11 +668,13 @@ private fun HomeCatalogSection(
     val filter = uiState.browseFilter
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("home_catalog_list"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 12.dp),
     ) {
-        item {
+        item(key = "home_header") {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.home_heading),
@@ -735,68 +738,78 @@ private fun HomeCatalogSection(
                         }
                     }
                 }
+            }
+        }
 
-                // Continents row
-                if (uiState.continents.isNotEmpty()) {
-                    FacetFilterRow(
-                        title = stringResource(R.string.home_filter_continents),
-                        items = uiState.continents.map { item ->
-                            item.copy(label = localizedContinentLabel(item.key))
-                        },
-                        selectedKey = filter.continent,
-                        selectedDesc = selectedDesc,
-                        notSelectedDesc = notSelectedDesc,
-                        onSelect = onSelectContinent,
-                    )
-                }
+        // Continents row
+        if (uiState.continents.isNotEmpty()) {
+            item(key = "facet_continents") {
+                FacetFilterRow(
+                    title = stringResource(R.string.home_filter_continents),
+                    items = uiState.continents.map { item ->
+                        item.copy(label = localizedContinentLabel(item.key))
+                    },
+                    selectedKey = filter.continent,
+                    selectedDesc = selectedDesc,
+                    notSelectedDesc = notSelectedDesc,
+                    onSelect = onSelectContinent,
+                )
+            }
+        }
 
-                // Countries row (filtered by continent or Ex-YU)
-                if (uiState.countries.isNotEmpty()) {
-                    FacetFilterRow(
-                        title = stringResource(R.string.home_filter_country_label),
-                        items = uiState.countries,
-                        selectedKey = filter.country,
-                        selectedDesc = selectedDesc,
-                        notSelectedDesc = notSelectedDesc,
-                        onSelect = onSelectCountry,
-                    )
-                }
+        // Countries row (filtered by continent or Ex-YU)
+        if (uiState.countries.isNotEmpty()) {
+            item(key = "facet_countries") {
+                FacetFilterRow(
+                    title = stringResource(R.string.home_filter_country_label),
+                    items = uiState.countries,
+                    selectedKey = filter.country,
+                    selectedDesc = selectedDesc,
+                    notSelectedDesc = notSelectedDesc,
+                    onSelect = onSelectCountry,
+                )
+            }
+        }
 
-                // Cities row (appears whenever a country is selected)
-                if (uiState.cities.isNotEmpty()) {
-                    FacetFilterRow(
-                        title = stringResource(R.string.home_filter_city_label),
-                        items = uiState.cities,
-                        selectedKey = filter.city,
-                        selectedDesc = selectedDesc,
-                        notSelectedDesc = notSelectedDesc,
-                        onSelect = onSelectCity,
-                    )
-                }
+        // Cities row (appears whenever a country is selected)
+        if (uiState.cities.isNotEmpty()) {
+            item(key = "facet_cities") {
+                FacetFilterRow(
+                    title = stringResource(R.string.home_filter_city_label),
+                    items = uiState.cities,
+                    selectedKey = filter.city,
+                    selectedDesc = selectedDesc,
+                    notSelectedDesc = notSelectedDesc,
+                    onSelect = onSelectCity,
+                )
+            }
+        }
 
-                // Categories row
-                if (uiState.categories.isNotEmpty()) {
-                    FacetFilterRow(
-                        title = stringResource(R.string.home_filter_category_label),
-                        items = uiState.categories,
-                        selectedKey = filter.category,
-                        selectedDesc = selectedDesc,
-                        notSelectedDesc = notSelectedDesc,
-                        onSelect = onSelectCategory,
-                    )
-                }
+        // Categories row
+        if (uiState.categories.isNotEmpty()) {
+            item(key = "facet_categories") {
+                FacetFilterRow(
+                    title = stringResource(R.string.home_filter_category_label),
+                    items = uiState.categories,
+                    selectedKey = filter.category,
+                    selectedDesc = selectedDesc,
+                    notSelectedDesc = notSelectedDesc,
+                    onSelect = onSelectCategory,
+                )
+            }
+        }
 
-                // Genres row
-                if (uiState.genres.isNotEmpty()) {
-                    FacetFilterRow(
-                        title = stringResource(R.string.home_filter_genre_label),
-                        items = uiState.genres,
-                        selectedKey = filter.genre,
-                        selectedDesc = selectedDesc,
-                        notSelectedDesc = notSelectedDesc,
-                        onSelect = onSelectGenre,
-                    )
-                }
+        // Genres row
+        if (uiState.genres.isNotEmpty()) {
+            item(key = "facet_genres") {
+                FacetFilterRow(
+                    title = stringResource(R.string.home_filter_genre_label),
+                    items = uiState.genres,
+                    selectedKey = filter.genre,
+                    selectedDesc = selectedDesc,
+                    notSelectedDesc = notSelectedDesc,
+                    onSelect = onSelectGenre,
+                )
             }
         }
 

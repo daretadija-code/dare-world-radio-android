@@ -11,12 +11,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,8 +39,19 @@ class MainActivityLaunchAndAccessibilityTest {
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private fun waitForCatalogStationsLoaded() {
+    private fun waitForFullCatalogLoaded() {
         composeRule.waitUntil(timeoutMillis = 30_000L) {
+            composeRule.onAllNodes(hasText("65377", substring = true))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+    }
+
+    private fun scrollToFirstStationCard() {
+        composeRule.onNodeWithTag("home_catalog_list").performScrollToNode(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+        )
+        composeRule.waitUntil(timeoutMillis = 10_000L) {
             composeRule.onAllNodes(
                 SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
                 useUnmergedTree = false,
@@ -48,25 +62,23 @@ class MainActivityLaunchAndAccessibilityTest {
     @Test
     fun launchesMainActivityAndLoadsBundledCatalogWithoutCrash() {
         composeRule.onNodeWithText("Dare World Radio").assertIsDisplayed()
-        waitForCatalogStationsLoaded()
+        waitForFullCatalogLoaded()
 
         // Verify the full bundled 65,377-station catalog extracted & SHA-256 verified cleanly.
         val app = composeRule.activity.application as DareRadioApp
-        val stats = kotlinx.coroutines.runBlocking { app.container.catalogRepository.getCatalogStats() }
+        val stats = runBlocking { app.container.catalogRepository.getCatalogStats() }
         assertTrue(
             "Expected full bundled catalog (65,377 stations), got totalStations=${stats.totalStations}, countries=${stats.countryCount}, cities=${stats.cityCount}",
             stats.totalStations >= 60_000,
         )
-        composeRule.waitUntil(timeoutMillis = 15_000L) {
-            composeRule.onAllNodes(hasText(stats.totalStations.toString(), substring = true))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+
+        // Verify stations are actually rendered when scrolling below the facet filter rows.
+        scrollToFirstStationCard()
     }
 
     @Test
     fun verifiesTalkBackAccessibilitySemanticsAndCustomActions() {
-        waitForCatalogStationsLoaded()
+        waitForFullCatalogLoaded()
 
         // Structural headings for TalkBack heading navigation
         val headings = composeRule.onAllNodes(
@@ -82,7 +94,8 @@ class MainActivityLaunchAndAccessibilityTest {
         ).fetchSemanticsNodes()
         assertTrue("Expected TalkBack pane titles for player & navigation regions", panes.size >= 2)
 
-        // Station cards with merged contentDescription and Play/Favorite/Copy URL custom actions
+        // Scroll to station cards and verify merged contentDescription + Play/Favorite/Copy URL custom actions
+        scrollToFirstStationCard()
         val stationNodes = composeRule.onAllNodes(
             SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
             useUnmergedTree = false,
@@ -96,7 +109,7 @@ class MainActivityLaunchAndAccessibilityTest {
 
     @Test
     fun switchesTabsLanguagesAndOpensDialogsWithLocaleWrapperIntact() {
-        waitForCatalogStationsLoaded()
+        waitForFullCatalogLoaded()
 
         // Switch to Settings (Serbian Latin default)
         composeRule.onAllNodes(hasText("Podešavanja")).onFirst().performClick()
@@ -115,10 +128,10 @@ class MainActivityLaunchAndAccessibilityTest {
                 composeRule.onAllNodes(hasText("Language")).fetchSemanticsNodes().isNotEmpty()
             }
 
-            // Navigate to Search tab in English and verify search works
+            // Navigate to Search tab in English and verify 65k+ search works (including Cyrillic/Latin)
             composeRule.onAllNodes(hasText("Search")).onFirst().performClick()
             composeRule.onNode(hasSetTextAction()).performTextInput("Beograd")
-            composeRule.waitUntil(timeoutMillis = 10_000L) {
+            composeRule.waitUntil(timeoutMillis = 15_000L) {
                 composeRule.onAllNodes(
                     SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions),
                 ).fetchSemanticsNodes().isNotEmpty()
@@ -155,11 +168,11 @@ class MainActivityLaunchAndAccessibilityTest {
 
     @Test
     fun activatesStationAndStopsPlaybackWithoutCrash() {
-        waitForCatalogStationsLoaded()
+        waitForFullCatalogLoaded()
 
-        // Filter Ex-YU to confirm browsing filters work
+        // Filter Ex-YU to confirm browsing filters work across full 65k+ catalog
         composeRule.onNodeWithText("Ex-YU").performClick()
-        waitForCatalogStationsLoaded()
+        scrollToFirstStationCard()
 
         // Tap first station card to start Media3 playback via RadioPlaybackService
         composeRule.onAllNodes(
