@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
+import android.os.LocaleList
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -637,7 +638,7 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
 private fun createLocalizedContextFor(context: Context, language: AppLanguage): Context {
     val locale = Locale.forLanguageTag(language.tag)
     val config = Configuration(context.resources.configuration).apply {
-        setLocale(locale)
+        setLocales(LocaleList(locale))
         setLayoutDirection(locale)
     }
     return context.createConfigurationContext(config)

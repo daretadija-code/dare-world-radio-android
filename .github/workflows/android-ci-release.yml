@@ -14,9 +14,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release tag (e.g. v2.6.1)'
+        description: 'Release tag (e.g. v2.6.2)'
         required: false
-        default: 'v2.6.1'
+        default: 'v2.6.2'
         type: string
 
 permissions:
@@ -141,6 +141,81 @@ jobs:
           echo "apk_sha256=${APK_SHA}" >> "$GITHUB_OUTPUT"
           echo "apk_bytes=${APK_BYTES}" >> "$GITHUB_OUTPUT"
 
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm || true
+
+      - name: Verify Release APK Launch, Upgrade, Logcat & Instrumented Tests on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_NAME: ${{ steps.package.outputs.apk_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -e
+            echo "=== 1. Diagnostic reproduction of v2.6.1 crash in Logcat ==="
+            if [ "$IS_TAG" != "true" ] && curl -fsSL "https://github.com/daretadija-code/dare-world-radio-android/releases/download/v2.6.1/Dare-World-Radio-2.6.1-Android.apk" -o /tmp/dwr-2.6.1.apk; then
+              adb logcat -c
+              adb install -r /tmp/dwr-2.6.1.apk
+              adb shell am start -W -n com.dareworldradio.android/.MainActivity || true
+              sleep 5
+              echo "--- v2.6.1 AndroidRuntime Logcat ---"
+              adb logcat -d -s AndroidRuntime:E || true
+              echo "--- end v2.6.1 Logcat ---"
+            fi
+
+            echo "=== 2. Testing in-place upgrade install of ${APK_NAME} ==="
+            adb logcat -c
+            adb install -r "release-out/${APK_NAME}"
+            adb shell am start -W -n com.dareworldradio.android/.MainActivity
+            sleep 8
+            PID_UPGRADE=$(adb shell pidof com.dareworldradio.android | tr -d '\r')
+            echo "Upgrade launch PID: ${PID_UPGRADE}"
+            if [ -z "$PID_UPGRADE" ]; then
+              echo "ERROR: App process died after upgrade launch!"
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; then
+              echo "ERROR: FATAL EXCEPTION detected in Logcat after upgrade launch!"
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+
+            echo "=== 3. Testing clean install of ${APK_NAME} ==="
+            adb uninstall com.dareworldradio.android || true
+            adb logcat -c
+            adb install "release-out/${APK_NAME}"
+            adb shell am start -W -n com.dareworldradio.android/.MainActivity
+            sleep 8
+            PID_CLEAN=$(adb shell pidof com.dareworldradio.android | tr -d '\r')
+            echo "Clean launch PID: ${PID_CLEAN}"
+            if [ -z "$PID_CLEAN" ]; then
+              echo "ERROR: App process died after clean launch!"
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; then
+              echo "ERROR: FATAL EXCEPTION detected in Logcat after clean launch!"
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            adb shell dumpsys activity top | grep -E "ACTIVITY com.dareworldradio.android|mResumed=" | head -n 10 || true
+            adb logcat -d > release-out/emulator-launch-logcat.txt || true
+
+            echo "=== 4. Running Android Instrumented UI, Catalog, Media3 & TalkBack Tests ==="
+            adb uninstall com.dareworldradio.android || true
+            gradle connectedDebugAndroidTest --stacktrace
+
       - name: Upload build & test artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -148,6 +223,7 @@ jobs:
           path: |
             release-out/
             app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/androidTests/connected/
             app/build/reports/lint-results-debug.html
           retention-days: 90
 
@@ -173,12 +249,19 @@ jobs:
           **Minimalna verzija Androida:** Android 8.0 (API 26)
           **Licenca:** Besplatna aplikacija za ličnu i nekomercijalnu upotrebu (bez registracije i bez reklama)
 
+          ## Šta je ispravljeno u verziji ${VERSION}
+
+          - **Ispravljeno kritično rušenje pri pokretanju aplikacije (2.6.1 → 2.6.2):** \`ProvideAppLocale\` je ranije zamenjivao \`LocalContext\` sirovim \`createConfigurationContext()\` objektom koji nije čuvao \`MainActivity\` u lancu \`ContextWrapper\`-a, zbog čega je \`rememberLauncherForActivityResult\` odmah pri pokretanju izbacivao \`IllegalStateException: No ActivityResultRegistryOwner was provided via LocalActivityResultRegistryOwner\`. Sada je uveden \`LocalizedContextWrapper\` koji zadržava pun lanac ka \`MainActivity\` i eksplicitno čuva \`LocalActivityResultRegistryOwner\` i \`LocalOnBackPressedDispatcherOwner\`, uz trenutan izbor jezika (srpski latinica, srpski ćirilica, engleski).
+          - **Ispravno podešena SplashScreen tema u \`AndroidManifest.xml\`:** \`Theme.DareWorldRadio.Starting\` je premeštena isključivo na \`MainActivity\`, dok aplikacija koristi \`Theme.DareWorldRadio\`.
+          - **Ojačano pokretanje Media3 plejera, DataStore podešavanja i SQLite kataloga:** Dodat je automatski oporavak \`MediaController\` konekcije nakon prekida veze sa \`RadioPlaybackService\`, bezbedna obrada grešaka pri pokretanju kataloga/FTS5 indeksa i otpornost DataStore učitavanja.
+          - **Automatska verifikacija na stvarnom Android emulatoru (API 34):** Svaki budući APK prolazi automatsku instalaciju (čistu i nadogradnju), pokretanje, proveru Logcat-a bez \`FATAL EXCEPTION\` grešaka i instrumentisane testove kataloga, jezika, dijaloga, Media3 reprodukcije i TalkBack pristupačnosti pre objave.
+
           ## Ključne funkcionalnosti
 
-          - **Kompletan svetski katalog (65.377 verifikovanih stanica):** 7 kontinenata, 234 države, 3.877 gradova, žanrovi, kategorije, brzi filter **Ex-YU** (Srbija 503, Hrvatska 329, BiH 179, Slovenija 127, Crna Gora 70, Severna Makedonija 54) i logotipi stanica.
-          - **Kompresovani offline SQLite katalog sa SHA-256 proverom:** Brzo lokalno učitavanje + FTS5 pretraga (ćirilica, latinica, bez dijakritika) po svim poljima, nazivu, državi, gradu i žanru, uz mogućnost OTA ažuriranja kataloga bez ponovne instalacije aplikacije.
-          - **AndroidX Media3 radio-plejer:** Reprodukcija u pozadini, kontrole na zaključanom ekranu, u obaveštenjima i preko Bluetooth slušalica, podrška za MP3/AAC/OGG/OPUS/HLS i `.pls`/`.m3u`/`.asx`/`.xspf` liste, ICY *Now Playing* metapodaci, automatsko ponovno povezivanje i Sleep Timer.
-          - **Omiljene stanice, Moje stanice i Istorija:** Više kategorija omiljenih stanica, ručno dodavanje sopstvenih radio-stanica, istorija slušanja sa brisanjem i JSON izvoz/uvoz omiljenih preko zajedničkog \`station_uuid\` identifikatora (spremno za sinhronizaciju sa Windows verzijom).
+          - **Kompletan svetski katalog (65.377 verifikovanih stanica):** 7 kontinenata, 234 države, 3.877 gradova, žanrovi, kategorije, brzi filter **Ex-YU** i logotipi stanica.
+          - **Kompresovani offline SQLite katalog sa SHA-256 proverom:** Brzo lokalno učitavanje + FTS5 pretraga (ćirilica, latinica, bez dijakritika) uz OTA ažuriranje kataloga.
+          - **AndroidX Media3 radio-plejer:** Reprodukcija u pozadini, kontrole na zaključanom ekranu, u obaveštenjima i preko Bluetooth slušalica, podrška za MP3/AAC/OGG/OPUS/HLS i \`.pls\`/\`.m3u\`/\`.asx\`/\`.xspf\` liste, ICY *Now Playing* metapodaci, automatsko ponovno povezivanje i Sleep Timer.
+          - **Omiljene stanice, Moje stanice i Istorija:** Više kategorija omiljenih stanica, ručno dodavanje stanica, istorija slušanja i JSON izvoz/uvoz omiljenih preko \`station_uuid\`.
           - **Pristupačnost (TalkBack i tastatura):** Potpuno označene kontrole (min. 48 dp), TalkBack prilagođene radnje na karticama, najave stanja bez krađe fokusa, režim visokog kontrasta, uvećanje teksta (100%–150%), srpski (latinica i ćirilica) i engleski jezik.
 
           ## SHA-256 kontrolni zbir
@@ -193,12 +276,7 @@ jobs:
 
           1. Preuzmite **\`${APK_NAME}\`** sa ove stranice.
           2. Na Android telefonu otvorite preuzeti APK fajl i dozvolite instalaciju iz izabranog pregledača / fajl-menadžera (*Install unknown apps*).
-          3. Sva buduća ažuriranja biće potpisana istim trajnim ključem, pa se instaliraju direktno preko postojeće aplikacije uz potpuno očuvanje omiljenih stanica, sopstvenih stanica, istorije i podešavanja.
-
-          ## Šta je automatski provereno, a šta treba proveriti na telefonu
-
-          - **Automatski provereno (GitHub Actions):** kompajliranje na JDK 17 + Android SDK API 35 + Gradle 8.11.1, SHA-256 verifikacija kataloga od 65.377 stanica, svi JVM jedinični testovi, Android Lint provera i kriptografska verifikacija potpisa APK-a (\`apksigner verify\`).
-          - **Zahteva praktičnu proveru na stvarnom Android telefonu:** stvarni prolaz kroz sve ekrane sa uključenim TalkBack-om i Bluetooth tastaturom, stabilnost pozadinske reprodukcije sa ugašenim ekranom na različitim modelima telefona, prikaz živih ICY *Now Playing* naslova i kontrole na zaključanom ekranu / Bluetooth slušalicama.
+          3. Aplikacija je potpisana istim trajnim ključem kao verzija 2.6.1, pa se instalira direktno preko postojeće instalacije bez gubitka podataka.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then

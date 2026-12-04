@@ -74,7 +74,7 @@ object PlaylistStreamResolver {
                 connectTimeout = 6_000
                 readTimeout = 6_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/0.2")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.2")
             }
             try {
                 if (connection.responseCode in 200..299) {

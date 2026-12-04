@@ -22,6 +22,7 @@ import com.dareworldradio.android.domain.model.SearchScope
 import com.dareworldradio.android.domain.model.TextScaleOption
 import com.dareworldradio.android.domain.sync.FavoritesMergeResult
 import com.dareworldradio.android.player.RadioPlayerController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -114,12 +115,27 @@ class RadioViewModel(
     private fun initializeData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isCatalogLoading = true) }
-            catalogRepository.ensureCatalogReady()
-            userDataRepository.loadAll()
-            reloadFullCatalogFacetsAndStations()
-            _uiState.update { it.copy(isCatalogLoading = false) }
+            try {
+                catalogRepository.ensureCatalogReady()
+                userDataRepository.loadAll()
+                reloadFullCatalogFacetsAndStations()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                // Keep UI responsive even if local storage or DB encounters an unexpected error.
+            } finally {
+                _uiState.update { it.copy(isCatalogLoading = false) }
+            }
             // Build SQLite FTS5 index asynchronously in background for instant 65k+ search
-            launch { catalogRepository.ensureFts5Ready() }
+            launch {
+                try {
+                    catalogRepository.ensureFts5Ready()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Throwable) {
+                    // LIKE fallback remains active if FTS5 indexing fails on any OEM device.
+                }
+            }
         }
     }
 

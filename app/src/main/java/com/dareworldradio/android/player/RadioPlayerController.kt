@@ -13,6 +13,7 @@ import com.dareworldradio.android.data.playlist.PlaylistStreamResolver
 import com.dareworldradio.android.domain.model.PlaybackStatus
 import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -128,14 +129,29 @@ class RadioPlayerController(private val context: Context) {
     }
 
     fun connect() {
-        if (mediaController != null || connectJob?.isActive == true) return
+        val existing = mediaController
+        if ((existing != null && existing.isConnected) || connectJob?.isActive == true) return
+        if (existing != null && !existing.isConnected) {
+            existing.removeListener(playerListener)
+            mediaController = null
+        }
         connectJob = scope.launch {
-            runCatching {
+            try {
                 val sessionToken = SessionToken(
                     context,
                     ComponentName(context, RadioPlaybackService::class.java),
                 )
                 val controller = MediaController.Builder(context, sessionToken)
+                    .setListener(
+                        object : MediaController.Listener {
+                            override fun onDisconnected(controller: MediaController) {
+                                if (mediaController === controller) {
+                                    controller.removeListener(playerListener)
+                                    mediaController = null
+                                }
+                            }
+                        }
+                    )
                     .buildAsync()
                     .await()
                 mediaController = controller
@@ -145,7 +161,9 @@ class RadioPlayerController(private val context: Context) {
                     pendingStationToPlay = null
                     playStation(pending)
                 }
-            }.onFailure { throwable ->
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (throwable: Throwable) {
                 _playbackState.update {
                     it.copy(
                         status = PlaybackStatus.ERROR,
@@ -179,26 +197,41 @@ class RadioPlayerController(private val context: Context) {
         }
 
         val controller = mediaController
-        if (controller == null) {
+        if (controller == null || !controller.isConnected) {
+            if (controller != null) {
+                controller.removeListener(playerListener)
+                mediaController = null
+            }
             pendingStationToPlay = station
             connect()
             return
         }
 
         playJob = scope.launch {
-            val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
-            val queue = activeQueue.take(MAX_LOCKSCREEN_QUEUE_SIZE).let { trimmed ->
-                if (trimmed.any { it.stationUuid == station.stationUuid }) trimmed else listOf(station) + trimmed
-            }
-            val startIndex = queue.indexOfFirst { it.stationUuid == station.stationUuid }.coerceAtLeast(0)
-            val mediaItems = queue.map { item ->
-                val url = if (item.stationUuid == station.stationUuid) directUrl else item.effectiveStreamUrl
-                buildMediaItem(item, url)
-            }
+            try {
+                val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
+                val queue = activeQueue.take(MAX_LOCKSCREEN_QUEUE_SIZE).let { trimmed ->
+                    if (trimmed.any { it.stationUuid == station.stationUuid }) trimmed else listOf(station) + trimmed
+                }
+                val startIndex = queue.indexOfFirst { it.stationUuid == station.stationUuid }.coerceAtLeast(0)
+                val mediaItems = queue.map { item ->
+                    val url = if (item.stationUuid == station.stationUuid) directUrl else item.effectiveStreamUrl
+                    buildMediaItem(item, url)
+                }
 
-            controller.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
-            controller.prepare()
-            controller.play()
+                controller.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
+                controller.prepare()
+                controller.play()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (throwable: Throwable) {
+                _playbackState.update {
+                    it.copy(
+                        status = PlaybackStatus.ERROR,
+                        errorMessage = throwable.localizedMessage ?: "Playback start error",
+                    )
+                }
+            }
         }
     }
 
@@ -330,12 +363,28 @@ class RadioPlayerController(private val context: Context) {
             delay(delayMs)
             val current = _playbackState.value.currentStation
             if (current?.stationUuid == station.stationUuid && _playbackState.value.status == PlaybackStatus.ERROR) {
-                val controller = mediaController ?: return@launch
-                _playbackState.update { it.copy(status = PlaybackStatus.CONNECTING, errorMessage = null) }
-                val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
-                controller.setMediaItem(buildMediaItem(station, directUrl))
-                controller.prepare()
-                controller.play()
+                val controller = mediaController
+                if (controller == null || !controller.isConnected) {
+                    pendingStationToPlay = station
+                    connect()
+                    return@launch
+                }
+                try {
+                    _playbackState.update { it.copy(status = PlaybackStatus.CONNECTING, errorMessage = null) }
+                    val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
+                    controller.setMediaItem(buildMediaItem(station, directUrl))
+                    controller.prepare()
+                    controller.play()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (throwable: Throwable) {
+                    _playbackState.update {
+                        it.copy(
+                            status = PlaybackStatus.ERROR,
+                            errorMessage = throwable.localizedMessage ?: "Reconnect error",
+                        )
+                    }
+                }
             }
         }
     }

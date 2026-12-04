@@ -46,15 +46,21 @@ class BundledCatalogInstaller(private val context: Context) {
 
             context.assets.open(ASSET_CATALOG_GZ_PATH).use { rawStream ->
                 DigestInputStream(rawStream, gzDigest).use { gzChecked ->
+                    val buffer = ByteArray(32_768)
                     GZIPInputStream(gzChecked, 32_768).use { gunzip ->
                         tempDb.outputStream().buffered(32_768).use { out ->
-                            val buffer = ByteArray(32_768)
                             var n = gunzip.read(buffer)
-                            while (n > 0) {
-                                dbDigest.update(buffer, 0, n)
-                                out.write(buffer, 0, n)
+                            while (n != -1) {
+                                if (n > 0) {
+                                    dbDigest.update(buffer, 0, n)
+                                    out.write(buffer, 0, n)
+                                }
                                 n = gunzip.read(buffer)
                             }
+                        }
+                        // Drain any trailing bytes before GZIPInputStream closes the underlying stream
+                        while (gzChecked.read(buffer) != -1) {
+                            // Keep gzDigest covering 100% of raw gzip bytes
                         }
                     }
                 }
@@ -104,15 +110,20 @@ class BundledCatalogInstaller(private val context: Context) {
             val dbDigest = MessageDigest.getInstance("SHA-256")
 
             DigestInputStream(gzipStream, gzDigest).use { gzChecked ->
+                val buffer = ByteArray(32_768)
                 GZIPInputStream(gzChecked, 32_768).use { gunzip ->
                     tempDb.outputStream().buffered(32_768).use { out ->
-                        val buffer = ByteArray(32_768)
                         var n = gunzip.read(buffer)
-                        while (n > 0) {
-                            dbDigest.update(buffer, 0, n)
-                            out.write(buffer, 0, n)
+                        while (n != -1) {
+                            if (n > 0) {
+                                dbDigest.update(buffer, 0, n)
+                                out.write(buffer, 0, n)
+                            }
                             n = gunzip.read(buffer)
                         }
+                    }
+                    while (gzChecked.read(buffer) != -1) {
+                        // Keep gzDigest covering 100% of raw gzip bytes
                     }
                 }
             }

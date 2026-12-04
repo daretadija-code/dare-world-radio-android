@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
 import com.dareworldradio.android.domain.model.BrowseFilter
 import com.dareworldradio.android.domain.model.CatalogStats
@@ -136,7 +135,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             }
             fts5Ready = true
             true
-        } catch (_: SQLiteException) {
+        } catch (_: Exception) {
             fts5Ready = false
             false
         }
@@ -496,33 +495,38 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     private fun readStationRow(cursor: Cursor): RadioStation = RadioStation(
-        stationUuid = cursor.getString(cursor.getColumnIndexOrThrow("station_uuid")),
-        name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
-        streamUrl = cursor.getString(cursor.getColumnIndexOrThrow("url")),
-        resolvedUrl = cursor.getString(cursor.getColumnIndexOrThrow("url_resolved")),
+        stationUuid = cursor.optStringColumn("station_uuid"),
+        name = cursor.optStringColumn("name"),
+        streamUrl = cursor.optStringColumn("url"),
+        resolvedUrl = cursor.optStringColumn("url_resolved"),
         homepage = cursor.optStringColumn("homepage"),
         favicon = cursor.optStringColumn("favicon"),
-        country = cursor.getString(cursor.getColumnIndexOrThrow("country")),
-        countryCode = cursor.getString(cursor.getColumnIndexOrThrow("country_code")),
-        continent = cursor.getString(cursor.getColumnIndexOrThrow("continent")),
+        country = cursor.optStringColumn("country"),
+        countryCode = cursor.optStringColumn("country_code"),
+        continent = cursor.optStringColumn("continent"),
         state = cursor.optStringColumn("state"),
-        city = cursor.getString(cursor.getColumnIndexOrThrow("city")),
-        tags = cursor.getString(cursor.getColumnIndexOrThrow("tags")),
-        language = cursor.getString(cursor.getColumnIndexOrThrow("language")),
-        codec = cursor.getString(cursor.getColumnIndexOrThrow("codec")),
-        bitrate = cursor.getInt(cursor.getColumnIndexOrThrow("bitrate")),
-        votes = cursor.getInt(cursor.getColumnIndexOrThrow("votes")),
-        clickCount = cursor.getInt(cursor.getColumnIndexOrThrow("click_count")),
-        isHls = cursor.getInt(cursor.getColumnIndexOrThrow("is_hls")) == 1,
-        isCustom = cursor.getInt(cursor.getColumnIndexOrThrow("is_custom")) == 1,
+        city = cursor.optStringColumn("city"),
+        tags = cursor.optStringColumn("tags"),
+        language = cursor.optStringColumn("language"),
+        codec = cursor.optStringColumn("codec"),
+        bitrate = cursor.optIntColumn("bitrate"),
+        votes = cursor.optIntColumn("votes"),
+        clickCount = cursor.optIntColumn("click_count"),
+        isHls = cursor.optIntColumn("is_hls") == 1,
+        isCustom = cursor.optIntColumn("is_custom") == 1,
         categories = cursor.optStringColumn("categories"),
-        source = cursor.getString(cursor.getColumnIndexOrThrow("source")),
-        addedAtUtc = cursor.getString(cursor.getColumnIndexOrThrow("added_at_utc")),
+        source = cursor.optStringColumn("source"),
+        addedAtUtc = cursor.optStringColumn("added_at_utc"),
     )
 
     private fun Cursor.optStringColumn(columnName: String): String {
         val idx = getColumnIndex(columnName)
         return if (idx >= 0 && !isNull(idx)) getString(idx) else ""
+    }
+
+    private fun Cursor.optIntColumn(columnName: String): Int {
+        val idx = getColumnIndex(columnName)
+        return if (idx >= 0 && !isNull(idx)) getInt(idx) else 0
     }
 
     companion object {

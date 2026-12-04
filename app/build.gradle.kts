@@ -25,9 +25,9 @@ android {
         applicationId = "com.dareworldradio.android"
         minSdk = 26
         targetSdk = 35
-        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.1 -> 20601)
-        versionCode = 20601
-        versionName = "2.6.1"
+        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.2 -> 20602)
+        versionCode = 20602
+        versionName = "2.6.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -122,6 +122,14 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+
+    // Instrumented UI, launch & TalkBack semantics testing
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
     // Debug tooling
     debugImplementation(libs.androidx.compose.ui.tooling)
