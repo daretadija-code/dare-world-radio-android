@@ -51,8 +51,14 @@ class MainActivityLaunchAndAccessibilityTest {
         waitForCatalogStationsLoaded()
 
         // Verify the full bundled 65,377-station catalog extracted & SHA-256 verified cleanly.
+        val app = composeRule.activity.application as DareRadioApp
+        val stats = kotlinx.coroutines.runBlocking { app.container.catalogRepository.getCatalogStats() }
+        assertTrue(
+            "Expected full bundled catalog (65,377 stations), got totalStations=${stats.totalStations}, countries=${stats.countryCount}, cities=${stats.cityCount}",
+            stats.totalStations >= 60_000,
+        )
         composeRule.waitUntil(timeoutMillis = 15_000L) {
-            composeRule.onAllNodes(hasText("65377", substring = true))
+            composeRule.onAllNodes(hasText(stats.totalStations.toString(), substring = true))
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }

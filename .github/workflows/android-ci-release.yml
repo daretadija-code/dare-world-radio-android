@@ -163,6 +163,7 @@ jobs:
           script: bash scripts/verify_emulator.sh
 
       - name: Upload build & test artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dare-world-radio-android-${{ steps.package.outputs.version }}

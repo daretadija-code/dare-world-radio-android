@@ -1,5 +1,6 @@
 package com.dareworldradio.android.ui
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -121,8 +122,8 @@ class RadioViewModel(
                 reloadFullCatalogFacetsAndStations()
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (_: Throwable) {
-                // Keep UI responsive even if local storage or DB encounters an unexpected error.
+            } catch (err: Throwable) {
+                Log.e("RadioViewModel", "Catalog initialization failed", err)
             } finally {
                 _uiState.update { it.copy(isCatalogLoading = false) }
             }

@@ -1,6 +1,7 @@
 package com.dareworldradio.android.data.catalog
 
 import android.content.Context
+import android.util.Log
 import com.dareworldradio.android.domain.model.CatalogManifest
 import java.io.File
 import java.io.InputStream
@@ -87,7 +88,8 @@ class BundledCatalogInstaller(private val context: Context) {
                 .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
                 .apply()
             true
-        }.onFailure {
+        }.onFailure { err ->
+            Log.e(TAG, "Failed to install bundled catalog", err)
             tempDb.delete()
         }.getOrDefault(false)
     }
@@ -156,6 +158,7 @@ class BundledCatalogInstaller(private val context: Context) {
     }
 
     companion object {
+        private const val TAG = "BundledCatalogInstaller"
         const val ASSET_CATALOG_GZ_PATH = "catalog/catalog.db.gz"
         const val ASSET_MANIFEST_PATH = "catalog/catalog-manifest.json"
         private const val PREFS_NAME = "dare_catalog_installer"

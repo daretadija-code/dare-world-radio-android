@@ -50,4 +50,9 @@ adb logcat -d > release-out/emulator-launch-logcat.txt || true
 
 echo "=== 3. Running Android Instrumented UI, Catalog, Media3 & TalkBack Tests ==="
 adb uninstall com.dareworldradio.android >/dev/null 2>&1 || true
-gradle connectedDebugAndroidTest --stacktrace
+adb logcat -c
+if ! gradle connectedDebugAndroidTest --stacktrace; then
+  echo "--- Diagnostic Logcat on Instrumented Test Failure ---"
+  adb logcat -d -s BundledCatalogInstaller:E RadioViewModel:E AndroidRuntime:E TestRunner:I || true
+  exit 1
+fi
