@@ -159,7 +159,8 @@ class BundledCatalogInstaller(private val context: Context) {
 
     companion object {
         private const val TAG = "BundledCatalogInstaller"
-        const val ASSET_CATALOG_GZ_PATH = "catalog/catalog.db.gz"
+        // Stored with .bin extension so Android's AAPT2/AssetManager never strips or auto-gunzips .gz assets
+        const val ASSET_CATALOG_GZ_PATH = "catalog/catalog.db.bin"
         const val ASSET_MANIFEST_PATH = "catalog/catalog-manifest.json"
         private const val PREFS_NAME = "dare_catalog_installer"
         private const val KEY_INSTALLED_VERSION = "installed_catalog_version"

@@ -71,7 +71,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("gz", "db")
+        noCompress += listOf("bin", "gz", "db")
     }
 
     packaging {

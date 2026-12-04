@@ -53,7 +53,7 @@ jobs:
           import hashlib, json, gzip, pathlib
 
           manifest_path = pathlib.Path("app/src/main/assets/catalog/catalog-manifest.json")
-          gz_path = pathlib.Path("app/src/main/assets/catalog/catalog.db.gz")
+          gz_path = pathlib.Path("app/src/main/assets/catalog/catalog.db.bin")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
           actual_gz = hashlib.sha256(gz_path.read_bytes()).hexdigest()
@@ -124,7 +124,7 @@ jobs:
 
           APK_NAME="Dare-World-Radio-${VERSION}-Android.apk"
           cp "$RAW_APK" "release-out/${APK_NAME}"
-          cp app/src/main/assets/catalog/catalog.db.gz release-out/catalog.db.gz
+          cp app/src/main/assets/catalog/catalog.db.bin release-out/catalog.db.gz
           cp app/src/main/assets/catalog/catalog-manifest.json release-out/catalog-manifest.json
 
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
@@ -199,6 +199,7 @@ jobs:
           ## Šta je ispravljeno u verziji ${VERSION}
 
           - **Ispravljeno kritično rušenje pri pokretanju aplikacije (2.6.1 → 2.6.2):** \`ProvideAppLocale\` je ranije zamenjivao \`LocalContext\` sirovim \`createConfigurationContext()\` objektom koji nije čuvao \`MainActivity\` u lancu \`ContextWrapper\`-a, zbog čega je \`rememberLauncherForActivityResult\` odmah pri pokretanju izbacivao \`IllegalStateException: No ActivityResultRegistryOwner was provided via LocalActivityResultRegistryOwner\`. Sada je uveden \`LocalizedContextWrapper\` koji zadržava pun lanac ka \`MainActivity\` i eksplicitno čuva \`LocalActivityResultRegistryOwner\` i \`LocalOnBackPressedDispatcherOwner\`, uz trenutan izbor jezika (srpski latinica, srpski ćirilica, engleski).
+          - **Ispravljeno učitavanje kompletnog offline kataloga (65.377 stanica) i znatno manji APK:** AAPT2 je ranije automatski raspakivao asset sa ekstenzijom \`.gz\`, što je dupliralo veličinu APK fajla na ~61 MB i izazivalo \`FileNotFoundException\` pri otvaranju \`catalog/catalog.db.gz\` (pa je aplikacija padala na 15 početnih stanica). Kompresovani katalog je sada upakovan kao \`catalog/catalog.db.bin\` bez ponovne kompresije, čime APK pada na ~28 MB i svih 65.377 stanica se odmah verifikuje (SHA-256) i učitava pri pokretanju.
           - **Ispravno podešena SplashScreen tema u \`AndroidManifest.xml\`:** \`Theme.DareWorldRadio.Starting\` je premeštena isključivo na \`MainActivity\`, dok aplikacija koristi \`Theme.DareWorldRadio\`.
           - **Ojačano pokretanje Media3 plejera, DataStore podešavanja i SQLite kataloga:** Dodat je automatski oporavak \`MediaController\` konekcije nakon prekida veze sa \`RadioPlaybackService\`, bezbedna obrada grešaka pri pokretanju kataloga/FTS5 indeksa i otpornost DataStore učitavanja.
           - **Automatska verifikacija na stvarnom Android emulatoru (API 34):** Svaki budući APK prolazi automatsku instalaciju (čistu i nadogradnju), pokretanje, proveru Logcat-a bez \`FATAL EXCEPTION\` grešaka i instrumentisane testove kataloga, jezika, dijaloga, Media3 reprodukcije i TalkBack pristupačnosti pre objave.
