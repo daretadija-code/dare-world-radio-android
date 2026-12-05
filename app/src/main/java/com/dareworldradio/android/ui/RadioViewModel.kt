@@ -25,6 +25,7 @@ import com.dareworldradio.android.domain.sync.FavoritesMergeResult
 import com.dareworldradio.android.player.RadioPlayerController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -127,7 +128,7 @@ class RadioViewModel(
             } finally {
                 _uiState.update { it.copy(isCatalogLoading = false) }
             }
-            // Build SQLite FTS5 index asynchronously in background for instant 65k+ search
+            // Build SQLite FTS5 index asynchronously in background for instant 62k+ search
             launch {
                 try {
                     catalogRepository.ensureFts5Ready()
@@ -135,6 +136,21 @@ class RadioViewModel(
                     throw ce
                 } catch (_: Throwable) {
                     // LIKE fallback remains active if FTS5 indexing fails on any OEM device.
+                }
+            }
+            // Non-blocking check for central GitHub curated catalog updates (shared with Windows)
+            launch {
+                try {
+                    val outcome = catalogRepository.syncCentralCuratedCatalog(forceApply = false).getOrNull()
+                    if (outcome != null && outcome.appliedUpdate &&
+                        (outcome.upsertedCount > 0 || outcome.removedCount > 0)
+                    ) {
+                        reloadFullCatalogFacetsAndStations()
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Throwable) {
+                    // Silent when offline or unchanged.
                 }
             }
         }
@@ -315,12 +331,13 @@ class RadioViewModel(
 
     private fun executeSearch(query: String, scope: SearchScope) {
         searchJob?.cancel()
+        if (query.isBlank()) {
+            _uiState.update { it.copy(searchResults = emptyList()) }
+            return
+        }
         searchJob = viewModelScope.launch {
-            val results = if (query.isBlank()) {
-                emptyList()
-            } else {
-                catalogRepository.searchStations(query = query, scope = scope, limit = 150)
-            }
+            delay(150)
+            val results = catalogRepository.searchStations(query = query, scope = scope, limit = 150)
             _uiState.update { it.copy(searchResults = results) }
         }
     }
@@ -359,6 +376,22 @@ class RadioViewModel(
         station: RadioStation,
         queueContext: List<RadioStation>?,
     ) {
+        if (!station.isCustom) {
+            viewModelScope.launch {
+                val refreshed = runCatching { catalogRepository.getStationByUuid(station.stationUuid) }
+                    .getOrNull()
+                val effective = if (refreshed != null && refreshed.effectiveStreamUrl.isNotBlank()) {
+                    refreshed
+                } else {
+                    station
+                }
+                playerController.playStation(effective, queueContext)
+                if (settings.value.saveListeningHistory) {
+                    userDataRepository.recordListening(effective)
+                }
+            }
+            return
+        }
         playerController.playStation(station, queueContext)
         if (settings.value.saveListeningHistory) {
             viewModelScope.launch {

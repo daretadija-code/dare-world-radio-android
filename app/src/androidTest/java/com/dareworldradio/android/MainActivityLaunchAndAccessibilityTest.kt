@@ -40,10 +40,13 @@ class MainActivityLaunchAndAccessibilityTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun waitForFullCatalogLoaded() {
+        val app = composeRule.activity.application as DareRadioApp
         composeRule.waitUntil(timeoutMillis = 30_000L) {
-            composeRule.onAllNodes(hasText("65377", substring = true))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+            val stats = runBlocking { app.container.catalogRepository.getCatalogStats() }
+            stats.totalStations >= 60_000 &&
+                composeRule.onAllNodes(hasText(stats.totalStations.toString(), substring = true))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
         }
     }
 

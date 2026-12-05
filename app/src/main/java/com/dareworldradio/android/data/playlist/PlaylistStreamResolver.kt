@@ -14,6 +14,19 @@ object PlaylistStreamResolver {
     private val plsFileRegex = Regex("^File\\d+\\s*=\\s*(.+)$", RegexOption.IGNORE_CASE)
     private val asxRefRegex = Regex("""<ref\s+[^>]*href\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     private val xspfLocationRegex = Regex("""<location>\s*([^<]+?)\s*</location>""", RegexOption.IGNORE_CASE)
+    private val mrtPlayHlsRegex = Regex("""https?:\\?/\\?/[^\s"'<>]+?\.m3u8(?:\?[^\s"'<>]+)?""", RegexOption.IGNORE_CASE)
+
+    fun isMrtPlayLiveUrl(url: String): Boolean {
+        val lower = url.trim().lowercase()
+        return lower.startsWith("https://play.mrt.com.mk/live/") ||
+            lower.startsWith("http://play.mrt.com.mk/live/")
+    }
+
+    fun extractMrtPlayStreamUrl(originalUrl: String, html: String): String {
+        val match = mrtPlayHlsRegex.find(html) ?: return originalUrl
+        val candidate = match.value.replace("\\/", "/").replace("&amp;", "&").trim()
+        return if (isHttpUrl(candidate)) candidate else originalUrl
+    }
 
     fun extractDirectUrlFromContent(originalUrl: String, content: String): String {
         val trimmed = content.trim()
@@ -61,6 +74,10 @@ object PlaylistStreamResolver {
     }
 
     suspend fun resolveIfPlaylist(url: String): String = withContext(Dispatchers.IO) {
+        if (isMrtPlayLiveUrl(url)) {
+            return@withContext resolveMrtPlayLiveStream(url)
+        }
+
         val lower = url.substringBefore('?').lowercase()
         val isWrapperPlaylist = lower.endsWith(".pls") ||
             lower.endsWith(".m3u") ||
@@ -74,7 +91,7 @@ object PlaylistStreamResolver {
                 connectTimeout = 6_000
                 readTimeout = 6_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.2")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.3")
             }
             try {
                 if (connection.responseCode in 200..299) {
@@ -92,6 +109,37 @@ object PlaylistStreamResolver {
             }
         }.getOrDefault(url)
     }
+
+    private fun resolveMrtPlayLiveStream(pageUrl: String): String = runCatching {
+        val connection = (URL(pageUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 6_000
+            readTimeout = 6_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.3")
+            setRequestProperty("Accept", "text/html,application/xhtml+xml")
+        }
+        try {
+            if (connection.responseCode in 200..299) {
+                val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                    val buffer = CharArray(65_536)
+                    val sb = StringBuilder()
+                    var total = 0
+                    while (total < 131_072) {
+                        val read = reader.read(buffer)
+                        if (read <= 0) break
+                        sb.append(buffer, 0, read)
+                        total += read
+                    }
+                    sb.toString()
+                }
+                extractMrtPlayStreamUrl(pageUrl, html)
+            } else {
+                pageUrl
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrDefault(pageUrl)
 
     private fun isHttpUrl(candidate: String): Boolean {
         val lower = candidate.lowercase()

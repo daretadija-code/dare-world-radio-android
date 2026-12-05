@@ -25,9 +25,9 @@ android {
         applicationId = "com.dareworldradio.android"
         minSdk = 26
         targetSdk = 35
-        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.2 -> 20602)
-        versionCode = 20602
-        versionName = "2.6.2"
+        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.3 -> 20603)
+        versionCode = 20603
+        versionName = "2.6.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

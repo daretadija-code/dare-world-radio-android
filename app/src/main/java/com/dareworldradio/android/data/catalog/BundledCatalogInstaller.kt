@@ -25,15 +25,36 @@ class BundledCatalogInstaller(private val context: Context) {
     }.getOrNull()
 
     fun installedCatalogVersion(): String =
-        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: "2.6.1"
+        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: "2.6.3"
+
+    fun installedCuratedToken(): String =
+        prefs.getString(KEY_CURATED_TOKEN, "") ?: ""
+
+    fun markCuratedCatalogApplied(version: String, token: String) {
+        prefs.edit()
+            .apply {
+                if (version.isNotBlank()) putString(KEY_INSTALLED_VERSION, version)
+                putString(KEY_CURATED_TOKEN, token)
+            }
+            .apply()
+    }
 
     fun ensureBundledCatalogInstalled(dbHelper: CatalogDatabaseHelper): Boolean {
         val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
         val manifest = readBundledManifest() ?: return false
         val installedSha = prefs.getString(KEY_INSTALLED_DB_SHA256, null)
+        val installedVer = prefs.getString(KEY_INSTALLED_VERSION, null)
 
-        if (dbFile.exists() && dbFile.length() > 1_000_000L && installedSha == manifest.dbSha256) {
-            return true
+        if (dbFile.exists() && dbFile.length() > 1_000_000L) {
+            if (installedSha == manifest.dbSha256) {
+                return true
+            }
+            // Never overwrite a newer locally saved OTA catalog when starting offline or restarting
+            if (!installedVer.isNullOrBlank() &&
+                CatalogIntegrityVerifier.isVersionNewer(installedVer, manifest.catalogVersion)
+            ) {
+                return true
+            }
         }
 
         // Close any open SQLite handles before replacing the catalog file atomically
@@ -165,5 +186,6 @@ class BundledCatalogInstaller(private val context: Context) {
         private const val PREFS_NAME = "dare_catalog_installer"
         private const val KEY_INSTALLED_VERSION = "installed_catalog_version"
         private const val KEY_INSTALLED_DB_SHA256 = "installed_db_sha256"
+        private const val KEY_CURATED_TOKEN = "installed_curated_token"
     }
 }

@@ -240,6 +240,30 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun removeStationUuids(uuids: List<String>): Int {
+        if (uuids.isEmpty()) return 0
+        val db = writableDatabase
+        var removed = 0
+        db.beginTransaction()
+        try {
+            uuids.forEach { raw ->
+                val uuid = raw.trim()
+                if (uuid.isNotEmpty()) {
+                    removed += db.delete("stations", "station_uuid = ? AND is_custom = 0", arrayOf(uuid))
+                    if (fts5Ready) {
+                        runCatching {
+                            db.delete("stations_fts", "station_uuid = ?", arrayOf(uuid))
+                        }
+                    }
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return removed
+    }
+
     fun getContinents(): List<FacetItem> {
         val list = mutableListOf<FacetItem>()
         readableDatabase.rawQuery(
@@ -398,6 +422,16 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
         val sql = "SELECT * FROM stations $whereClause $orderBy LIMIT ?"
         return readableDatabase.rawQuery(sql, args.toTypedArray()).use { readStations(it) }
+    }
+
+    fun getStationByUuid(stationUuid: String): RadioStation? {
+        if (stationUuid.isBlank()) return null
+        readableDatabase.rawQuery(
+            "SELECT * FROM stations WHERE station_uuid = ? LIMIT 1",
+            arrayOf(stationUuid),
+        ).use { cursor ->
+            return if (cursor.moveToFirst()) readStationRow(cursor) else null
+        }
     }
 
     fun getRandomStation(): RadioStation? {

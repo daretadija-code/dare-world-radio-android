@@ -63,4 +63,22 @@ class PlaylistStreamResolverTest {
             PlaylistStreamResolver.extractDirectUrlFromContent("https://xspf.example.org/play.xspf", xspf),
         )
     }
+
+    @Test
+    fun extractsSignedMrtPlayHlsUrlFromOfficialPageHtml() {
+        val html = """
+            <script>
+            var source = "https:\/\/vod-c57.interspace.com:443\/channel_abr\/50\/playlist.m3u8?wmsAuthSign=abc123&amp;validminutes=30";
+            </script>
+        """.trimIndent()
+
+        assertEquals(
+            true,
+            PlaylistStreamResolver.isMrtPlayLiveUrl("https://play.mrt.com.mk/live/50"),
+        )
+        assertEquals(
+            "https://vod-c57.interspace.com:443/channel_abr/50/playlist.m3u8?wmsAuthSign=abc123&validminutes=30",
+            PlaylistStreamResolver.extractMrtPlayStreamUrl("https://play.mrt.com.mk/live/50", html),
+        )
+    }
 }

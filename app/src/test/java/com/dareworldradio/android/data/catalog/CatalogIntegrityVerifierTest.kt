@@ -42,4 +42,49 @@ class CatalogIntegrityVerifierTest {
         assertEquals(3877, manifest.cityCount)
         assertEquals("66af0639f5102c91b503ffb4ebfb5f1eb3dbbb521b8ff5ab628660f81b563681", manifest.gzipSha256)
     }
+
+    @Test
+    fun parsesSharedCuratedCatalogPatchJson() {
+        val json = """
+            {
+              "schema_version": 1,
+              "catalog_version": "2.6.2",
+              "updated_at_utc": "2026-12-05T11:30:00Z",
+              "upsert_stations": [
+                {
+                  "station_uuid": "dwr-rs-music-maestro-valjevo",
+                  "name": "Radio Music Maestro Valjevo",
+                  "url": "https://srv.mediastriming.com:7009/;?",
+                  "url_resolved": "https://srv.mediastriming.com:7009/;?",
+                  "country": "Serbia",
+                  "country_code": "RS",
+                  "continent": "Europe",
+                  "city": "Valjevo",
+                  "codec": "MP3",
+                  "bitrate": 128,
+                  "votes": 120,
+                  "is_hls": false
+                }
+              ],
+              "remove_uuids": ["old-dup-uuid-1"]
+            }
+        """.trimIndent()
+
+        val patch = RemoteCatalogUpdater.parseCuratedCatalogPatch(json)
+        assertEquals("2.6.2", patch.catalogVersion)
+        assertEquals("2.6.2|2026-12-05T11:30:00Z", patch.syncToken)
+        assertEquals(1, patch.upsertStations.size)
+        assertEquals("Radio Music Maestro Valjevo", patch.upsertStations.first().name)
+        assertEquals("RS", patch.upsertStations.first().countryCode)
+        assertEquals(listOf("old-dup-uuid-1"), patch.removeUuids)
+    }
+
+    @Test
+    fun comparesCatalogSemverVersionsCorrectly() {
+        assertTrue(CatalogIntegrityVerifier.isVersionNewer("2.6.3", "2.6.2"))
+        assertTrue(CatalogIntegrityVerifier.isVersionNewer("v2.7.0", "2.6.3"))
+        assertTrue(CatalogIntegrityVerifier.isVersionNewer("3.0.0", "2.9.9"))
+        assertFalse(CatalogIntegrityVerifier.isVersionNewer("2.6.3", "2.6.3"))
+        assertFalse(CatalogIntegrityVerifier.isVersionNewer("2.6.2", "2.6.3"))
+    }
 }

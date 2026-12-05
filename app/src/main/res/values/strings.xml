@@ -56,6 +56,7 @@
     <string name="search_field_label">Search radio stations</string>
     <string name="search_placeholder">Type station name, country, city, or genre</string>
     <string name="search_clear">Clear search</string>
+    <string name="search_cleared">Search cleared.</string>
     <string name="search_scope_heading">Search filter</string>
     <string name="search_scope_all">All fields</string>
     <string name="search_scope_name">Station name</string>

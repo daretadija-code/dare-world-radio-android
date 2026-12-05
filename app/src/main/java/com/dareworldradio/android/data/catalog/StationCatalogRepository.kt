@@ -27,10 +27,13 @@ interface StationCatalogRepository {
     suspend fun getTopGenres(limit: Int = 40): List<FacetItem>
     suspend fun getCategories(): List<FacetItem>
     suspend fun getStations(filter: BrowseFilter = BrowseFilter(), limit: Int = 200): List<RadioStation>
+    suspend fun getStationByUuid(stationUuid: String): RadioStation? = null
     suspend fun getRandomStation(): RadioStation?
     suspend fun searchStations(query: String, scope: SearchScope = SearchScope.ALL, limit: Int = 150): List<RadioStation>
     suspend fun refreshFromRadioBrowser(): Result<Int>
     suspend fun updateCatalogFromGitHub(): Result<CatalogManifest>
+    suspend fun syncCentralCuratedCatalog(forceApply: Boolean = false): Result<CuratedCatalogSyncOutcome> =
+        Result.success(CuratedCatalogSyncOutcome(false, "", 0, 0))
 }
 
 class SqliteStationCatalogRepository(
@@ -81,6 +84,11 @@ class SqliteStationCatalogRepository(
             dbHelper.getStations(filter, limit)
         }
 
+    override suspend fun getStationByUuid(stationUuid: String): RadioStation? =
+        withContext(Dispatchers.IO) {
+            dbHelper.getStationByUuid(stationUuid)
+        }
+
     override suspend fun getRandomStation(): RadioStation? = withContext(Dispatchers.IO) {
         dbHelper.getRandomStation()
     }
@@ -109,6 +117,8 @@ class SqliteStationCatalogRepository(
 
         val deduplicated = fetched.distinctBy { it.stationUuid }
         dbHelper.upsertStations(deduplicated)
+        // Always re-apply central curated overrides after Radio Browser refresh so fixed URLs take priority
+        remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true)
         Result.success(deduplicated.size)
     }
 
@@ -117,7 +127,13 @@ class SqliteStationCatalogRepository(
             remoteUpdater.updateCatalogFromGitHub(dbHelper).also { result ->
                 if (result.isSuccess) {
                     dbHelper.ensureFts5IndexBuilt()
+                    remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true)
                 }
             }
+        }
+
+    override suspend fun syncCentralCuratedCatalog(forceApply: Boolean): Result<CuratedCatalogSyncOutcome> =
+        withContext(Dispatchers.IO) {
+            remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = forceApply)
         }
 }

@@ -35,6 +35,25 @@ object CatalogIntegrityVerifier {
         return actualHex.trim().equals(expectedHex.trim(), ignoreCase = true)
     }
 
+    /** Returns true when [candidate] is strictly newer than [current] (e.g. "2.6.3" > "2.6.2"). */
+    fun isVersionNewer(candidate: String, current: String): Boolean {
+        val cParts = parseVersionParts(candidate)
+        val curParts = parseVersionParts(current)
+        val maxLen = maxOf(cParts.size, curParts.size)
+        for (i in 0 until maxLen) {
+            val a = cParts.getOrElse(i) { 0 }
+            val b = curParts.getOrElse(i) { 0 }
+            if (a != b) return a > b
+        }
+        return false
+    }
+
+    private fun parseVersionParts(raw: String): List<Int> =
+        raw.trim().removePrefix("v").removePrefix("V")
+            .substringBefore('-')
+            .split('.')
+            .map { it.toIntOrNull() ?: 0 }
+
     fun parseManifest(json: String): CatalogManifest {
         val obj = JSONObject(json)
         return CatalogManifest(

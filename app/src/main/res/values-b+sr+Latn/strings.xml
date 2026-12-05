@@ -56,6 +56,7 @@
     <string name="search_field_label">Pretraga radio-stanica</string>
     <string name="search_placeholder">Unesite naziv stanice, državu, grad ili žanr</string>
     <string name="search_clear">Obriši pretragu</string>
+    <string name="search_cleared">Pretraga je obrisana.</string>
     <string name="search_scope_heading">Filter pretrage</string>
     <string name="search_scope_all">Sva polja</string>
     <string name="search_scope_name">Naziv stanice</string>
