@@ -1,5 +1,6 @@
 package com.dareworldradio.android.data.user
 
+import com.dareworldradio.android.data.playlist.StationSourceFileParser
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.RadioStation
@@ -131,6 +132,58 @@ class UserDataRepository(
     suspend fun deleteCustomStation(stationUuid: String) = withContext(Dispatchers.IO) {
         dbHelper.deleteCustomStation(stationUuid)
         refreshInMemory()
+    }
+
+    data class StationImportSummary(
+        val totalFound: Int,
+        val addedCount: Int,
+        val duplicateCount: Int,
+        val addedStations: List<RadioStation>,
+    )
+
+    suspend fun importStationsFromSourceFile(
+        content: String,
+        fileName: String,
+        existingCatalogUrls: Set<String> = emptySet(),
+    ): Result<StationImportSummary> = withContext(Dispatchers.IO) {
+        runCatching {
+            val parsed = StationSourceFileParser.parse(content = content, fileName = fileName)
+            val existingCustom = dbHelper.getCustomStations()
+            val allExistingUrls = HashSet<String>(existingCatalogUrls.size + existingCustom.size).apply {
+                addAll(existingCatalogUrls)
+                existingCustom.forEach { add(it.effectiveStreamUrl) }
+            }
+            val dedup = StationSourceFileParser.filterDuplicates(
+                candidates = parsed,
+                existingUrls = allExistingUrls,
+            )
+            val added = mutableListOf<RadioStation>()
+            val nowUtc = Instant.now().toString()
+            dedup.newStations.forEach { entry ->
+                val station = RadioStation(
+                    stationUuid = "custom-${UUID.randomUUID()}",
+                    name = entry.name,
+                    streamUrl = entry.streamUrl,
+                    resolvedUrl = entry.streamUrl,
+                    tags = entry.sourceFormat.name.lowercase(),
+                    isHls = entry.isHls,
+                    isCustom = true,
+                    source = "imported-${entry.sourceFormat.name.lowercase()}",
+                    addedAtUtc = nowUtc,
+                )
+                dbHelper.upsertCustomStation(station)
+                added.add(station)
+            }
+            if (added.isNotEmpty()) {
+                refreshInMemory()
+            }
+            StationImportSummary(
+                totalFound = parsed.size,
+                addedCount = added.size,
+                duplicateCount = dedup.duplicateStations.size,
+                addedStations = added,
+            )
+        }
     }
 
     suspend fun recordListening(station: RadioStation) = withContext(Dispatchers.IO) {

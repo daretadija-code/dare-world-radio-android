@@ -28,6 +28,7 @@ interface StationCatalogRepository {
     suspend fun getCategories(): List<FacetItem>
     suspend fun getStations(filter: BrowseFilter = BrowseFilter(), limit: Int = 200): List<RadioStation>
     suspend fun getStationByUuid(stationUuid: String): RadioStation? = null
+    suspend fun getAllStreamUrls(): Set<String> = emptySet()
     suspend fun getRandomStation(): RadioStation?
     suspend fun searchStations(query: String, scope: SearchScope = SearchScope.ALL, limit: Int = 150): List<RadioStation>
     suspend fun refreshFromRadioBrowser(): Result<Int>
@@ -87,6 +88,11 @@ class SqliteStationCatalogRepository(
     override suspend fun getStationByUuid(stationUuid: String): RadioStation? =
         withContext(Dispatchers.IO) {
             dbHelper.getStationByUuid(stationUuid)
+        }
+
+    override suspend fun getAllStreamUrls(): Set<String> =
+        withContext(Dispatchers.IO) {
+            dbHelper.getAllStreamUrls()
         }
 
     override suspend fun getRandomStation(): RadioStation? = withContext(Dispatchers.IO) {

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.dareworldradio.android.domain.model.AppExitBehavior
@@ -37,6 +38,13 @@ class AppSettingsRepository(private val context: Context) {
         val TALKBACK_VERBOSE = booleanPreferencesKey("talkback_verbose")
         val EXIT_BEHAVIOR = stringPreferencesKey("exit_behavior")
         val STOP_ON_BLUETOOTH_DISCONNECT = booleanPreferencesKey("stop_on_bluetooth_disconnect")
+        val AUTO_UPDATE_CHECK = booleanPreferencesKey("auto_update_check_enabled")
+        val LAST_UPDATE_CHECK_UTC = stringPreferencesKey("last_update_check_utc")
+        val LAST_UPDATE_STATUS = stringPreferencesKey("last_update_status")
+        val LAST_AVAILABLE_VERSION = stringPreferencesKey("last_available_version")
+        val LAST_AVAILABLE_RELEASE_JSON = stringPreferencesKey("last_available_release_json")
+        val SNOOZED_UPDATE_VERSION = stringPreferencesKey("snoozed_update_version")
+        val SNOOZED_UNTIL_EPOCH_MS = longPreferencesKey("snoozed_until_epoch_ms")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data
@@ -61,6 +69,13 @@ class AppSettingsRepository(private val context: Context) {
             talkBackVerbose = prefs[Keys.TALKBACK_VERBOSE] ?: true,
             exitBehavior = exitBehavior,
             stopOnBluetoothDisconnect = prefs[Keys.STOP_ON_BLUETOOTH_DISCONNECT] ?: false,
+            autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+            lastUpdateCheckUtc = prefs[Keys.LAST_UPDATE_CHECK_UTC] ?: "",
+            lastUpdateStatus = prefs[Keys.LAST_UPDATE_STATUS] ?: "",
+            lastAvailableVersion = prefs[Keys.LAST_AVAILABLE_VERSION] ?: "",
+            lastAvailableReleaseJson = prefs[Keys.LAST_AVAILABLE_RELEASE_JSON] ?: "",
+            snoozedUpdateVersion = prefs[Keys.SNOOZED_UPDATE_VERSION] ?: "",
+            snoozedUntilEpochMs = prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] ?: 0L,
         )
     }
 
@@ -95,5 +110,30 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setStopOnBluetoothDisconnect(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.STOP_ON_BLUETOOTH_DISCONNECT] = enabled }
+    }
+
+    suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_UPDATE_CHECK] = enabled }
+    }
+
+    suspend fun recordUpdateCheckResult(
+        checkedAtUtc: String,
+        statusCode: String,
+        availableVersion: String,
+        releaseJson: String,
+    ) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LAST_UPDATE_CHECK_UTC] = checkedAtUtc
+            prefs[Keys.LAST_UPDATE_STATUS] = statusCode
+            prefs[Keys.LAST_AVAILABLE_VERSION] = availableVersion
+            prefs[Keys.LAST_AVAILABLE_RELEASE_JSON] = releaseJson
+        }
+    }
+
+    suspend fun snoozeUpdateVersion(version: String, untilEpochMs: Long) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SNOOZED_UPDATE_VERSION] = version
+            prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] = untilEpochMs
+        }
     }
 }

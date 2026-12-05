@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Restricted strictly to verified APK update files downloaded into private app cache. -->
+    <cache-path
+        name="updates"
+        path="updates/" />
+</paths>

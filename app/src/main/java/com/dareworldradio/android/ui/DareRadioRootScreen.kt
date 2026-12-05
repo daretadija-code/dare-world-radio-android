@@ -8,8 +8,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
+import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,6 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dareworldradio.android.R
+import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.FacetItem
@@ -102,6 +105,7 @@ import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
 import com.dareworldradio.android.ui.components.AddCustomStationDialog
+import com.dareworldradio.android.ui.components.AppUpdateDialog
 import com.dareworldradio.android.ui.components.MiniPlayerBar
 import com.dareworldradio.android.ui.components.MoveFavoriteCategoryDialog
 import com.dareworldradio.android.ui.components.NewFavoriteCategoryDialog
@@ -131,6 +135,7 @@ fun DareRadioRootScreen(viewModel: RadioViewModel) {
 private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val favoriteCategories by viewModel.favoriteCategories.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val favoriteUuids by viewModel.favoriteUuids.collectAsStateWithLifecycle()
@@ -219,6 +224,61 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
         }
     }
 
+    val importStationFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val fileName = resolveDisplayName(context, uri)
+            val content = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                ?: error("Cannot read selected file")
+            fileName to content
+        }.onSuccess { (fileName, content) ->
+            viewModel.importStationsFromSourceFile(content, fileName) { result ->
+                result.onSuccess { summary ->
+                    val msg = when {
+                        summary.totalFound == 0 -> context.getString(R.string.announce_station_file_empty)
+                        summary.addedCount == 0 -> context.getString(
+                            R.string.announce_station_file_all_duplicates,
+                            summary.duplicateCount,
+                        )
+                        else -> context.getString(
+                            R.string.announce_station_file_imported,
+                            summary.addedCount,
+                            summary.duplicateCount,
+                        )
+                    }
+                    viewModel.postAnnouncement(msg)
+                }.onFailure { err ->
+                    viewModel.postAnnouncement(
+                        context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "Parse")
+                    )
+                }
+            }
+        }.onFailure { err ->
+            viewModel.postAnnouncement(
+                context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "I/O")
+            )
+        }
+    }
+
+    val installPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        viewModel.retryInstallVerifiedApk(
+            onInstallPermissionRequired = {
+                viewModel.postAnnouncement(context.getString(R.string.announce_update_permission_required))
+            },
+            onInstallerLaunched = {
+                viewModel.postAnnouncement(context.getString(R.string.announce_update_installer_opened))
+            },
+            onFailed = { detail ->
+                viewModel.postAnnouncement(context.getString(R.string.announce_update_failed, detail))
+            },
+        )
+    }
+
     fun copyStationUrl(station: RadioStation) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText(station.name, station.effectiveStreamUrl))
@@ -245,6 +305,9 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     LaunchedEffect(context) {
         viewModel.setOnBluetoothDisconnectStoppedAnnouncement {
             context.getString(R.string.announce_bluetooth_disconnect_stopped)
+        }
+        viewModel.triggerStartupUpdateCheck { release ->
+            context.getString(R.string.announce_update_available, release.versionName)
         }
     }
 
@@ -463,6 +526,18 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     },
                     onOpenMoveCategory = viewModel::openMoveCategoryDialog,
                     onOpenAddCustom = viewModel::openAddCustomStationDialog,
+                    onImportStationFile = {
+                        importStationFileLauncher.launch(
+                            arrayOf(
+                                "text/plain",
+                                "audio/x-mpegurl",
+                                "application/vnd.apple.mpegurl",
+                                "audio/x-scpls",
+                                "application/octet-stream",
+                                "*/*",
+                            )
+                        )
+                    },
                     onDeleteCustom = { st ->
                         viewModel.deleteCustomStation(
                             st,
@@ -490,6 +565,7 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                 AppDestination.SETTINGS -> SettingsScreen(
                     settings = settings,
                     catalogStats = uiState.catalogStats,
+                    updateState = updateState,
                     isUpdatingCatalogOta = uiState.isUpdatingCatalogOta,
                     sleepTimerSelectedMinutes = playbackState.sleepTimerSelectedMinutes,
                     sleepTimerRemainingSec = playbackState.sleepTimerRemainingSec,
@@ -533,6 +609,40 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                             finishedAnnouncement = context.getString(R.string.announce_sleep_timer_finished),
                         )
                     },
+                    onToggleAutoUpdateCheck = { enabled ->
+                        val resId = if (enabled) {
+                            R.string.announce_auto_update_on
+                        } else {
+                            R.string.announce_auto_update_off
+                        }
+                        viewModel.setAutoUpdateCheckEnabled(enabled, context.getString(resId))
+                    },
+                    onCheckAppUpdatesNow = {
+                        viewModel.checkAppUpdatesManually { result ->
+                            result.onSuccess { outcome ->
+                                if (outcome.isUpdateAvailable && outcome.latestStableRelease != null) {
+                                    viewModel.postAnnouncement(
+                                        context.getString(
+                                            R.string.announce_update_available,
+                                            outcome.latestStableRelease.versionName,
+                                        )
+                                    )
+                                } else {
+                                    viewModel.postAnnouncement(
+                                        context.getString(
+                                            R.string.announce_update_up_to_date,
+                                            updateState.currentVersionName,
+                                        )
+                                    )
+                                }
+                            }.onFailure {
+                                viewModel.postAnnouncement(
+                                    context.getString(R.string.announce_update_check_failed)
+                                )
+                            }
+                        }
+                    },
+                    onViewAppUpdateChangelog = viewModel::openAppUpdateDialog,
                     onUpdateCatalogOta = {
                         viewModel.updateCatalogOta { result ->
                             result.onSuccess { manifest ->
@@ -677,6 +787,87 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
             },
             onDismiss = viewModel::dismissMoveCategoryDialog,
         )
+    }
+
+    if (updateState.showUpdateDialog) {
+        updateState.availableRelease?.let { release ->
+            AppUpdateDialog(
+                updateState = updateState,
+                release = release,
+                onUpdateNow = {
+                    viewModel.startOrResumeAppUpdateDownload(
+                        onStarted = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_download_started))
+                        },
+                        onMilestonePercent = { percent ->
+                            viewModel.postAnnouncement(
+                                context.getString(R.string.announce_update_download_progress, percent)
+                            )
+                        },
+                        onDownloadCompleted = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_download_completed))
+                        },
+                        onVerifiedReady = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_verified_ok))
+                        },
+                        onVerificationFailed = { invalid ->
+                            val reasonRes = when (invalid.reason) {
+                                ApkVerificationFailureReason.SHA256_MISSING -> R.string.update_verify_err_sha_missing
+                                ApkVerificationFailureReason.SHA256_MISMATCH -> R.string.update_verify_err_sha_mismatch
+                                ApkVerificationFailureReason.FILE_MISSING_OR_EMPTY,
+                                ApkVerificationFailureReason.APK_PARSE_FAILED -> R.string.update_verify_err_parse
+                                ApkVerificationFailureReason.APPLICATION_ID_MISMATCH -> R.string.update_verify_err_appid
+                                ApkVerificationFailureReason.VERSION_NOT_NEWER,
+                                ApkVerificationFailureReason.VERSION_NAME_MISMATCH -> R.string.update_verify_err_version
+                                ApkVerificationFailureReason.MIN_SDK_UNSUPPORTED -> R.string.update_verify_err_min_sdk
+                                ApkVerificationFailureReason.ABI_INCOMPATIBLE -> R.string.update_verify_err_abi
+                                ApkVerificationFailureReason.SIGNATURE_MISSING,
+                                ApkVerificationFailureReason.SIGNATURE_MISMATCH -> R.string.update_verify_err_signature
+                            }
+                            viewModel.postAnnouncement(context.getString(reasonRes))
+                        },
+                        onInstallPermissionRequired = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_permission_required))
+                        },
+                        onInstallerLaunched = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_installer_opened))
+                        },
+                        onFailed = { detail ->
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_failed, detail))
+                        },
+                    )
+                },
+                onCancelDownload = {
+                    viewModel.cancelAppUpdateDownload(
+                        context.getString(R.string.announce_update_download_cancelled)
+                    )
+                },
+                onOpenInstallPermissionSettings = {
+                    viewModel.postAnnouncement(context.getString(R.string.announce_update_permission_required))
+                    installPermissionLauncher.launch(viewModel.createUnknownSourcesSettingsIntent())
+                },
+                onInstallVerifiedApk = {
+                    viewModel.retryInstallVerifiedApk(
+                        onInstallPermissionRequired = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_permission_required))
+                            installPermissionLauncher.launch(viewModel.createUnknownSourcesSettingsIntent())
+                        },
+                        onInstallerLaunched = {
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_installer_opened))
+                        },
+                        onFailed = { detail ->
+                            viewModel.postAnnouncement(context.getString(R.string.announce_update_failed, detail))
+                        },
+                    )
+                },
+                onRemindLater = {
+                    viewModel.remindMeLaterForUpdate(
+                        context.getString(R.string.announce_update_remind_later)
+                    )
+                },
+                onClose = viewModel::dismissAppUpdateDialog,
+            )
+        }
     }
 }
 
@@ -1164,6 +1355,7 @@ private fun FavoritesAndCustomSection(
     onDeleteCategory: (FavoriteCategory) -> Unit,
     onOpenMoveCategory: (RadioStation) -> Unit,
     onOpenAddCustom: () -> Unit,
+    onImportStationFile: () -> Unit,
     onDeleteCustom: (RadioStation) -> Unit,
     onStationActivated: (RadioStation, List<RadioStation>) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
@@ -1221,6 +1413,21 @@ private fun FavoritesAndCustomSection(
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
                     Text(stringResource(R.string.action_add_custom_station))
                 }
+            }
+
+            val importFileDesc = stringResource(R.string.action_import_station_file_desc)
+            OutlinedButton(
+                onClick = onImportStationFile,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("action_import_station_file")
+                    .accessibleFocusRing()
+                    .semantics { contentDescription = importFileDesc },
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                Text(stringResource(R.string.action_import_station_file))
             }
 
             // Favorite categories filter chips
@@ -1446,4 +1653,19 @@ private tailrec fun Context.findHostActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findHostActivity()
     else -> null
+}
+
+private fun resolveDisplayName(context: Context, uri: Uri): String {
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && !c.isNull(idx)) {
+                    val name = c.getString(idx)
+                    if (!name.isNullOrBlank()) return name
+                }
+            }
+        }
+    }
+    return uri.lastPathSegment.orEmpty().substringAfterLast('/')
 }

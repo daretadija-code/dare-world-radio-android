@@ -14,9 +14,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release tag (e.g. v2.6.4)'
+        description: 'Release tag (e.g. v2.6.5)'
         required: false
-        default: 'v2.6.4'
+        default: 'v2.6.5'
         type: string
 
 permissions:
@@ -113,7 +113,13 @@ jobs:
         id: package
         run: |
           VERSION=$(grep 'versionName =' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep 'versionCode =' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          MIN_SDK=$(grep 'minSdk =' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          TARGET_SDK=$(grep 'targetSdk =' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          APP_ID=$(grep 'applicationId =' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          PUBLISHED_UTC=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
           mkdir -p release-out
           if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
@@ -131,12 +137,36 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "release-out/${APK_NAME}"
           fi
 
-          (cd release-out && sha256sum "${APK_NAME}" catalog.db.gz catalog-manifest.json > SHA256SUMS.txt)
+          APK_SHA=$(sha256sum "release-out/${APK_NAME}" | awk '{print $1}')
+          APK_BYTES=$(stat -c%s "release-out/${APK_NAME}")
+
+          python3 - <<EOF
+          import json, pathlib
+          manifest = {
+              "schema_version": 1,
+              "application_id": "${APP_ID}",
+              "version_name": "${VERSION}",
+              "version_code": int("${VERSION_CODE}"),
+              "min_sdk": int("${MIN_SDK}"),
+              "target_sdk": int("${TARGET_SDK}"),
+              "apk_name": "${APK_NAME}",
+              "apk_size_bytes": int("${APK_BYTES}"),
+              "apk_sha256": "${APK_SHA}",
+              "published_at_utc": "${PUBLISHED_UTC}",
+              "supported_abis": [],
+              "compatibility": "Android 8.0+ (API ${MIN_SDK}+), universal APK",
+              "prerelease": False
+          }
+          pathlib.Path("release-out/update-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          EOF
+
+          (cd release-out && sha256sum "${APK_NAME}" update-manifest.json catalog.db.gz catalog-manifest.json > SHA256SUMS.txt)
           cat release-out/SHA256SUMS.txt
+          cat release-out/update-manifest.json
           ls -lh "release-out/${APK_NAME}"
 
-          APK_SHA=$(awk -v f="${APK_NAME}" '$2 == f {print $1}' release-out/SHA256SUMS.txt)
-          APK_BYTES=$(stat -c%s "release-out/${APK_NAME}")
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
           echo "apk_sha256=${APK_SHA}" >> "$GITHUB_OUTPUT"
           echo "apk_bytes=${APK_BYTES}" >> "$GITHUB_OUTPUT"
@@ -200,21 +230,21 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Mogućnost potpunog izlaska iz aplikacije (nezavisna opcija u Podešavanjima):** korisnik bira između *„Nastavi reprodukciju u pozadini“* (postojeće ponašanje) i *„Isključi aplikaciju pri izlasku“* (potpuno zaustavlja reprodukciju, pozadinski servis, obaveštenje i aktivnosti pri izlasku), uz dodatno pristupačno dugme *„Potpuno izađi iz aplikacije“* za TalkBack i tastaturu.
-          - **Automatsko zaustavljanje radija pri prekidu Bluetooth veze (nezavisna opcija u Podešavanjima):** opcija *„Automatski zaustavi radio kada se Bluetooth slušalice isključe“* pouzdano gasi reprodukciju i pozadinski servis kada se slušalice odvoje, isprazne ili Bluetooth isključi — bez lažnih prekida kod kratkotrajnih padova veze (< 2,5 s), prelaska na druge slušalice ili ručnog prebacivanja zvuka na zvučnik telefona, i bez dodatnih runtime Bluetooth dozvola na Androidu 8–15.
-          - **Zajednički centralni katalog v2.6.4 (62.525 jedinstvenih stanica, 232 države, 3.707 gradova):** uključuje novu proverenu stanicu **Radio NiM** iz Tešnja, Bosna i Hercegovina (\`http://s19.myradiostream.com:6564/\`, MP3 128 kbps), **Makedonsko Radio Sat (MRT 4)** sa dinamičkim razrešavanjem potpisanih HLS strimova, MRT 2 i MRT 3, popravljene strimove (Antena Zagreb + podkanali, BH Radio 1, Federalni Radio, Radio Kameleon Tuzla, RTV 7 Tuzla) i uklonjenih 2.855 duplikata.
-          - **Ispravljena pretraga i potpuna TalkBack pristupačnost:** nesmetano brisanje slova (\`Backspace\`, \`Delete\`), pomeranje kursora, dugme za brisanje unosa sa vraćanjem fokusa i jasnim TalkBack najavama.
-          - **Potpuno očuvanje korisničkih podataka i oflajn rad:** omiljene stanice, kategorije, sopstvene stanice, istorija i podešavanja ostaju potpuno izolovani u \`user_data.db\` i čuvaju se pri direktnom ažuriranju preko verzija \`2.6.1\`, \`2.6.2\` i \`2.6.3\`.
+          - **Kompletan sistem automatskog ažuriranja preko GitHub Releases:** aplikacija automatski proverava nove stabilne verzije pri pokretanju, periodično u pozadini (WorkManager) i ručno u Podešavanjima (*Ažuriranje aplikacije*), bez nuđenja prerelease verzija.
+          - **Bezbedno preuzimanje i provera APK fajla u aplikaciji:** direktno preuzimanje sa prikazom procenta i veličine, otkazivanjem i nastavkom preuzimanja (HTTP Range), obavezno proveravanje SHA-256 kontrolnog zbira, `applicationId`, `versionCode`, `versionName`, minimalne Android verzije, kompatibilnosti uređaja i podudarnosti potpisa sertifikata pre pokretanja standardnog Android instalera.
+          - **Nove radio-stanice i unapređen katalog v${VERSION} (62.527 stanica, 232 države, 3.843 grada):** dodate su proverene stanice **Belami Radio Niš** (\`http://89.216.116.178:8000/;\`) i **Delfin Radio Prokuplje** (\`http://s3.voscast.com:9210/\`), obogaćeni metapodaci za postojeće BH Telecom / Ex-YU stanice (uključujući **Radio Republike Srpske (RTRS)**, **BH Radio 1**, **Federalni Radio**, **Radio ASK Ilidža**, **Radio Bugojno**, **Radio HIT FM**, **Moj Radio**, **Radio Valentino**) bez duplikata i bez brisanja postojećih stanica.
+          - **Podrška za uvoz TXT, M3U, M3U8 i PLS fajlova:** u kartici *Omiljene i Moje stanice* dodata je pristupačna opcija za uvoz radio-stanica iz TXT (uključujući fajlove sa više stanica), M3U, M3U8 i PLS fajlova sa automatskom proverom duplikata.
+          - **Potpuna TalkBack pristupačnost i očuvanje korisničkih podataka:** sve nove kontrole, dijalozi, napredak preuzimanja, rezultati verifikacije i obaveštenja potpuno su prilagođeni slepim i slabovidim korisnicima (srpska latinica, ćirilica i engleski), dok omiljene stanice, kategorije, istorija i podešavanja ostaju netaknuti pri ažuriranju.
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Configurable Full App Exit (independent setting):** choose between *Continue playback in background* (existing behavior) and *Close app completely on exit* (stops playback, foreground service, notification, and background task cleanly), plus a TalkBack-accessible *Exit app completely* action button.
-          - **Smart Bluetooth Disconnect Auto-Stop (independent setting):** *Automatically stop radio when Bluetooth headphones disconnect* stops playback and shuts down the background service when Bluetooth headphones disconnect, power off, or Bluetooth is turned off — while ignoring brief dropouts (< 2.5s), Bluetooth-to-Bluetooth handoffs, wired/USB headsets, and manual switches to the phone speaker, requiring zero extra Bluetooth runtime permissions on Android 8–15.
-          - **Shared Central Catalog v2.6.4 (62,525 deduplicated stations, 232 countries, 3,707 cities):** adds **Radio NiM** (Tešanj, Bosnia and Herzegovina, MP3 128 kbps), **Makedonsko Radio Sat (MRT 4)** with dynamic signed HLS resolution, MRT 2 & MRT 3, fixed broadcaster streams (Antena Zagreb + subchannels, BH Radio 1, Federalni Radio, Radio Kameleon Tuzla, RTV 7 Tuzla), and 2,855 duplicates removed.
-          - **Fixed Station Search & Full TalkBack Accessibility:** reliable character editing, caret movement, clear button with focus restoration, and clear TalkBack announcements across Serbian Latin, Serbian Cyrillic, and English.
-          - **Seamless In-Place Upgrade & Offline Support:** signed with the exact same permanent release key as \`2.6.1\`, \`2.6.2\`, and \`2.6.3\` so favorites, custom stations, settings, and history are preserved automatically; includes OTA \`catalog.db.gz\` + \`catalog-manifest.json\` v2.6.4 compatible with older \`2.6.2\` installs.
+          - **Complete Automatic App Updates via GitHub Releases:** checks for new stable releases on startup, periodically in the background (WorkManager), and manually under Settings (*App Updates*), strictly ignoring draft and prerelease builds.
+          - **Secure In-App APK Download & Pre-Install Verification:** displays percentage and downloaded/total size with cancel and HTTP Range resume support, then verifies SHA-256 checksum, APK integrity, `applicationId`, signing certificate match against the installed app, `versionCode`, `versionName`, `minSdk`, and device ABI compatibility before invoking Android's standard PackageInstaller.
+          - **Updated Station Catalog v${VERSION} (62,527 stations, 232 countries, 3,843 cities):** adds verified live stations **Belami Radio Niš** and **Delfin Radio Prokuplje**, enriches metadata for existing BH Telecom / Ex-YU stations (**Radio Republike Srpske (RTRS)**, **BH Radio 1**, **Federalni Radio**, **Radio ASK Ilidža**, **Radio Bugojno**, **Radio HIT FM**, **Moj Radio**, **Radio Valentino**) with zero duplicates and zero removals.
+          - **Accessible TXT / M3U / M3U8 / PLS Station Importer:** import single or multi-station TXT, M3U, M3U8, and PLS files directly from *Favorites & My Stations* with automatic duplicate detection.
+          - **Full TalkBack Accessibility & Data Preservation:** every update dialog, progress milestone, integrity result, and setting announces clearly in Serbian Latin, Serbian Cyrillic, and English; signed with the exact same permanent release key so in-place upgrades preserve all favorites, custom stations, history, and settings.
 
           ---
 
@@ -224,18 +254,19 @@ jobs:
           ${APK_SHA}  ${APK_NAME}
           \`\`\`
 
-          *(Kompletni SHA-256 kontrolni zbirovi za APK, \`catalog.db.gz\` i \`catalog-manifest.json\` nalaze se u priloženom fajlu \`SHA256SUMS.txt\`.)*
+          *(Kompletni SHA-256 kontrolni zbirovi za APK, \`update-manifest.json\`, \`catalog.db.gz\` i \`catalog-manifest.json\` nalaze se u priloženom fajlu \`SHA256SUMS.txt\`.)*
 
           ## Instalacija i ažuriranje / Installation & Upgrade
 
-          1. Preuzmite **\`${APK_NAME}\`** sa ove stranice (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest).
-          2. Otvorite preuzeti APK na Android telefonu — instalira se direktno preko verzija **2.6.1 / 2.6.2 / 2.6.3** bez deinstalacije i bez gubitka omiljenih stanica i podešavanja.
+          1. Aplikacija automatski detektuje ovo izdanje i omogućava ažuriranje direktno iz aplikacije (*Podešavanja -> Ažuriranje aplikacije*).
+          2. Ručno preuzimanje: preuzmite **\`${APK_NAME}\`** (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest) i instalirajte direktno preko prethodnih verzija (**2.6.1 – 2.6.4**) bez gubitka podataka.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               "release-out/${APK_NAME}" \
               release-out/SHA256SUMS.txt \
+              release-out/update-manifest.json \
               release-out/catalog.db.gz \
               release-out/catalog-manifest.json \
               --clobber
@@ -247,6 +278,7 @@ jobs:
             gh release create "$TAG" \
               "release-out/${APK_NAME}" \
               release-out/SHA256SUMS.txt \
+              release-out/update-manifest.json \
               release-out/catalog.db.gz \
               release-out/catalog-manifest.json \
               --title "Dare World Radio ${VERSION} (Android)" \

@@ -1,11 +1,17 @@
 package com.dareworldradio.android.ui
 
+import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.dareworldradio.android.data.catalog.StationCatalogRepository
 import com.dareworldradio.android.data.preferences.AppSettingsRepository
+import com.dareworldradio.android.data.update.ApkVerificationResult
+import com.dareworldradio.android.data.update.AppReleaseInfo
+import com.dareworldradio.android.data.update.AppUpdateManager
+import com.dareworldradio.android.data.update.AppUpdateUiState
+import com.dareworldradio.android.data.update.ReleaseCheckOutcome
 import com.dareworldradio.android.data.user.UserDataRepository
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
@@ -75,12 +81,14 @@ class RadioViewModel(
     private val userDataRepository: UserDataRepository,
     private val settingsRepository: AppSettingsRepository,
     private val playerController: RadioPlayerController,
+    private val appUpdateManager: AppUpdateManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RadioScreenState())
     val uiState: StateFlow<RadioScreenState> = _uiState.asStateFlow()
 
     val playbackState: StateFlow<PlaybackUiState> = playerController.playbackState
+    val updateState: StateFlow<AppUpdateUiState> = appUpdateManager.state
     val favoriteCategories: StateFlow<List<FavoriteCategory>> = userDataRepository.categories
     val favorites: StateFlow<List<FavoriteStation>> = userDataRepository.favorites
     val favoriteUuids: StateFlow<Set<String>> = userDataRepository.favoriteUuids
@@ -105,6 +113,7 @@ class RadioViewModel(
         }
         observeSettings()
         initializeData()
+        appUpdateManager.initializePeriodicScheduleAndHydrate()
     }
 
     private fun observeSettings() {
@@ -510,6 +519,22 @@ class RadioViewModel(
         }
     }
 
+    fun importStationsFromSourceFile(
+        content: String,
+        fileName: String,
+        onDone: (Result<UserDataRepository.StationImportSummary>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val catalogUrls = runCatching { catalogRepository.getAllStreamUrls() }.getOrDefault(emptySet())
+            val result = userDataRepository.importStationsFromSourceFile(
+                content = content,
+                fileName = fileName,
+                existingCatalogUrls = catalogUrls,
+            )
+            onDone(result)
+        }
+    }
+
     fun openNowPlayingDialog() {
         if (playbackState.value.currentStation != null) {
             _uiState.update { it.copy(showNowPlayingDialog = true) }
@@ -592,6 +617,80 @@ class RadioViewModel(
         playerController.stopAndShutdownService()
     }
 
+    fun triggerStartupUpdateCheck(onUpdateAvailableAnnouncement: (AppReleaseInfo) -> String) {
+        appUpdateManager.checkOnStartupIfEnabled { release ->
+            postAnnouncement(onUpdateAvailableAnnouncement(release))
+        }
+    }
+
+    fun setAutoUpdateCheckEnabled(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setAutoUpdateCheckEnabled(enabled)
+            appUpdateManager.updatePeriodicSchedule(enabled)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun checkAppUpdatesManually(onFinished: (Result<ReleaseCheckOutcome>) -> Unit) {
+        appUpdateManager.checkManually(onFinished)
+    }
+
+    fun openAppUpdateDialog() {
+        appUpdateManager.openUpdateDialog()
+    }
+
+    fun dismissAppUpdateDialog() {
+        appUpdateManager.dismissUpdateDialog()
+    }
+
+    fun remindMeLaterForUpdate(announcement: String) {
+        appUpdateManager.remindMeLater()
+        postAnnouncement(announcement)
+    }
+
+    fun startOrResumeAppUpdateDownload(
+        onStarted: () -> Unit,
+        onMilestonePercent: (Int) -> Unit,
+        onDownloadCompleted: () -> Unit,
+        onVerifiedReady: () -> Unit,
+        onVerificationFailed: (ApkVerificationResult.Invalid) -> Unit,
+        onInstallPermissionRequired: () -> Unit,
+        onInstallerLaunched: () -> Unit,
+        onFailed: (String) -> Unit,
+    ) {
+        appUpdateManager.startOrResumeDownload(
+            onStarted = onStarted,
+            onMilestonePercent = onMilestonePercent,
+            onDownloadCompleted = onDownloadCompleted,
+            onVerifiedReady = onVerifiedReady,
+            onVerificationFailed = onVerificationFailed,
+            onInstallPermissionRequired = onInstallPermissionRequired,
+            onInstallerLaunched = onInstallerLaunched,
+            onFailed = onFailed,
+        )
+    }
+
+    fun cancelAppUpdateDownload(announcement: String) {
+        appUpdateManager.cancelDownload {
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun retryInstallVerifiedApk(
+        onInstallPermissionRequired: () -> Unit,
+        onInstallerLaunched: () -> Unit,
+        onFailed: (String) -> Unit,
+    ) {
+        appUpdateManager.retryInstallVerifiedApk(
+            onInstallPermissionRequired = onInstallPermissionRequired,
+            onInstallerLaunched = onInstallerLaunched,
+            onFailed = onFailed,
+        )
+    }
+
+    fun createUnknownSourcesSettingsIntent(): Intent =
+        appUpdateManager.createUnknownSourcesSettingsIntent()
+
     fun setSleepTimer(minutes: Int, announcement: String, finishedAnnouncement: String) {
         playerController.setOnSleepTimerFinished {
             postAnnouncement(finishedAnnouncement)
@@ -637,6 +736,7 @@ class RadioViewModel(
             userDataRepository: UserDataRepository,
             settingsRepository: AppSettingsRepository,
             playerController: RadioPlayerController,
+            appUpdateManager: AppUpdateManager,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -645,6 +745,7 @@ class RadioViewModel(
                     userDataRepository = userDataRepository,
                     settingsRepository = settingsRepository,
                     playerController = playerController,
+                    appUpdateManager = appUpdateManager,
                 ) as T
             }
         }

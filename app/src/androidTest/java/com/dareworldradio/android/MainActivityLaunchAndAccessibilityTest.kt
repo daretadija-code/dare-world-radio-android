@@ -259,18 +259,53 @@ class MainActivityLaunchAndAccessibilityTest {
             assertEquals(AppExitBehavior.STOP_ON_EXIT, state2.exitBehavior)
             assertFalse(state2.stopOnBluetoothDisconnect)
 
-            // 3. Verify Radio NiM (Tešanj, Bosnia and Herzegovina) is present in bundled catalog v2.6.4
+            // 3. Verify Radio NiM, Belami Radio Niš, Delfin Radio Prokuplje, and BH Telecom stations in catalog v2.6.5
             val radioNim = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-ba-nim-radio-tesanj") }
-            assertTrue("Radio NiM must exist in bundled catalog v2.6.4", radioNim != null)
+            assertTrue("Radio NiM must exist in bundled catalog v2.6.5", radioNim != null)
             assertEquals("Radio NiM", radioNim!!.name)
             assertEquals("BA", radioNim.countryCode)
             assertEquals("Tešanj", radioNim.city)
             assertEquals("http://s19.myradiostream.com:6564/", radioNim.effectiveStreamUrl)
+
+            val belami = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-rs-belami-radio-nis") }
+            assertTrue("Belami Radio Niš must exist in bundled catalog v2.6.5", belami != null)
+            assertEquals("Belami Radio Niš", belami!!.name)
+            assertEquals("RS", belami.countryCode)
+            assertEquals("Niš", belami.city)
+            assertEquals("http://89.216.116.178:8000/;", belami.effectiveStreamUrl)
+
+            val delfin = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-rs-delfin-radio-prokuplje") }
+            assertTrue("Delfin Radio Prokuplje must exist in bundled catalog v2.6.5", delfin != null)
+            assertEquals("Delfin Radio Prokuplje", delfin!!.name)
+            assertEquals("RS", delfin.countryCode)
+            assertEquals("Prokuplje", delfin.city)
+            assertEquals("http://s3.voscast.com:9210/", delfin.effectiveStreamUrl)
+
+            val rtrs = runBlocking { app.container.catalogRepository.getStationByUuid("52249342-ea22-47f0-82ce-e118cad324f2") }
+            assertTrue("Radio Republike Srpske (RTRS) must exist in bundled catalog v2.6.5", rtrs != null)
+            assertEquals("Radio Republike Srpske (RTRS)", rtrs!!.name)
+
+            // 4. Verify App Updates section in Settings has TalkBack semantics and persists auto-check toggle
+            val autoUpdateSwitch = composeRule.onNodeWithTag("setting_auto_update_switch")
+            autoUpdateSwitch.performScrollTo().assertIsDisplayed()
+            val updateSwitchNode = autoUpdateSwitch.fetchSemanticsNode()
+            assertTrue(
+                "Auto-update switch must expose TalkBack stateDescription",
+                updateSwitchNode.config.contains(SemanticsProperties.StateDescription),
+            )
+            composeRule.onNodeWithTag("action_check_app_updates").performScrollTo().assertIsDisplayed()
+
+            autoUpdateSwitch.performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                !runBlocking { repo.settingsFlow.first().autoUpdateCheckEnabled }
+            }
+            assertFalse(runBlocking { repo.settingsFlow.first().autoUpdateCheckEnabled })
         } finally {
             // Restore clean defaults for subsequent tests
             runBlocking {
                 repo.setExitBehavior(AppExitBehavior.CONTINUE_IN_BACKGROUND)
                 repo.setStopOnBluetoothDisconnect(false)
+                repo.setAutoUpdateCheckEnabled(true)
             }
         }
     }

@@ -1,11 +1,13 @@
 package com.dareworldradio.android
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dareworldradio.android.data.update.UpdateCheckWorker
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.ui.DareRadioRootScreen
 import com.dareworldradio.android.ui.RadioViewModel
@@ -18,6 +20,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val container = (application as DareRadioApp).container
+        if (intent?.getBooleanExtra(UpdateCheckWorker.EXTRA_OPEN_UPDATE_DIALOG, false) == true) {
+            container.appUpdateManager.openUpdateDialog()
+        }
 
         setContent {
             val radioViewModel: RadioViewModel = viewModel(
@@ -26,9 +31,18 @@ class MainActivity : ComponentActivity() {
                     userDataRepository = container.userDataRepository,
                     settingsRepository = container.settingsRepository,
                     playerController = container.playerController,
+                    appUpdateManager = container.appUpdateManager,
                 )
             )
             DareRadioRootScreen(viewModel = radioViewModel)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(UpdateCheckWorker.EXTRA_OPEN_UPDATE_DIALOG, false)) {
+            (application as? DareRadioApp)?.container?.appUpdateManager?.openUpdateDialog()
         }
     }
 

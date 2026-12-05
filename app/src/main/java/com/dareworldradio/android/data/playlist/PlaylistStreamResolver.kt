@@ -91,7 +91,7 @@ object PlaylistStreamResolver {
                 connectTimeout = 6_000
                 readTimeout = 6_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.4")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.5")
             }
             try {
                 if (connection.responseCode in 200..299) {
@@ -115,7 +115,7 @@ object PlaylistStreamResolver {
             connectTimeout = 6_000
             readTimeout = 6_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.4")
+            setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.6.5")
             setRequestProperty("Accept", "text/html,application/xhtml+xml")
         }
         try {

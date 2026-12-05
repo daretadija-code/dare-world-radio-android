@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.BuildConfig
 import com.dareworldradio.android.R
+import com.dareworldradio.android.data.update.AppUpdateUiState
+import com.dareworldradio.android.data.update.UpdateCheckStatus
+import com.dareworldradio.android.data.update.UpdateCheckWorker
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
@@ -40,11 +43,13 @@ import com.dareworldradio.android.domain.model.TextScaleOption
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.components.formatDurationSeconds
+import com.dareworldradio.android.ui.components.formatUpdateDate
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     catalogStats: CatalogStats,
+    updateState: AppUpdateUiState,
     isUpdatingCatalogOta: Boolean,
     sleepTimerSelectedMinutes: Int,
     sleepTimerRemainingSec: Int,
@@ -58,6 +63,9 @@ fun SettingsScreen(
     onSelectExitBehavior: (AppExitBehavior) -> Unit,
     onExitAppNow: () -> Unit,
     onSelectSleepTimer: (Int) -> Unit,
+    onToggleAutoUpdateCheck: (Boolean) -> Unit,
+    onCheckAppUpdatesNow: () -> Unit,
+    onViewAppUpdateChangelog: () -> Unit,
     onUpdateCatalogOta: () -> Unit,
     onExportFavorites: () -> Unit,
     onImportFavorites: () -> Unit,
@@ -251,6 +259,94 @@ fun SettingsScreen(
                     notSelectedState = notSelectedState,
                     onSelect = { onSelectSleepTimer(mins) },
                 )
+            }
+        }
+
+        HorizontalDivider()
+
+        // 5b. Automatic App Updates (GitHub Releases)
+        SectionHeading(stringResource(R.string.settings_app_update_heading))
+        AccessibleSwitchRow(
+            title = stringResource(R.string.setting_auto_update_check),
+            description = stringResource(R.string.setting_auto_update_check_desc),
+            checked = settings.autoUpdateCheckEnabled,
+            stateOn = stateOn,
+            stateOff = stateOff,
+            onCheckedChange = onToggleAutoUpdateCheck,
+            tag = "setting_auto_update_switch",
+        )
+        Text(
+            text = stringResource(R.string.update_current_version, updateState.currentVersionName),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        val availableVersionText = if (updateState.hasNewerVersion && updateState.availableRelease != null) {
+            stringResource(R.string.update_available_version, updateState.availableRelease.versionName)
+        } else {
+            stringResource(R.string.update_available_none)
+        }
+        Text(
+            text = availableVersionText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (updateState.hasNewerVersion) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        val lastCheckFormatted = formatUpdateDate(
+            updateState.lastCheckUtc.ifBlank { settings.lastUpdateCheckUtc }
+        ).ifBlank { stringResource(R.string.update_last_check_never) }
+        Text(
+            text = stringResource(R.string.update_last_check, lastCheckFormatted),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val statusLabel = when {
+            updateState.checkStatus == UpdateCheckStatus.CHECKING ->
+                stringResource(R.string.update_status_checking)
+            updateState.hasNewerVersion && updateState.availableRelease != null ->
+                stringResource(R.string.update_status_available, updateState.availableRelease.versionName)
+            updateState.checkStatus == UpdateCheckStatus.UP_TO_DATE ||
+                settings.lastUpdateStatus == UpdateCheckWorker.STATUS_UP_TO_DATE ->
+                stringResource(R.string.update_status_up_to_date)
+            updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR ||
+                settings.lastUpdateStatus == UpdateCheckWorker.STATUS_ERROR ->
+                stringResource(R.string.update_status_error)
+            else -> stringResource(R.string.update_status_idle)
+        }
+        Text(
+            text = stringResource(R.string.update_last_status, statusLabel),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val checkUpdatesDesc = stringResource(R.string.action_check_app_updates_desc)
+        Button(
+            onClick = onCheckAppUpdatesNow,
+            enabled = updateState.checkStatus != UpdateCheckStatus.CHECKING,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("action_check_app_updates")
+                .accessibleFocusRing()
+                .semantics { contentDescription = checkUpdatesDesc },
+        ) {
+            Text(stringResource(R.string.action_check_app_updates))
+        }
+        if (updateState.availableRelease != null) {
+            val changelogDesc = stringResource(
+                R.string.action_view_update_changelog_desc,
+                updateState.availableRelease.versionName,
+            )
+            OutlinedButton(
+                onClick = onViewAppUpdateChangelog,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("action_view_update_changelog")
+                    .accessibleFocusRing()
+                    .semantics { contentDescription = changelogDesc },
+            ) {
+                Text(stringResource(R.string.action_view_update_changelog))
             }
         }
 

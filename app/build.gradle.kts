@@ -25,9 +25,9 @@ android {
         applicationId = "com.dareworldradio.android"
         minSdk = 26
         targetSdk = 35
-        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.4 -> 20604)
-        versionCode = 20604
-        versionName = "2.6.4"
+        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.5 -> 20605)
+        versionCode = 20605
+        versionName = "2.6.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Jetpack Compose
     implementation(platform(libs.androidx.compose.bom))

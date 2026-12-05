@@ -434,6 +434,19 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun getAllStreamUrls(): Set<String> {
+        val urls = HashSet<String>(65_536)
+        readableDatabase.rawQuery("SELECT url, url_resolved FROM stations", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val u1 = cursor.getString(0)
+                val u2 = cursor.getString(1)
+                if (!u1.isNullOrBlank()) urls.add(u1)
+                if (!u2.isNullOrBlank()) urls.add(u2)
+            }
+        }
+        return urls
+    }
+
     fun getRandomStation(): RadioStation? {
         readableDatabase.rawQuery(
             "SELECT * FROM stations ORDER BY RANDOM() LIMIT 1",

@@ -205,4 +205,83 @@
 
     <string name="settings_keyboard_heading">Keyboard &amp; TalkBack Navigation</string>
     <string name="settings_keyboard_hint">Enter or Space activates the focused item. Ctrl+P plays or stops. Ctrl+S stops playback. Ctrl+F opens Search. Ctrl+1 to Ctrl+5 switch tabs. Every station card supports TalkBack custom actions for Play/Stop, Favorite, and Copy URL.</string>
+
+    <!-- Station source file import (TXT / M3U / M3U8 / PLS) -->
+    <string name="action_import_station_file">Import TXT / M3U / PLS</string>
+    <string name="action_import_station_file_desc">Import radio stations from a TXT, M3U, M3U8, or PLS file without creating duplicates</string>
+    <string name="announce_station_file_imported">Imported %1$d new stations (%2$d duplicates skipped).</string>
+    <string name="announce_station_file_all_duplicates">All %1$d stations in this file already exist in the app.</string>
+    <string name="announce_station_file_empty">No valid radio stream URLs were found in the selected file.</string>
+    <string name="announce_station_file_error">Could not import station file: %1$s</string>
+
+    <!-- Automatic App Updates (GitHub Releases) -->
+    <string name="settings_app_update_heading">App Updates</string>
+    <string name="setting_auto_update_check">Automatic update check</string>
+    <string name="setting_auto_update_check_desc">Automatically check GitHub Releases for new stable versions on startup and periodically in the background</string>
+    <string name="announce_auto_update_on">Automatic app update check enabled</string>
+    <string name="announce_auto_update_off">Automatic app update check disabled</string>
+    <string name="update_current_version">Current version: %1$s</string>
+    <string name="update_available_version">Available version: %1$s</string>
+    <string name="update_available_none">No newer stable version available</string>
+    <string name="update_last_check">Last checked: %1$s</string>
+    <string name="update_last_check_never">Not checked yet</string>
+    <string name="update_last_status">Update status: %1$s</string>
+    <string name="update_status_idle">Not checked yet</string>
+    <string name="update_status_checking">Checking for updates…</string>
+    <string name="update_status_up_to_date">Up to date</string>
+    <string name="update_status_available">New version available (%1$s)</string>
+    <string name="update_status_error">Could not reach GitHub or no internet connection</string>
+    <string name="action_check_app_updates">Check for updates now</string>
+    <string name="action_check_app_updates_desc">Manually check GitHub Releases for a new stable version of Dare World Radio</string>
+    <string name="action_view_update_changelog">View changelog and update details</string>
+    <string name="action_view_update_changelog_desc">Open changelog and download options for version %1$s</string>
+
+    <string name="update_dialog_title">New version available</string>
+    <string name="update_dialog_title_info">Version %1$s details</string>
+    <string name="update_dialog_app_label">Application: %1$s</string>
+    <string name="update_dialog_current_ver">Installed version: %1$s</string>
+    <string name="update_dialog_new_ver">New version: %1$s</string>
+    <string name="update_dialog_release_date">Release date: %1$s</string>
+    <string name="update_dialog_apk_size">APK file size: %1$s</string>
+    <string name="update_dialog_changelog_heading">What is new</string>
+    <string name="update_dialog_no_changelog">No changelog notes provided for this release.</string>
+    <string name="update_action_now">Update now</string>
+    <string name="update_action_resume">Resume download</string>
+    <string name="update_action_cancel_download">Cancel download</string>
+    <string name="update_action_remind_later">Remind me later</string>
+    <string name="update_action_close">Close</string>
+    <string name="update_action_allow_install">Allow app installs</string>
+    <string name="update_action_install_now">Install verified APK</string>
+
+    <string name="update_progress_downloading">Downloading update: %1$d%% (%2$s of %3$s)</string>
+    <string name="update_progress_verifying">Verifying SHA-256 checksum, signature, and device compatibility…</string>
+    <string name="update_progress_ready">APK verified successfully. Confirm installation in Android.</string>
+    <string name="update_progress_cancelled">Download cancelled. You can resume later.</string>
+    <string name="update_progress_permission_needed">Allow Dare World Radio to install app updates in Android settings, then continue installation.</string>
+
+    <string name="update_notification_channel_name">App Updates</string>
+    <string name="update_notification_channel_desc">Notifications when a new stable version of Dare World Radio is available</string>
+    <string name="update_notification_title">Dare World Radio %1$s is available</string>
+    <string name="update_notification_body">Update from %1$s to %2$s directly inside the app without losing your favorites or settings.</string>
+
+    <string name="announce_update_available">New stable version %1$s of Dare World Radio is available.</string>
+    <string name="announce_update_up_to_date">Dare World Radio is up to date (version %1$s).</string>
+    <string name="announce_update_check_failed">Update check failed. Check your internet connection and try again.</string>
+    <string name="announce_update_remind_later">Update reminder snoozed. We will remind you later.</string>
+    <string name="announce_update_download_started">Update download started.</string>
+    <string name="announce_update_download_progress">Update download progress: %1$d percent.</string>
+    <string name="announce_update_download_completed">Update download completed. Checking file integrity and signature.</string>
+    <string name="announce_update_download_cancelled">Update download cancelled.</string>
+    <string name="announce_update_verified_ok">Integrity and signature check passed. Please confirm installation when Android prompts you.</string>
+    <string name="announce_update_installer_opened">Android installer opened. Confirm installation to update while keeping all your data.</string>
+    <string name="announce_update_permission_required">Permission to install unknown apps is required. Opening Android settings.</string>
+    <string name="announce_update_failed">Update failed: %1$s</string>
+    <string name="update_verify_err_sha_missing">Release is missing a SHA-256 checksum. Installation blocked for security.</string>
+    <string name="update_verify_err_sha_mismatch">SHA-256 checksum mismatch. File may be corrupted and cannot be installed.</string>
+    <string name="update_verify_err_parse">Downloaded APK file is invalid or corrupted.</string>
+    <string name="update_verify_err_appid">APK application ID does not match Dare World Radio.</string>
+    <string name="update_verify_err_version">APK version is not newer than the installed version.</string>
+    <string name="update_verify_err_min_sdk">This update requires a newer version of Android than this device supports.</string>
+    <string name="update_verify_err_abi">This APK is not compatible with this device architecture.</string>
+    <string name="update_verify_err_signature">APK signing certificate does not match the installed app. Installation blocked for security.</string>
 </resources>

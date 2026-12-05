@@ -46,6 +46,18 @@ class RemoteCatalogUpdater(
             val json = downloadText(curatedCatalogUrl)
             val patch = parseCuratedCatalogPatch(json)
             val currentToken = installer.installedCuratedToken()
+            val installedVersion = installer.installedCatalogVersion()
+
+            if (!forceApply && patch.catalogVersion.isNotBlank() &&
+                CatalogIntegrityVerifier.isVersionNewer(installedVersion, patch.catalogVersion)
+            ) {
+                return@runCatching CuratedCatalogSyncOutcome(
+                    appliedUpdate = false,
+                    catalogVersion = installedVersion,
+                    upsertedCount = 0,
+                    removedCount = 0,
+                )
+            }
 
             if (!forceApply && patch.syncToken.isNotBlank() && patch.syncToken == currentToken) {
                 return@runCatching CuratedCatalogSyncOutcome(
@@ -125,7 +137,7 @@ class RemoteCatalogUpdater(
             "https://github.com/daretadija-code/dare-world-radio-android/releases/latest/download/catalog-manifest.json"
         const val OFFICIAL_CATALOG_GZ_URL =
             "https://github.com/daretadija-code/dare-world-radio/releases/latest/download/catalog.db.gz"
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.6.4"
+        private const val USER_AGENT = "DareWorldRadioAndroid/2.6.5"
 
         fun parseCuratedCatalogPatch(json: String): CuratedCatalogPatch {
             val root = JSONObject(json)

@@ -290,4 +290,11 @@ data class AppSettings(
     val talkBackVerbose: Boolean = true,
     val exitBehavior: AppExitBehavior = AppExitBehavior.CONTINUE_IN_BACKGROUND,
     val stopOnBluetoothDisconnect: Boolean = false,
+    val autoUpdateCheckEnabled: Boolean = true,
+    val lastUpdateCheckUtc: String = "",
+    val lastUpdateStatus: String = "",
+    val lastAvailableVersion: String = "",
+    val lastAvailableReleaseJson: String = "",
+    val snoozedUpdateVersion: String = "",
+    val snoozedUntilEpochMs: Long = 0L,
 )

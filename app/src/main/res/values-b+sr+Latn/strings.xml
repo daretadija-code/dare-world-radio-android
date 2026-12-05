@@ -205,4 +205,83 @@
 
     <string name="settings_keyboard_heading">Navigacija tastaturom i TalkBack-om</string>
     <string name="settings_keyboard_hint">Enter ili Razmak aktiviraju fokusiranu stavku. Ctrl+P pušta ili zaustavlja. Ctrl+S zaustavlja. Ctrl+F otvara pretragu. Ctrl+1 do Ctrl+5 menjaju kartice. Svaka stanica ima TalkBack radnje za Pusti/Zaustavi, Omiljene i Kopiraj URL.</string>
+
+    <!-- Uvoz fajlova sa radio-stanicama (TXT / M3U / M3U8 / PLS) -->
+    <string name="action_import_station_file">Uvezi TXT / M3U / PLS</string>
+    <string name="action_import_station_file_desc">Uvezi radio-stanice iz TXT, M3U, M3U8 ili PLS fajla bez pravljenja duplikata</string>
+    <string name="announce_station_file_imported">Uvezeno %1$d novih stanica (preskočeno duplikata: %2$d).</string>
+    <string name="announce_station_file_all_duplicates">Svih %1$d stanica iz ovog fajla već postoji u aplikaciji.</string>
+    <string name="announce_station_file_empty">U izabranom fajlu nisu pronađene ispravne adrese radio-strimova.</string>
+    <string name="announce_station_file_error">Nije moguće uvesti fajl sa stanicama: %1$s</string>
+
+    <!-- Automatsko ažuriranje aplikacije (GitHub Releases) -->
+    <string name="settings_app_update_heading">Ažuriranje aplikacije</string>
+    <string name="setting_auto_update_check">Automatska provera ažuriranja</string>
+    <string name="setting_auto_update_check_desc">Automatski proverava GitHub Releases za nove stabilne verzije pri pokretanju i periodično u pozadini</string>
+    <string name="announce_auto_update_on">Automatska provera ažuriranja aplikacije je uključena</string>
+    <string name="announce_auto_update_off">Automatska provera ažuriranja aplikacije je isključena</string>
+    <string name="update_current_version">Trenutna verzija: %1$s</string>
+    <string name="update_available_version">Dostupna verzija: %1$s</string>
+    <string name="update_available_none">Nema novije stabilne verzije</string>
+    <string name="update_last_check">Poslednja provera: %1$s</string>
+    <string name="update_last_check_never">Još nije provereno</string>
+    <string name="update_last_status">Status ažuriranja: %1$s</string>
+    <string name="update_status_idle">Još nije provereno</string>
+    <string name="update_status_checking">Provera ažuriranja u toku…</string>
+    <string name="update_status_up_to_date">Aplikacija je ažurna</string>
+    <string name="update_status_available">Dostupna je nova verzija (%1$s)</string>
+    <string name="update_status_error">GitHub nije dostupan ili nema internet veze</string>
+    <string name="action_check_app_updates">Proveri ažuriranja sada</string>
+    <string name="action_check_app_updates_desc">Ručno proveri GitHub Releases za novu stabilnu verziju aplikacije Dare World Radio</string>
+    <string name="action_view_update_changelog">Pregled promena u novoj verziji</string>
+    <string name="action_view_update_changelog_desc">Otvori opis promena i opcije preuzimanja za verziju %1$s</string>
+
+    <string name="update_dialog_title">Dostupna je nova verzija</string>
+    <string name="update_dialog_title_info">Detalji verzije %1$s</string>
+    <string name="update_dialog_app_label">Aplikacija: %1$s</string>
+    <string name="update_dialog_current_ver">Trenutna verzija: %1$s</string>
+    <string name="update_dialog_new_ver">Nova dostupna verzija: %1$s</string>
+    <string name="update_dialog_release_date">Datum objavljivanja: %1$s</string>
+    <string name="update_dialog_apk_size">Veličina APK fajla: %1$s</string>
+    <string name="update_dialog_changelog_heading">Opis promena</string>
+    <string name="update_dialog_no_changelog">Za ovo izdanje nije dostavljen opis promena.</string>
+    <string name="update_action_now">Ažuriraj sada</string>
+    <string name="update_action_resume">Nastavi preuzimanje</string>
+    <string name="update_action_cancel_download">Otkaži preuzimanje</string>
+    <string name="update_action_remind_later">Podseti me kasnije</string>
+    <string name="update_action_close">Zatvori</string>
+    <string name="update_action_allow_install">Dozvoli instalaciju</string>
+    <string name="update_action_install_now">Instaliraj provereni APK</string>
+
+    <string name="update_progress_downloading">Preuzimanje ažuriranja: %1$d%% (%2$s od %3$s)</string>
+    <string name="update_progress_verifying">Provera SHA-256 kontrolnog zbira, potpisa i kompatibilnosti uređaja…</string>
+    <string name="update_progress_ready">APK je uspešno proveren. Potvrdite instalaciju u Androidu.</string>
+    <string name="update_progress_cancelled">Preuzimanje je otkazano. Možete nastaviti kasnije.</string>
+    <string name="update_progress_permission_needed">Dozvolite aplikaciji Dare World Radio instaliranje ažuriranja u Android podešavanjima, zatim nastavite instalaciju.</string>
+
+    <string name="update_notification_channel_name">Ažuriranje aplikacije</string>
+    <string name="update_notification_channel_desc">Obaveštenja kada je dostupna nova stabilna verzija aplikacije Dare World Radio</string>
+    <string name="update_notification_title">Dostupan je Dare World Radio %1$s</string>
+    <string name="update_notification_body">Ažurirajte sa %1$s na %2$s direktno iz aplikacije bez gubitka omiljenih stanica i podešavanja.</string>
+
+    <string name="announce_update_available">Dostupna je nova stabilna verzija %1$s aplikacije Dare World Radio.</string>
+    <string name="announce_update_up_to_date">Imate najnoviju verziju aplikacije Dare World Radio (%1$s).</string>
+    <string name="announce_update_check_failed">Provera ažuriranja nije uspela. Proverite internet vezu i pokušajte ponovo.</string>
+    <string name="announce_update_remind_later">Podsetnik za ažuriranje je odložen. Podsetićemo vas kasnije.</string>
+    <string name="announce_update_download_started">Preuzimanje ažuriranja je započeto.</string>
+    <string name="announce_update_download_progress">Napredak preuzimanja ažuriranja: %1$d posto.</string>
+    <string name="announce_update_download_completed">Preuzimanje ažuriranja je završeno. Provera integriteta i potpisa u toku.</string>
+    <string name="announce_update_download_cancelled">Preuzimanje ažuriranja je otkazano.</string>
+    <string name="announce_update_verified_ok">Provera integriteta i potpisa je uspešna. Potvrdite instalaciju kada Android zatraži potvrdu.</string>
+    <string name="announce_update_installer_opened">Pokrenut je Android instalacioni postupak. Potvrdite instalaciju; svi vaši podaci ostaju sačuvani.</string>
+    <string name="announce_update_permission_required">Potrebna je dozvola za instalaciju iz ovog izvora. Otvaram Android podešavanja.</string>
+    <string name="announce_update_failed">Ažuriranje nije uspelo: %1$s</string>
+    <string name="update_verify_err_sha_missing">Izdanje nema SHA-256 kontrolni zbir. Instalacija je blokirana radi bezbednosti.</string>
+    <string name="update_verify_err_sha_mismatch">SHA-256 kontrolni zbir se ne poklapa. Fajl je oštećen i ne može biti instaliran.</string>
+    <string name="update_verify_err_parse">Preuzeti APK fajl je neispravan ili oštećen.</string>
+    <string name="update_verify_err_appid">Identifikator aplikacije u APK fajlu ne odgovara aplikaciji Dare World Radio.</string>
+    <string name="update_verify_err_version">Verzija u APK fajlu nije novija od trenutno instalirane verzije.</string>
+    <string name="update_verify_err_min_sdk">Ova verzija zahteva noviji Android nego što uređaj podržava.</string>
+    <string name="update_verify_err_abi">Preuzeti APK nije kompatibilan sa arhitekturom ovog uređaja.</string>
+    <string name="update_verify_err_signature">Potpis APK fajla se ne poklapa sa instaliranom aplikacijom. Instalacija je blokirana radi bezbednosti.</string>
 </resources>

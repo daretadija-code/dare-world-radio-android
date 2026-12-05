@@ -6,6 +6,7 @@ import com.dareworldradio.android.data.catalog.CatalogDatabaseHelper
 import com.dareworldradio.android.data.catalog.SqliteStationCatalogRepository
 import com.dareworldradio.android.data.catalog.StationCatalogRepository
 import com.dareworldradio.android.data.preferences.AppSettingsRepository
+import com.dareworldradio.android.data.update.AppUpdateManager
 import com.dareworldradio.android.data.user.UserDataDatabaseHelper
 import com.dareworldradio.android.data.user.UserDataRepository
 import com.dareworldradio.android.player.RadioPlayerController
@@ -28,6 +29,10 @@ class AppContainer(application: Application) {
     val userDataRepository: UserDataRepository = UserDataRepository(userDataDbHelper)
     val settingsRepository: AppSettingsRepository = AppSettingsRepository(appContext)
     val playerController: RadioPlayerController = RadioPlayerController(appContext)
+    val appUpdateManager: AppUpdateManager = AppUpdateManager(
+        context = appContext,
+        settingsRepository = settingsRepository,
+    )
 }
 
 class DareRadioApp : Application() {
