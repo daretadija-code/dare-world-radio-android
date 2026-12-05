@@ -14,9 +14,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release tag (e.g. v2.6.3)'
+        description: 'Release tag (e.g. v2.6.4)'
         required: false
-        default: 'v2.6.3'
+        default: 'v2.6.4'
         type: string
 
 permissions:
@@ -190,41 +190,46 @@ jobs:
           APK_SHA="${{ steps.package.outputs.apk_sha256 }}"
 
           cat > release-notes.md <<EOF
-          # Dare World Radio ${VERSION} za Android
+          # Dare World Radio ${VERSION} za Android / for Android
 
-          **Autor:** Darko Tadić
-          **Minimalna verzija Androida:** Android 8.0 (API 26)
-          **Licenca:** Besplatna aplikacija za ličnu i nekomercijalnu upotrebu (bez registracije i bez reklama)
+          **Autor / Author:** Darko Tadić
+          **Minimalna verzija Androida / Minimum Android version:** Android 8.0 (API 26)
+          **Licenca / License:** Besplatna aplikacija za ličnu i nekomercijalnu upotrebu (bez registracije i bez reklama) / Free for personal, non-commercial use (no account, no ads)
 
-          ## Šta je novo i ispravljeno u verziji ${VERSION}
+          ---
 
-          - **Zajednička centralna baza radio-stanica sa Windows verzijom (katalog 2.6.3):** Android verzija \`2.6.3\` i Windows verzija \`2.6.2\` sada dele potpuno isti centralni katalog od **62.525** jedinstvenih, proverenih radio-stanica iz **232** države i **3.707** gradova (\`Catalog/curated_stations.json\`, \`Catalog/catalog-manifest.json\` i \`catalog.db.gz\`). Svaka nova stanica, ispravka URL-a ili uklanjanje duplikata unosi se jednom i automatski se sinhronizuje na obe platforme u pozadini.
-          - **Uklanjanje duplikata i čišćenje baze:** provereno je svih 65.377 stanica, uklonjeno je **2.855 duplikata** i **17 neispravnih zapisa** bez brisanja različitih programa istog naziva, očišćeno je 455 Zeno token adresa i ispravljen je DNS problem za 21 BH Telecom strim.
-          - **Ispravljene prijavljene stanice i dodate nove stanice:** popravljeni su zvanični strimovi za **Antena Zagreb** (sa podkanalima Rock/Hit/Love/Dance), **BH Radio 1**, **Federalni Radio**, **Radio Kameleon Tuzla** i **RTV 7 Tuzla (Radio 7)**; dodati su **Makedonsko Radio Sat (MRT 4)** (sa dinamičkim razrešavanjem potpisanih HLS strimova za \`play.mrt.com.mk/live/*\`), **MRT 2** i **MRT 3**, kao i svih **16** stanica iz korisničkih spiskova za Srbiju i Bosnu i Hercegovinu (uključujući **Radio Music Maestro Valjevo**).
-          - **Ispravka polja za pretragu i TalkBack pristupačnosti:** polje za pretragu sada koristi sinhrono \`TextFieldValue\` stanje uz 150 ms odlaganje upita, čime rade normalno brisanje slova (\`Backspace\`, \`Delete\`), pomeranje kursora i ispravljanje pojedinačnih slova bez resetovanja teksta; dugme za brisanje unosa (48 dp) vraća fokus u polje i daje jasnu TalkBack najavu.
-          - **Potpuno očuvanje omiljenih stanica i pouzdan rad bez interneta:** omiljene stanice, kategorije, sopstvene stanice i istorija ostaju potpuno izolovani u \`user_data.db\`; pri pokretanju omiljene stanice aplikacija automatski povlači najnoviji ispravljeni URL iz centralnog kataloga; u oflajn režimu aplikacija koristi poslednju lokalno sačuvanu bazu bez pregazivanja novijeg OTA kataloga.
+          ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          ## Ključne funkcionalnosti
+          - **Mogućnost potpunog izlaska iz aplikacije (nezavisna opcija u Podešavanjima):** korisnik bira između *„Nastavi reprodukciju u pozadini“* (postojeće ponašanje) i *„Isključi aplikaciju pri izlasku“* (potpuno zaustavlja reprodukciju, pozadinski servis, obaveštenje i aktivnosti pri izlasku), uz dodatno pristupačno dugme *„Potpuno izađi iz aplikacije“* za TalkBack i tastaturu.
+          - **Automatsko zaustavljanje radija pri prekidu Bluetooth veze (nezavisna opcija u Podešavanjima):** opcija *„Automatski zaustavi radio kada se Bluetooth slušalice isključe“* pouzdano gasi reprodukciju i pozadinski servis kada se slušalice odvoje, isprazne ili Bluetooth isključi — bez lažnih prekida kod kratkotrajnih padova veze (< 2,5 s), prelaska na druge slušalice ili ručnog prebacivanja zvuka na zvučnik telefona, i bez dodatnih runtime Bluetooth dozvola na Androidu 8–15.
+          - **Zajednički centralni katalog v2.6.4 (62.525 jedinstvenih stanica, 232 države, 3.707 gradova):** uključuje novu proverenu stanicu **Radio NiM** iz Tešnja, Bosna i Hercegovina (\`http://s19.myradiostream.com:6564/\`, MP3 128 kbps), **Makedonsko Radio Sat (MRT 4)** sa dinamičkim razrešavanjem potpisanih HLS strimova, MRT 2 i MRT 3, popravljene strimove (Antena Zagreb + podkanali, BH Radio 1, Federalni Radio, Radio Kameleon Tuzla, RTV 7 Tuzla) i uklonjenih 2.855 duplikata.
+          - **Ispravljena pretraga i potpuna TalkBack pristupačnost:** nesmetano brisanje slova (\`Backspace\`, \`Delete\`), pomeranje kursora, dugme za brisanje unosa sa vraćanjem fokusa i jasnim TalkBack najavama.
+          - **Potpuno očuvanje korisničkih podataka i oflajn rad:** omiljene stanice, kategorije, sopstvene stanice, istorija i podešavanja ostaju potpuno izolovani u \`user_data.db\` i čuvaju se pri direktnom ažuriranju preko verzija \`2.6.1\`, \`2.6.2\` i \`2.6.3\`.
 
-          - **Zajednički svetski katalog (62.525 jedinstvenih stanica):** 7 kontinenata, 232 države, 3.707 gradova, žanrovi, kategorije, brzi filter **Ex-YU** i logotipi stanica.
-          - **Kompresovani offline SQLite katalog sa SHA-256 proverom:** Brzo lokalno učitavanje + FTS5 pretraga (ćirilica, latinica, bez dijakritika) uz automatsko OTA ažuriranje iz centralnog GitHub kataloga.
-          - **AndroidX Media3 radio-plejer:** Reprodukcija u pozadini, kontrole na zaključanom ekranu, u obaveštenjima i preko Bluetooth slušalica, podrška za MP3/AAC/OGG/OPUS/HLS, \`play.mrt.com.mk/live/*\` i \`.pls\`/\`.m3u\`/\`.asx\`/\`.xspf\` liste, ICY *Now Playing* metapodaci, automatsko ponovno povezivanje i Sleep Timer.
-          - **Omiljene stanice, Moje stanice i Istorija:** Više kategorija omiljenih stanica, ručno dodavanje stanica, istorija slušanja i JSON izvoz/uvoz omiljenih preko \`station_uuid\`.
-          - **Pristupačnost (TalkBack i tastatura):** Potpuno označene kontrole (min. 48 dp), TalkBack prilagođene radnje na karticama, najave stanja bez krađe fokusa, režim visokog kontrasta, uvećanje teksta (100%–150%), srpski (latinica i ćirilica) i engleski jezik.
+          ---
 
-          ## SHA-256 kontrolni zbir
+          ## What's New in ${VERSION} (English)
+
+          - **Configurable Full App Exit (independent setting):** choose between *Continue playback in background* (existing behavior) and *Close app completely on exit* (stops playback, foreground service, notification, and background task cleanly), plus a TalkBack-accessible *Exit app completely* action button.
+          - **Smart Bluetooth Disconnect Auto-Stop (independent setting):** *Automatically stop radio when Bluetooth headphones disconnect* stops playback and shuts down the background service when Bluetooth headphones disconnect, power off, or Bluetooth is turned off — while ignoring brief dropouts (< 2.5s), Bluetooth-to-Bluetooth handoffs, wired/USB headsets, and manual switches to the phone speaker, requiring zero extra Bluetooth runtime permissions on Android 8–15.
+          - **Shared Central Catalog v2.6.4 (62,525 deduplicated stations, 232 countries, 3,707 cities):** adds **Radio NiM** (Tešanj, Bosnia and Herzegovina, MP3 128 kbps), **Makedonsko Radio Sat (MRT 4)** with dynamic signed HLS resolution, MRT 2 & MRT 3, fixed broadcaster streams (Antena Zagreb + subchannels, BH Radio 1, Federalni Radio, Radio Kameleon Tuzla, RTV 7 Tuzla), and 2,855 duplicates removed.
+          - **Fixed Station Search & Full TalkBack Accessibility:** reliable character editing, caret movement, clear button with focus restoration, and clear TalkBack announcements across Serbian Latin, Serbian Cyrillic, and English.
+          - **Seamless In-Place Upgrade & Offline Support:** signed with the exact same permanent release key as \`2.6.1\`, \`2.6.2\`, and \`2.6.3\` so favorites, custom stations, settings, and history are preserved automatically; includes OTA \`catalog.db.gz\` + \`catalog-manifest.json\` v2.6.4 compatible with older \`2.6.2\` installs.
+
+          ---
+
+          ## SHA-256 kontrolni zbir / Checksum
 
           \`\`\`text
           ${APK_SHA}  ${APK_NAME}
           \`\`\`
 
-          *(Kompletni kontrolni zbirovi za APK, \`catalog.db.gz\` i \`catalog-manifest.json\` nalaze se u priloženom fajlu \`SHA256SUMS.txt\`.)*
+          *(Kompletni SHA-256 kontrolni zbirovi za APK, \`catalog.db.gz\` i \`catalog-manifest.json\` nalaze se u priloženom fajlu \`SHA256SUMS.txt\`.)*
 
-          ## Instalacija i ažuriranje
+          ## Instalacija i ažuriranje / Installation & Upgrade
 
-          1. Preuzmite **\`${APK_NAME}\`** sa ove stranice.
-          2. Na Android telefonu otvorite preuzeti APK fajl i dozvolite instalaciju iz izabranog pregledača / fajl-menadžera (*Install unknown apps*).
-          3. Aplikacija je potpisana istim trajnim ključem kao verzije 2.6.1 i 2.6.2, pa se instalira direktno preko postojeće instalacije bez gubitka omiljenih stanica i podešavanja.
+          1. Preuzmite **\`${APK_NAME}\`** sa ove stranice (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest).
+          2. Otvorite preuzeti APK na Android telefonu — instalira se direktno preko verzija **2.6.1 / 2.6.2 / 2.6.3** bez deinstalacije i bez gubitka omiljenih stanica i podešavanja.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then

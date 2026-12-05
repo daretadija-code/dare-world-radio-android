@@ -258,6 +258,14 @@ class MainActivityLaunchAndAccessibilityTest {
             val state2 = runBlocking { repo.settingsFlow.first() }
             assertEquals(AppExitBehavior.STOP_ON_EXIT, state2.exitBehavior)
             assertFalse(state2.stopOnBluetoothDisconnect)
+
+            // 3. Verify Radio NiM (Tešanj, Bosnia and Herzegovina) is present in bundled catalog v2.6.4
+            val radioNim = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-ba-nim-radio-tesanj") }
+            assertTrue("Radio NiM must exist in bundled catalog v2.6.4", radioNim != null)
+            assertEquals("Radio NiM", radioNim!!.name)
+            assertEquals("BA", radioNim.countryCode)
+            assertEquals("Tešanj", radioNim.city)
+            assertEquals("http://s19.myradiostream.com:6564/", radioNim.effectiveStreamUrl)
         } finally {
             // Restore clean defaults for subsequent tests
             runBlocking {

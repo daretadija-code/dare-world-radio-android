@@ -77,7 +77,7 @@ class RadioBrowserApiClient(
     }
 
     companion object {
-        const val USER_AGENT = "DareWorldRadioAndroid/2.6.3 (+https://github.com/daretadija-code/dare-world-radio-android)"
+        const val USER_AGENT = "DareWorldRadioAndroid/2.6.4 (+https://github.com/daretadija-code/dare-world-radio-android)"
 
         val DEFAULT_MIRRORS = listOf(
             "de1.api.radio-browser.info",

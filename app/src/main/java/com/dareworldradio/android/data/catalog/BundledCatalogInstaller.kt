@@ -25,7 +25,7 @@ class BundledCatalogInstaller(private val context: Context) {
     }.getOrNull()
 
     fun installedCatalogVersion(): String =
-        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: "2.6.3"
+        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: "2.6.4"
 
     fun installedCuratedToken(): String =
         prefs.getString(KEY_CURATED_TOKEN, "") ?: ""

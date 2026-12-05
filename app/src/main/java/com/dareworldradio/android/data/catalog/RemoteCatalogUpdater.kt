@@ -125,7 +125,7 @@ class RemoteCatalogUpdater(
             "https://github.com/daretadija-code/dare-world-radio-android/releases/latest/download/catalog-manifest.json"
         const val OFFICIAL_CATALOG_GZ_URL =
             "https://github.com/daretadija-code/dare-world-radio/releases/latest/download/catalog.db.gz"
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.6.3"
+        private const val USER_AGENT = "DareWorldRadioAndroid/2.6.4"
 
         fun parseCuratedCatalogPatch(json: String): CuratedCatalogPatch {
             val root = JSONObject(json)
