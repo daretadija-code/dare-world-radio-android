@@ -2,6 +2,7 @@ package com.dareworldradio.android.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -53,6 +54,7 @@ class RadioPlayerController(private val context: Context) {
     private var pendingStationToPlay: RadioStation? = null
     private var onSleepTimerFinishedCallback: (() -> Unit)? = null
     private var onStationStartedCallback: ((RadioStation) -> Unit)? = null
+    private var onBluetoothDisconnectStoppedCallback: (() -> Unit)? = null
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -120,6 +122,26 @@ class RadioPlayerController(private val context: Context) {
 
     fun setOnStationStarted(callback: (RadioStation) -> Unit) {
         onStationStartedCallback = callback
+    }
+
+    fun setOnBluetoothDisconnectStopped(callback: () -> Unit) {
+        onBluetoothDisconnectStoppedCallback = callback
+    }
+
+    internal fun notifyStoppedByBluetoothDisconnect() {
+        playJob?.cancel()
+        reconnectJob?.cancel()
+        reconnectAttempts = 0
+        pendingStationToPlay = null
+        _playbackState.update {
+            it.copy(
+                status = PlaybackStatus.IDLE,
+                nowPlayingTitle = "",
+                nowPlayingArtist = "",
+                errorMessage = null,
+            )
+        }
+        onBluetoothDisconnectStoppedCallback?.invoke()
     }
 
     fun setStationQueue(stations: List<RadioStation>) {
@@ -288,6 +310,45 @@ class RadioPlayerController(private val context: Context) {
                 nowPlayingArtist = "",
                 errorMessage = null,
             )
+        }
+    }
+
+    /**
+     * Completely stops playback, cancels all active background jobs/timers, unbinds the
+     * MediaController, and stops [RadioPlaybackService] so nothing remains running in the background.
+     */
+    fun stopAndShutdownService() {
+        connectJob?.cancel()
+        playJob?.cancel()
+        reconnectJob?.cancel()
+        sleepTimerJob?.cancel()
+        reconnectAttempts = 0
+        pendingStationToPlay = null
+
+        mediaController?.let { controller ->
+            runCatching {
+                controller.playWhenReady = false
+                controller.stop()
+                controller.clearMediaItems()
+                controller.removeListener(playerListener)
+                controller.release()
+            }
+        }
+        mediaController = null
+
+        _playbackState.update {
+            it.copy(
+                status = PlaybackStatus.IDLE,
+                nowPlayingTitle = "",
+                nowPlayingArtist = "",
+                errorMessage = null,
+                sleepTimerSelectedMinutes = 0,
+                sleepTimerRemainingSec = 0,
+            )
+        }
+
+        runCatching {
+            context.stopService(Intent(context, RadioPlaybackService::class.java))
         }
     }
 

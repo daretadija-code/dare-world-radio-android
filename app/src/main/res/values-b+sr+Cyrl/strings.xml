@@ -167,6 +167,21 @@
     <string name="setting_save_history_desc">Чувај листу недавно слушаних станица на овом уређају</string>
     <string name="setting_talkback_verbose">Детаљне TalkBack најаве</string>
     <string name="setting_talkback_verbose_desc">Најављуј државу, град, кодек и промене стања репродукције</string>
+    <string name="setting_bluetooth_auto_stop">Аутоматски заустави радио када се Bluetooth слушалице искључе</string>
+    <string name="setting_bluetooth_auto_stop_desc">Зауставља репродукцију и позадински сервис ако се Bluetooth слушалице одвоје или искључе, без заустављања код краткотрајног прекида везе или ручног пребацивања на звучник телефона</string>
+    <string name="announce_bluetooth_auto_stop_on">Аутоматско заустављање при прекиду Bluetooth везе је укључено</string>
+    <string name="announce_bluetooth_auto_stop_off">Аутоматско заустављање при прекиду Bluetooth везе је искључено</string>
+    <string name="announce_bluetooth_disconnect_stopped">Репродукција радија је заустављена јер су Bluetooth слушалице искључене</string>
+
+    <string name="settings_exit_behavior_heading">Понашање при изласку из апликације</string>
+    <string name="setting_exit_continue_background">Настави репродукцију у позадини</string>
+    <string name="setting_exit_continue_background_desc">Радио наставља да свира у позадини и обавештењу када изађете из апликације</string>
+    <string name="setting_exit_stop_completely">Искључи апликацију при изласку</string>
+    <string name="setting_exit_stop_completely_desc">Зауставља репродукцију, позадински сервис и све активности у позадини када изађете из апликације</string>
+    <string name="announce_exit_continue_background">Понашање при изласку подешено на наставак репродукције у позадини</string>
+    <string name="announce_exit_stop_completely">Понашање при изласку подешено на потпуно искључивање апликације</string>
+    <string name="action_exit_app_now">Потпуно изађи из апликације</string>
+    <string name="action_exit_app_now_desc">Заустави репродукцију радија, угаси позадински сервис и затвори Dare World Radio</string>
 
     <string name="settings_sleep_timer_heading">Тајмер за спавање</string>
     <string name="sleep_timer_off">Искључен</string>

@@ -167,6 +167,21 @@
     <string name="setting_save_history_desc">Keep a list of recently played stations on this device</string>
     <string name="setting_talkback_verbose">Detailed TalkBack announcements</string>
     <string name="setting_talkback_verbose_desc">Announce station country, city, codec, and live playback status changes</string>
+    <string name="setting_bluetooth_auto_stop">Automatically stop radio when Bluetooth headphones disconnect</string>
+    <string name="setting_bluetooth_auto_stop_desc">Stops radio playback and the background service if Bluetooth headphones disconnect or turn off, while ignoring brief drops or manually switching to the phone speaker</string>
+    <string name="announce_bluetooth_auto_stop_on">Auto-stop on Bluetooth disconnect enabled</string>
+    <string name="announce_bluetooth_auto_stop_off">Auto-stop on Bluetooth disconnect disabled</string>
+    <string name="announce_bluetooth_disconnect_stopped">Radio stopped because Bluetooth headphones disconnected</string>
+
+    <string name="settings_exit_behavior_heading">App Exit Behavior</string>
+    <string name="setting_exit_continue_background">Continue playback in background</string>
+    <string name="setting_exit_continue_background_desc">Keep radio playing in the background and notification when you leave the app</string>
+    <string name="setting_exit_stop_completely">Close app completely on exit</string>
+    <string name="setting_exit_stop_completely_desc">Stop playback, background service, and all background activities when exiting the app</string>
+    <string name="announce_exit_continue_background">Exit behavior set to continue playback in background</string>
+    <string name="announce_exit_stop_completely">Exit behavior set to close app completely on exit</string>
+    <string name="action_exit_app_now">Exit app completely</string>
+    <string name="action_exit_app_now_desc">Stop radio playback, close background service, and exit Dare World Radio</string>
 
     <string name="settings_sleep_timer_heading">Sleep Timer</string>
     <string name="sleep_timer_off">Off</string>

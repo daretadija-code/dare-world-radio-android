@@ -270,6 +270,17 @@ enum class TextScaleOption(val factor: Float) {
     }
 }
 
+enum class AppExitBehavior {
+    CONTINUE_IN_BACKGROUND,
+    STOP_ON_EXIT;
+
+    companion object {
+        fun fromName(name: String?): AppExitBehavior =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?: CONTINUE_IN_BACKGROUND
+    }
+}
+
 data class AppSettings(
     val language: AppLanguage = AppLanguage.SR_LATN,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -277,4 +288,6 @@ data class AppSettings(
     val autoReconnect: Boolean = true,
     val saveListeningHistory: Boolean = true,
     val talkBackVerbose: Boolean = true,
+    val exitBehavior: AppExitBehavior = AppExitBehavior.CONTINUE_IN_BACKGROUND,
+    val stopOnBluetoothDisconnect: Boolean = false,
 )

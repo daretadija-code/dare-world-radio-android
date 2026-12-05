@@ -1,13 +1,16 @@
 package com.dareworldradio.android.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dareworldradio.android.R
+import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.FacetItem
 import com.dareworldradio.android.domain.model.FavoriteCategory
@@ -231,6 +235,21 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     fun activateStation(station: RadioStation, queue: List<RadioStation>) {
         ensureNotificationPermissionIfNeeded()
         viewModel.onStationActivated(station, queue)
+    }
+
+    fun exitAppCompletelyNow() {
+        viewModel.exitApplicationCompletely()
+        context.findHostActivity()?.finishAndRemoveTask()
+    }
+
+    LaunchedEffect(context) {
+        viewModel.setOnBluetoothDisconnectStoppedAnnouncement {
+            context.getString(R.string.announce_bluetooth_disconnect_stopped)
+        }
+    }
+
+    BackHandler(enabled = settings.exitBehavior == AppExitBehavior.STOP_ON_EXIT) {
+        exitAppCompletelyNow()
     }
 
     val refreshDesc = stringResource(R.string.catalog_refresh_desc)
@@ -486,6 +505,22 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     onToggleAutoReconnect = viewModel::setAutoReconnect,
                     onToggleSaveHistory = viewModel::setSaveListeningHistory,
                     onToggleTalkBackVerbose = viewModel::setTalkBackVerbose,
+                    onToggleStopOnBluetoothDisconnect = { enabled ->
+                        val resId = if (enabled) {
+                            R.string.announce_bluetooth_auto_stop_on
+                        } else {
+                            R.string.announce_bluetooth_auto_stop_off
+                        }
+                        viewModel.setStopOnBluetoothDisconnect(enabled, context.getString(resId))
+                    },
+                    onSelectExitBehavior = { behavior ->
+                        val resId = when (behavior) {
+                            AppExitBehavior.CONTINUE_IN_BACKGROUND -> R.string.announce_exit_continue_background
+                            AppExitBehavior.STOP_ON_EXIT -> R.string.announce_exit_stop_completely
+                        }
+                        viewModel.setExitBehavior(behavior, context.getString(resId))
+                    },
+                    onExitAppNow = ::exitAppCompletelyNow,
                     onSelectSleepTimer = { mins ->
                         val announce = if (mins <= 0) {
                             context.getString(R.string.announce_sleep_timer_cancelled)
@@ -1405,4 +1440,10 @@ private fun BottomNavBar(
             label = { Text(stringResource(R.string.nav_settings)) },
         )
     }
+}
+
+private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
 }

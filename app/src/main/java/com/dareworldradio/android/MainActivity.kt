@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.ui.DareRadioRootScreen
 import com.dareworldradio.android.ui.RadioViewModel
 
@@ -29,5 +30,15 @@ class MainActivity : ComponentActivity() {
             )
             DareRadioRootScreen(viewModel = radioViewModel)
         }
+    }
+
+    override fun onDestroy() {
+        if (!isChangingConfigurations && isFinishing) {
+            val container = (application as? DareRadioApp)?.container
+            if (container != null && container.settingsRepository.latestExitBehavior == AppExitBehavior.STOP_ON_EXIT) {
+                container.playerController.stopAndShutdownService()
+            }
+        }
+        super.onDestroy()
     }
 }

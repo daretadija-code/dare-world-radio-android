@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.dareworldradio.android.data.catalog.StationCatalogRepository
 import com.dareworldradio.android.data.preferences.AppSettingsRepository
 import com.dareworldradio.android.data.user.UserDataRepository
+import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AppThemeMode
@@ -565,6 +566,30 @@ class RadioViewModel(
 
     fun setTalkBackVerbose(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setTalkBackVerbose(enabled) }
+    }
+
+    fun setExitBehavior(behavior: AppExitBehavior, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setExitBehavior(behavior)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun setStopOnBluetoothDisconnect(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setStopOnBluetoothDisconnect(enabled)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun setOnBluetoothDisconnectStoppedAnnouncement(provider: () -> String) {
+        playerController.setOnBluetoothDisconnectStopped {
+            postAnnouncement(provider())
+        }
+    }
+
+    fun exitApplicationCompletely() {
+        playerController.stopAndShutdownService()
     }
 
     fun setSleepTimer(minutes: Int, announcement: String, finishedAnnouncement: String) {

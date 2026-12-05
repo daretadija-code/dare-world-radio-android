@@ -19,7 +19,11 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import com.dareworldradio.android.domain.model.AppExitBehavior
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -199,5 +203,67 @@ class MainActivityLaunchAndAccessibilityTest {
 
         // Verify UI remains alive and responsive
         composeRule.onNodeWithText("Dare World Radio").assertIsDisplayed()
+    }
+
+    @Test
+    fun exitBehaviorAndBluetoothAutoStopSettingsAreAccessibleIndependentAndPersist() {
+        waitForFullCatalogLoaded()
+        val app = composeRule.activity.application as DareRadioApp
+        val repo = app.container.settingsRepository
+
+        // Open Settings tab
+        val srTab = composeRule.onAllNodes(hasText("Podešavanja")).fetchSemanticsNodes()
+        if (srTab.isNotEmpty()) {
+            composeRule.onAllNodes(hasText("Podešavanja")).onFirst().performClick()
+        } else {
+            composeRule.onAllNodes(hasText("Settings")).onFirst().performClick()
+        }
+
+        try {
+            // 1. Verify Bluetooth auto-stop switch has TalkBack stateDescription & toggles independently
+            val btSwitch = composeRule.onNodeWithTag("setting_bluetooth_auto_stop_switch")
+            btSwitch.performScrollTo().assertIsDisplayed()
+            val btNode = btSwitch.fetchSemanticsNode()
+            assertTrue(
+                "Bluetooth auto-stop switch must expose TalkBack stateDescription",
+                btNode.config.contains(SemanticsProperties.StateDescription),
+            )
+
+            // Enable Bluetooth auto-stop while keeping CONTINUE_IN_BACKGROUND
+            btSwitch.performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runBlocking { repo.settingsFlow.first().stopOnBluetoothDisconnect }
+            }
+            val state1 = runBlocking { repo.settingsFlow.first() }
+            assertTrue(state1.stopOnBluetoothDisconnect)
+            assertEquals(AppExitBehavior.CONTINUE_IN_BACKGROUND, state1.exitBehavior)
+
+            // 2. Verify Exit Behavior radio options & Exit button are TalkBack-accessible and independent
+            val stopOnExitOption = composeRule.onNodeWithTag("setting_exit_stop_completely")
+            stopOnExitOption.performScrollTo().assertIsDisplayed()
+            val exitNode = stopOnExitOption.fetchSemanticsNode()
+            assertTrue(
+                "Exit behavior radio row must expose TalkBack stateDescription",
+                exitNode.config.contains(SemanticsProperties.StateDescription),
+            )
+            composeRule.onNodeWithTag("action_exit_app_now").performScrollTo().assertIsDisplayed()
+
+            // Select STOP_ON_EXIT while turning OFF Bluetooth auto-stop -> verify independence
+            stopOnExitOption.performClick()
+            btSwitch.performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                val s = runBlocking { repo.settingsFlow.first() }
+                s.exitBehavior == AppExitBehavior.STOP_ON_EXIT && !s.stopOnBluetoothDisconnect
+            }
+            val state2 = runBlocking { repo.settingsFlow.first() }
+            assertEquals(AppExitBehavior.STOP_ON_EXIT, state2.exitBehavior)
+            assertFalse(state2.stopOnBluetoothDisconnect)
+        } finally {
+            // Restore clean defaults for subsequent tests
+            runBlocking {
+                repo.setExitBehavior(AppExitBehavior.CONTINUE_IN_BACKGROUND)
+                repo.setStopOnBluetoothDisconnect(false)
+            }
+        }
     }
 }

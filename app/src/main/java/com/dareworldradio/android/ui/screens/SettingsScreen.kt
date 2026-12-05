@@ -22,13 +22,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.BuildConfig
 import com.dareworldradio.android.R
+import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AppThemeMode
@@ -51,6 +54,9 @@ fun SettingsScreen(
     onToggleAutoReconnect: (Boolean) -> Unit,
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
+    onToggleStopOnBluetoothDisconnect: (Boolean) -> Unit,
+    onSelectExitBehavior: (AppExitBehavior) -> Unit,
+    onExitAppNow: () -> Unit,
     onSelectSleepTimer: (Int) -> Unit,
     onUpdateCatalogOta: () -> Unit,
     onExportFavorites: () -> Unit,
@@ -164,6 +170,52 @@ fun SettingsScreen(
             stateOff = stateOff,
             onCheckedChange = onToggleTalkBackVerbose,
         )
+        AccessibleSwitchRow(
+            title = stringResource(R.string.setting_bluetooth_auto_stop),
+            description = stringResource(R.string.setting_bluetooth_auto_stop_desc),
+            checked = settings.stopOnBluetoothDisconnect,
+            stateOn = stateOn,
+            stateOff = stateOff,
+            onCheckedChange = onToggleStopOnBluetoothDisconnect,
+            tag = "setting_bluetooth_auto_stop_switch",
+        )
+
+        HorizontalDivider()
+
+        // 4b. App Exit Behavior (independent from Bluetooth auto-stop)
+        SectionHeading(stringResource(R.string.settings_exit_behavior_heading))
+        Column(modifier = Modifier.selectableGroup()) {
+            AccessibleRadioRow(
+                label = stringResource(R.string.setting_exit_continue_background),
+                description = stringResource(R.string.setting_exit_continue_background_desc),
+                selected = settings.exitBehavior == AppExitBehavior.CONTINUE_IN_BACKGROUND,
+                selectedState = selectedState,
+                notSelectedState = notSelectedState,
+                onSelect = { onSelectExitBehavior(AppExitBehavior.CONTINUE_IN_BACKGROUND) },
+                tag = "setting_exit_continue_background",
+            )
+            AccessibleRadioRow(
+                label = stringResource(R.string.setting_exit_stop_completely),
+                description = stringResource(R.string.setting_exit_stop_completely_desc),
+                selected = settings.exitBehavior == AppExitBehavior.STOP_ON_EXIT,
+                selectedState = selectedState,
+                notSelectedState = notSelectedState,
+                onSelect = { onSelectExitBehavior(AppExitBehavior.STOP_ON_EXIT) },
+                tag = "setting_exit_stop_completely",
+            )
+        }
+        val exitNowDesc = stringResource(R.string.action_exit_app_now_desc)
+        OutlinedButton(
+            onClick = onExitAppNow,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("action_exit_app_now")
+                .accessibleFocusRing()
+                .semantics { contentDescription = exitNowDesc },
+        ) {
+            Text(stringResource(R.string.action_exit_app_now))
+        }
 
         HorizontalDivider()
 
@@ -305,11 +357,14 @@ private fun AccessibleRadioRow(
     selectedState: String,
     notSelectedState: String,
     onSelect: () -> Unit,
+    description: String = "",
+    tag: String? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (description.isNotEmpty()) 60.dp else 52.dp)
+            .let { if (tag != null) it.testTag(tag) else it }
             .accessibleFocusRing()
             .selectable(
                 selected = selected,
@@ -319,18 +374,26 @@ private fun AccessibleRadioRow(
             .semantics(mergeDescendants = true) {
                 stateDescription = if (selected) selectedState else notSelectedState
             }
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
             selected = selected,
             onClick = null,
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(start = 12.dp),
-        )
+        Column(modifier = Modifier.padding(start = 12.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (description.isNotEmpty()) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -342,11 +405,13 @@ private fun AccessibleSwitchRow(
     stateOn: String,
     stateOff: String,
     onCheckedChange: (Boolean) -> Unit,
+    tag: String? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
+            .let { if (tag != null) it.testTag(tag) else it }
             .accessibleFocusRing()
             .toggleable(
                 value = checked,
