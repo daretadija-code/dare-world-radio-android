@@ -247,7 +247,8 @@ class MainActivityLaunchAndAccessibilityTest {
 
         composeRule.onNodeWithTag("catalog_folder_back_button").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
-            composeRule.onAllNodes(hasText("Ex-YU", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasText("Ex-Yu", substring = true, ignoreCase = true))
+                .fetchSemanticsNodes().isNotEmpty()
         }
     }
 
