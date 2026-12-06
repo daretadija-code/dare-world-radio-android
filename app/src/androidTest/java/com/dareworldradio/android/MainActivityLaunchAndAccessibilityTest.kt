@@ -349,17 +349,35 @@ class MainActivityLaunchAndAccessibilityTest {
             val sportskoRadio = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-v27-c9f9af83df553a5f") }
             assertTrue("Sportsko Radio 90.3 FM (Skopsko Radio) must exist in bundled catalog v2.8.2", sportskoRadio != null)
             assertEquals("Sportsko Radio 90.3 FM (Skopsko Radio)", sportskoRadio!!.name)
+            assertEquals("North Macedonia", sportskoRadio.country)
             assertEquals("MK", sportskoRadio.countryCode)
             assertEquals("Skoplje", sportskoRadio.city)
             assertEquals("https://streaming.zemi.mk:8080/1;", sportskoRadio.effectiveStreamUrl)
 
-            // Verify search & favorite toggle for Skopsko Radio / Sportsko Radio
+            // Verify browsing under North Macedonia -> Skoplje & searching by both Skopsko Radio and Sportsko Radio
+            val mkStations = runBlocking {
+                app.container.catalogRepository.getStations(
+                    com.dareworldradio.android.domain.model.BrowseFilter(country = "North Macedonia", city = "Skoplje"),
+                    limit = 50,
+                )
+            }
+            assertTrue(
+                "Sportsko Radio 90.3 FM must appear in North Macedonia -> Skoplje folder",
+                mkStations.any { it.stationUuid == "dwr-v27-c9f9af83df553a5f" },
+            )
             val searchHits = runBlocking {
                 app.container.catalogRepository.searchStations("Skopsko Radio", com.dareworldradio.android.domain.model.SearchScope.ALL, 20)
             }
             assertTrue(
                 "Searching 'Skopsko Radio' must return Sportsko Radio 90.3 FM",
                 searchHits.any { it.stationUuid == "dwr-v27-c9f9af83df553a5f" },
+            )
+            val sportskoHits = runBlocking {
+                app.container.catalogRepository.searchStations("Sportsko Radio", com.dareworldradio.android.domain.model.SearchScope.ALL, 20)
+            }
+            assertTrue(
+                "Searching 'Sportsko Radio' must return Sportsko Radio 90.3 FM",
+                sportskoHits.any { it.stationUuid == "dwr-v27-c9f9af83df553a5f" },
             )
             val nowFav = runBlocking { app.container.userDataRepository.toggleFavorite(sportskoRadio) }
             assertTrue("Sportsko Radio 90.3 FM must be addable to favorites", nowFav)

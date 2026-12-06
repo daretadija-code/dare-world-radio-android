@@ -1,13 +1,14 @@
 {
   "catalog_version": "2.8.2",
-  "generated_at_utc": "2026-12-06T22:10:00Z",
+  "generated_at_utc": "2026-12-06T22:30:00Z",
   "station_count": 63244,
   "continent_count": 7,
   "country_count": 232,
   "city_count": 3875,
-  "db_size_bytes": 61050880,
-  "db_sha256": "848dd8ee2f2acbc142b80652ea792ebcc6e06315e6d6394a2be26464eac7a239",
-  "gzip_size_bytes": 20056462,
-  "gzip_sha256": "b3e26be110ed0886109aee15f66626ec631ff57c3c2b4d877de5d73e3ce4d7bd",
-  "download_url": "https://github.com/daretadija-code/dare-world-radio-android/releases/download/v2.8.2/catalog.db.gz"
+  "db_size_bytes": 50843648,
+  "db_sha256": "c3cc22fe21e47aa303eceb9c7a0122c541e866af7b691d29a8de1c24c47de094",
+  "gzip_size_bytes": 15837678,
+  "gzip_sha256": "2cc57bc0032c5e865eef609f2060be13c04c32d94d24c6ebe1b0f62f72de4ec2",
+  "download_url": "https://github.com/daretadija-code/dare-world-radio-android/releases/download/v2.8.2/catalog.db.gz",
+  "curated_overrides_url": "https://raw.githubusercontent.com/daretadija-code/dare-world-radio/main/Catalog/curated_stations.json"
 }

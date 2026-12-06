@@ -85,8 +85,15 @@ class SqliteStationCatalogRepository(
     }
 
     override suspend fun ensureCatalogReady() = withContext(Dispatchers.IO) {
+        val prevSha = installer.installedDbSha256()
         val installedBundled = installer.ensureBundledCatalogInstalled(dbHelper)
-        if (!installedBundled && dbHelper.getStationCount() == 0) {
+        if (installedBundled) {
+            val newSha = installer.installedDbSha256()
+            if (prevSha != newSha || (cachedStats?.totalStations ?: 0) == 0) {
+                dbHelper.resetCachedFlags()
+                invalidateCaches()
+            }
+        } else if (dbHelper.getStationCount() == 0) {
             dbHelper.upsertStations(StarterStationsSeed.stations)
             invalidateCaches()
         }
@@ -101,7 +108,18 @@ class SqliteStationCatalogRepository(
     }
 
     override suspend fun getCatalogStats(): CatalogStats = withContext(Dispatchers.IO) {
-        cachedStats?.let { return@withContext it }
+        cachedStats?.takeIf { it.totalStations > 0 }?.let { return@withContext it }
+
+        // Never open an empty SQLite file or poison cache while bundled catalog extraction is in progress
+        if (installer.isInstalling) {
+            return@withContext CatalogStats(
+                totalStations = 0,
+                continentCount = 0,
+                countryCount = 0,
+                cityCount = 0,
+                catalogVersion = installer.installedCatalogVersion(),
+            )
+        }
 
         // Fast path: when local DB matches bundled manifest SHA-256 verbatim, avoid 4 full-table scans on cold start
         val manifest = installer.readBundledManifest()
@@ -119,7 +137,9 @@ class SqliteStationCatalogRepository(
         } else {
             dbHelper.getCatalogStats(installer.installedCatalogVersion())
         }
-        cachedStats = stats
+        if (stats.totalStations > 0) {
+            cachedStats = stats
+        }
         stats
     }
 

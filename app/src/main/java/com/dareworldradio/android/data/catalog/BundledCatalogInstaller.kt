@@ -17,6 +17,11 @@ import java.util.zip.GZIPInputStream
 class BundledCatalogInstaller(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val installLock = Any()
+
+    @Volatile
+    var isInstalling: Boolean = false
+        private set
 
     fun readBundledManifest(): CatalogManifest? = runCatching {
         context.assets.open(ASSET_MANIFEST_PATH).bufferedReader(Charsets.UTF_8).use { reader ->
@@ -42,7 +47,7 @@ class BundledCatalogInstaller(private val context: Context) {
             .apply()
     }
 
-    fun ensureBundledCatalogInstalled(dbHelper: CatalogDatabaseHelper): Boolean {
+    fun ensureBundledCatalogInstalled(dbHelper: CatalogDatabaseHelper): Boolean = synchronized(installLock) {
         val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
         val manifest = readBundledManifest() ?: return false
         val installedSha = prefs.getString(KEY_INSTALLED_DB_SHA256, null)
@@ -60,62 +65,70 @@ class BundledCatalogInstaller(private val context: Context) {
             }
         }
 
+        isInstalling = true
         // Close any open SQLite handles before replacing the catalog file atomically
         dbHelper.close()
         dbFile.parentFile?.mkdirs()
 
         val tempDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.tmp")
-        return runCatching {
-            val gzDigest = MessageDigest.getInstance("SHA-256")
-            val dbDigest = MessageDigest.getInstance("SHA-256")
+        return try {
+            runCatching {
+                val gzDigest = MessageDigest.getInstance("SHA-256")
+                val dbDigest = MessageDigest.getInstance("SHA-256")
 
-            context.assets.open(ASSET_CATALOG_GZ_PATH).use { rawStream ->
-                DigestInputStream(rawStream, gzDigest).use { gzChecked ->
-                    val buffer = ByteArray(32_768)
-                    GZIPInputStream(gzChecked, 32_768).use { gunzip ->
-                        tempDb.outputStream().buffered(32_768).use { out ->
-                            var n = gunzip.read(buffer)
-                            while (n != -1) {
-                                if (n > 0) {
-                                    dbDigest.update(buffer, 0, n)
-                                    out.write(buffer, 0, n)
+                context.assets.open(ASSET_CATALOG_GZ_PATH).use { rawStream ->
+                    DigestInputStream(rawStream, gzDigest).use { gzChecked ->
+                        val buffer = ByteArray(32_768)
+                        GZIPInputStream(gzChecked, 32_768).use { gunzip ->
+                            tempDb.outputStream().buffered(32_768).use { out ->
+                                var n = gunzip.read(buffer)
+                                while (n != -1) {
+                                    if (n > 0) {
+                                        dbDigest.update(buffer, 0, n)
+                                        out.write(buffer, 0, n)
+                                    }
+                                    n = gunzip.read(buffer)
                                 }
-                                n = gunzip.read(buffer)
                             }
-                        }
-                        // Drain any trailing bytes before GZIPInputStream closes the underlying stream
-                        while (gzChecked.read(buffer) != -1) {
-                            // Keep gzDigest covering 100% of raw gzip bytes
+                            // Drain any trailing bytes before GZIPInputStream closes the underlying stream
+                            while (gzChecked.read(buffer) != -1) {
+                                // Keep gzDigest covering 100% of raw gzip bytes
+                            }
                         }
                     }
                 }
-            }
 
-            val actualGzSha = gzDigest.digest().joinToString("") { "%02x".format(it) }
-            val actualDbSha = dbDigest.digest().joinToString("") { "%02x".format(it) }
+                val actualGzSha = gzDigest.digest().joinToString("") { "%02x".format(it) }
+                val actualDbSha = dbDigest.digest().joinToString("") { "%02x".format(it) }
 
-            check(CatalogIntegrityVerifier.matchesSha256(actualGzSha, manifest.gzipSha256)) {
-                "Bundled catalog.db.gz SHA-256 mismatch"
-            }
-            check(CatalogIntegrityVerifier.matchesSha256(actualDbSha, manifest.dbSha256)) {
-                "Extracted catalog.db SHA-256 mismatch"
-            }
+                check(CatalogIntegrityVerifier.matchesSha256(actualGzSha, manifest.gzipSha256)) {
+                    "Bundled catalog.db.gz SHA-256 mismatch"
+                }
+                check(CatalogIntegrityVerifier.matchesSha256(actualDbSha, manifest.dbSha256)) {
+                    "Extracted catalog.db SHA-256 mismatch"
+                }
 
-            // Clean any stale WAL/SHM sidecar files before atomic move
-            File("${dbFile.absolutePath}-wal").delete()
-            File("${dbFile.absolutePath}-shm").delete()
-            if (dbFile.exists()) dbFile.delete()
-            check(tempDb.renameTo(dbFile)) { "Failed to move verified catalog.db into place" }
+                // Close again right before atomic swap in case any reader touched dbHelper during extraction
+                dbHelper.close()
+                // Clean any stale WAL/SHM sidecar files before atomic move
+                File("${dbFile.absolutePath}-wal").delete()
+                File("${dbFile.absolutePath}-shm").delete()
+                if (dbFile.exists()) dbFile.delete()
+                check(tempDb.renameTo(dbFile)) { "Failed to move verified catalog.db into place" }
+                dbHelper.resetCachedFlags()
 
-            prefs.edit()
-                .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
-                .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
-                .apply()
-            true
-        }.onFailure { err ->
-            Log.e(TAG, "Failed to install bundled catalog", err)
-            tempDb.delete()
-        }.getOrDefault(false)
+                prefs.edit()
+                    .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
+                    .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
+                    .apply()
+                true
+            }.onFailure { err ->
+                Log.e(TAG, "Failed to install bundled catalog", err)
+                tempDb.delete()
+            }.getOrDefault(false)
+        } finally {
+            isInstalling = false
+        }
     }
 
     /**
