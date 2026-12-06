@@ -38,7 +38,11 @@ object IcyStreamTrackSplitter {
 
     fun trackDedupKey(cleanTitle: String): String {
         if (cleanTitle.isBlank()) return ""
-        return cleanTitle.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+        val decomposed = Normalizer.normalize(cleanTitle.trim(), Normalizer.Form.NFD)
+            .replace(Regex("""\p{Mn}+"""), "")
+            .replace('đ', 'd')
+            .replace('Đ', 'D')
+        return decomposed.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
     }
 
     fun extensionForContentType(contentType: String?, streamUrl: String): String {

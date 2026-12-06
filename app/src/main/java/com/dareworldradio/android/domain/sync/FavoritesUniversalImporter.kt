@@ -95,14 +95,15 @@ object FavoritesUniversalImporter {
                     if (!isValidHttpUrl(entry.streamUrl)) {
                         invalidCount++
                     } else {
+                        val stationTitle = entry.originalTitle.ifBlank { entry.name }
                         candidates.add(
                             FavoriteStation(
-                                stationUuid = deterministicUuid(normalizeStreamUrlKey(entry.streamUrl), entry.name),
+                                stationUuid = deterministicUuid(normalizeStreamUrlKey(entry.streamUrl), stationTitle),
                                 categoryId = FavoriteStation.DEFAULT_CATEGORY_ID,
                                 sortOrder = idx,
                                 addedAtUtc = nowUtc,
                                 updatedAtUtc = nowUtc,
-                                snapshotName = entry.name,
+                                snapshotName = stationTitle,
                                 snapshotUrl = entry.streamUrl,
                             )
                         )

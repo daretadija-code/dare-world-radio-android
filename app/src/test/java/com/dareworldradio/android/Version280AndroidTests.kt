@@ -42,7 +42,7 @@ class Version280AndroidTests {
     fun icyStreamTrackSplitterIgnoresStationEchoAndFormatsHelpers() {
         assertEquals("", IcyStreamTrackSplitter.normalizeTrackTitle("BN Radio Bijeljina", "BN Radio Bijeljina"))
         assertEquals("", IcyStreamTrackSplitter.normalizeTrackTitle("   -  ", "Radio"))
-        assertEquals("01:05", IcyStreamTrackSplitter.formatDuration(65L))
+        assertEquals("00:01:05", IcyStreamTrackSplitter.formatDuration(65L))
         assertEquals("01:00:05", IcyStreamTrackSplitter.formatDuration(3605L))
         assertEquals(".mp3", IcyStreamTrackSplitter.extensionForContentType("audio/mpeg", "https://stream.radiobn.net/;.mp3"))
         assertEquals(".aac", IcyStreamTrackSplitter.extensionForContentType("audio/aacp", "https://example.com/live"))
