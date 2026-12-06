@@ -91,6 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dareworldradio.android.R
+import com.dareworldradio.android.domain.catalog.XyuCountryOrganizer
 import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
@@ -477,6 +478,7 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     favoriteUuids = favoriteUuids,
                     talkBackVerbose = settings.talkBackVerbose,
                     onToggleExYu = viewModel::toggleExYuFilter,
+                    onToggleDiaspora = viewModel::toggleDiasporaFilter,
                     onToggleRecentlyAdded = viewModel::toggleRecentlyAddedFilter,
                     onSelectContinent = viewModel::selectContinent,
                     onSelectCountry = viewModel::selectCountry,
@@ -794,6 +796,10 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
             AppUpdateDialog(
                 updateState = updateState,
                 release = release,
+                onOpenPlayStore = {
+                    viewModel.openGooglePlayForUpdate()
+                    viewModel.dismissAppUpdateDialog()
+                },
                 onUpdateNow = {
                     viewModel.startOrResumeAppUpdateDownload(
                         onStarted = {
@@ -887,6 +893,7 @@ private fun HomeCatalogSection(
     favoriteUuids: Set<String>,
     talkBackVerbose: Boolean,
     onToggleExYu: () -> Unit,
+    onToggleDiaspora: () -> Unit,
     onToggleRecentlyAdded: () -> Unit,
     onSelectContinent: (String?) -> Unit,
     onSelectCountry: (String?) -> Unit,
@@ -953,6 +960,15 @@ private fun HomeCatalogSection(
                     }
                     item {
                         AccessibleChip(
+                            label = stringResource(R.string.home_filter_diaspora),
+                            selected = filter.diasporaOnly,
+                            selectedDesc = selectedDesc,
+                            notSelectedDesc = notSelectedDesc,
+                            onClick = onToggleDiaspora,
+                        )
+                    }
+                    item {
+                        AccessibleChip(
                             label = stringResource(R.string.home_filter_recent_added),
                             selected = filter.recentlyAddedOnly,
                             selectedDesc = selectedDesc,
@@ -992,12 +1008,31 @@ private fun HomeCatalogSection(
             }
         }
 
-        // Countries row (filtered by continent or Ex-YU)
+        // Countries row (XYU logical group first, followed alphabetically by all other countries with no repetition)
         if (uiState.countries.isNotEmpty()) {
+            val primarySelectedCountryKey = if (filter.xyuGroupExpanded) {
+                XyuCountryOrganizer.XYU_GROUP_KEY
+            } else {
+                filter.country
+            }
             item(key = "facet_countries") {
                 FacetFilterRow(
                     title = stringResource(R.string.home_filter_country_label),
                     items = uiState.countries,
+                    selectedKey = primarySelectedCountryKey,
+                    selectedDesc = selectedDesc,
+                    notSelectedDesc = notSelectedDesc,
+                    onSelect = onSelectCountry,
+                )
+            }
+        }
+
+        // XYU sub-countries row (exact fixed order: Serbia, Montenegro, Bosnia and Herzegovina, Slovenia, North Macedonia, Croatia)
+        if (filter.xyuGroupExpanded && uiState.xyuCountries.isNotEmpty()) {
+            item(key = "facet_xyu_countries") {
+                FacetFilterRow(
+                    title = stringResource(R.string.home_xyu_countries_label),
+                    items = uiState.xyuCountries,
                     selectedKey = filter.country,
                     selectedDesc = selectedDesc,
                     notSelectedDesc = notSelectedDesc,

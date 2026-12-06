@@ -41,6 +41,7 @@ class AppUpdateManager(
         AppUpdateUiState(
             currentVersionName = installedVersionName,
             currentVersionCode = installedVersionCode,
+            isInstalledFromGooglePlay = InstallSourceDetector.isInstalledFromGooglePlay(context),
         )
     )
     val state: StateFlow<AppUpdateUiState> = _state.asStateFlow()
@@ -203,6 +204,18 @@ class AppUpdateManager(
                 val until = System.currentTimeMillis() + snoozeHours * 3_600_000L
                 settingsRepository.snoozeUpdateVersion(version, until)
             }
+        }
+    }
+
+    fun openGooglePlayStore(): Boolean {
+        return runCatching {
+            context.startActivity(InstallSourceDetector.createPlayStoreIntent(context.packageName))
+            true
+        }.getOrElse {
+            runCatching {
+                context.startActivity(InstallSourceDetector.createPlayStoreWebIntent(context.packageName))
+                true
+            }.getOrDefault(false)
         }
     }
 

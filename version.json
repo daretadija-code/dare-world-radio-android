@@ -1,0 +1,12 @@
+{
+  "version": "2.7.0",
+  "assemblyVersion": "2.7.0.0",
+  "androidVersionCode": 20700,
+  "releaseDate": "2026-12-06",
+  "releaseTag": "v2.7.0",
+  "unifiedReleaseRepo": "daretadija-code/dare-world-radio",
+  "androidRepo": "daretadija-code/dare-world-radio-android",
+  "minAndroidSdk": 26,
+  "targetAndroidSdk": 35,
+  "androidApplicationId": "com.dareworldradio.android"
+}

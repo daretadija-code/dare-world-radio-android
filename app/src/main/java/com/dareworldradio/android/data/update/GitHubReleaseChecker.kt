@@ -26,6 +26,7 @@ data class ReleaseCheckOutcome(
  */
 class GitHubReleaseChecker(
     private val releasesApiUrl: String = OFFICIAL_RELEASES_API_URL,
+    private val fallbackReleasesApiUrl: String? = FALLBACK_ANDROID_RELEASES_API_URL,
     private val textFetcher: (String) -> String = ::defaultHttpGetText,
 ) {
 
@@ -34,8 +35,7 @@ class GitHubReleaseChecker(
         installedVersionCode: Int,
     ): Result<ReleaseCheckOutcome> = withContext(Dispatchers.IO) {
         runCatching {
-            val json = textFetcher(releasesApiUrl)
-            val parsedCandidates = parseReleasesJson(json)
+            val parsedCandidates = fetchLatestCandidates()
             val latest = parsedCandidates.firstOrNull()
                 ?: return@runCatching ReleaseCheckOutcome(
                     latestStableRelease = null,
@@ -56,6 +56,23 @@ class GitHubReleaseChecker(
                 isUpdateAvailable = isNewer,
             )
         }
+    }
+
+    private fun fetchLatestCandidates(): List<ParsedGitHubRelease> {
+        var primaryError: Throwable? = null
+        val primary = runCatching { parseReleasesJson(textFetcher(releasesApiUrl)) }
+            .onFailure { primaryError = it }
+            .getOrNull()
+        if (!primary.isNullOrEmpty()) return primary
+
+        val fallbackUrl = fallbackReleasesApiUrl?.takeIf { it.isNotBlank() && it != releasesApiUrl }
+        if (fallbackUrl != null) {
+            val fallback = runCatching { parseReleasesJson(textFetcher(fallbackUrl)) }.getOrNull()
+            if (!fallback.isNullOrEmpty()) return fallback
+        }
+
+        if (primaryError != null) throw primaryError!!
+        return emptyList()
     }
 
     private fun enrichReleaseMetadata(candidate: ParsedGitHubRelease): AppReleaseInfo {
@@ -145,12 +162,22 @@ class GitHubReleaseChecker(
 
     companion object {
         const val REPOSITORY_OWNER = "daretadija-code"
+        const val UNIFIED_REPOSITORY_NAME = "dare-world-radio"
         const val REPOSITORY_NAME = "dare-world-radio-android"
         const val OFFICIAL_RELEASES_API_URL =
+            "https://api.github.com/repos/$REPOSITORY_OWNER/$UNIFIED_REPOSITORY_NAME/releases?per_page=15"
+        const val FALLBACK_ANDROID_RELEASES_API_URL =
             "https://api.github.com/repos/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases?per_page=15"
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.6.5"
+        private const val USER_AGENT = "DareWorldRadioAndroid/2.7.0"
         private val sha256HexRegex = Regex("^[0-9a-fA-F]{64}$")
         private val prereleaseTagSuffixRegex = Regex("-(alpha|beta|rc|dev|preview|snapshot)", RegexOption.IGNORE_CASE)
+        private val nonAndroidExtensions = listOf(".exe", ".zip", ".msi", ".msix", ".dmg", ".deb", ".rpm", ".tar.gz")
+
+        fun isAndroidApkAsset(assetName: String): Boolean {
+            val lower = assetName.trim().lowercase(Locale.ROOT)
+            if (nonAndroidExtensions.any { lower.endsWith(it) }) return false
+            return lower.endsWith(".apk")
+        }
 
         /**
          * Parses GitHub Releases JSON array, filtering out drafts, prereleases,
@@ -188,7 +215,7 @@ class GitHubReleaseChecker(
                     if (name.isEmpty() || downloadUrl.isEmpty()) continue
 
                     when {
-                        name.endsWith(".apk", ignoreCase = true) && apkUrl.isEmpty() -> {
+                        isAndroidApkAsset(name) && apkUrl.isEmpty() -> {
                             apkName = name
                             apkUrl = downloadUrl
                             apkSize = asset.optLong("size", 0L).coerceAtLeast(0L)

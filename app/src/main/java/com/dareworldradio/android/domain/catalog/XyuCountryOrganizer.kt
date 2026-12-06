@@ -1,0 +1,106 @@
+package com.dareworldradio.android.domain.catalog
+
+import com.dareworldradio.android.domain.model.FacetItem
+import java.text.Collator
+import java.util.Locale
+
+/**
+ * Organizes the existing Countries menu identically to Dare World Radio for Windows:
+ * 1. First entry is the logical "XYU" group (with summed station count across the 6 XYU countries).
+ * 2. Selecting "XYU" reveals the exact 6 countries in fixed order:
+ *    1) Srbija (RS)
+ *    2) Crna Gora (ME)
+ *    3) Bosna i Hercegovina (BA)
+ *    4) Slovenija (SI)
+ *    5) Severna Makedonija (MK)
+ *    6) Hrvatska (HR)
+ * 3. All remaining countries of the world follow alphabetically without repeating the 6 XYU countries.
+ */
+object XyuCountryOrganizer {
+    const val XYU_GROUP_KEY = "__XYU__"
+    const val XYU_GROUP_LABEL = "XYU"
+
+    val ORDERED_XYU_CODES: List<String> = listOf("RS", "ME", "BA", "SI", "MK", "HR")
+    private val XYU_CODE_SET: Set<String> = ORDERED_XYU_CODES.toSet()
+
+    private val COUNTRY_NAME_TO_XYU_CODE: Map<String, String> = mapOf(
+        "serbia" to "RS",
+        "srbija" to "RS",
+        "montenegro" to "ME",
+        "crna gora" to "ME",
+        "bosnia and herzegovina" to "BA",
+        "bosnia & herzegovina" to "BA",
+        "bosna i hercegovina" to "BA",
+        "slovenia" to "SI",
+        "slovenija" to "SI",
+        "north macedonia" to "MK",
+        "macedonia" to "MK",
+        "severna makedonija" to "MK",
+        "croatia" to "HR",
+        "hrvatska" to "HR",
+    )
+
+    fun resolveCountryCode(facet: FacetItem): String {
+        val code = facet.countryCode.trim().uppercase(Locale.ROOT)
+        if (code.length == 2) return code
+        return COUNTRY_NAME_TO_XYU_CODE[facet.key.trim().lowercase(Locale.ROOT)]
+            ?: COUNTRY_NAME_TO_XYU_CODE[facet.label.trim().lowercase(Locale.ROOT)]
+            ?: ""
+    }
+
+    fun isXyuCountryCode(code: String?): Boolean =
+        !code.isNullOrBlank() && XYU_CODE_SET.contains(code.trim().uppercase(Locale.ROOT))
+
+    fun isXyuGroup(key: String?): Boolean =
+        key != null && key.equals(XYU_GROUP_KEY, ignoreCase = true)
+
+    fun buildPrimaryCountriesMenu(
+        allCountries: List<FacetItem>,
+        locale: Locale = Locale.getDefault(),
+    ): List<FacetItem> {
+        var xyuTotal = 0
+        val rest = mutableListOf<FacetItem>()
+
+        for (item in allCountries) {
+            val code = resolveCountryCode(item)
+            if (isXyuCountryCode(code)) {
+                xyuTotal += item.count
+            } else {
+                rest.add(item)
+            }
+        }
+
+        val collator = Collator.getInstance(locale).apply { strength = Collator.PRIMARY }
+        rest.sortWith { a, b -> collator.compare(a.label, b.label) }
+
+        val result = ArrayList<FacetItem>(rest.size + 1)
+        if (xyuTotal > 0 || allCountries.isNotEmpty()) {
+            result.add(
+                FacetItem(
+                    key = XYU_GROUP_KEY,
+                    label = XYU_GROUP_LABEL,
+                    count = xyuTotal,
+                    countryCode = "",
+                )
+            )
+        }
+        result.addAll(rest)
+        return result
+    }
+
+    fun buildXyuSubCountries(allCountries: List<FacetItem>): List<FacetItem> {
+        val byCode = LinkedHashMap<String, FacetItem>(6)
+        for (item in allCountries) {
+            val code = resolveCountryCode(item)
+            if (!isXyuCountryCode(code)) continue
+            val existing = byCode[code]
+            if (existing != null) {
+                byCode[code] = existing.copy(count = existing.count + item.count)
+            } else {
+                byCode[code] = item.copy(countryCode = code)
+            }
+        }
+
+        return ORDERED_XYU_CODES.mapNotNull { code -> byCode[code] }
+    }
+}

@@ -14,9 +14,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release tag (e.g. v2.6.5)'
+        description: 'Release tag (e.g. v2.7.0)'
         required: false
-        default: 'v2.6.5'
+        default: 'v2.7.0'
         type: string
 
 permissions:
@@ -46,6 +46,35 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+
+      - name: Verify unified Windows/Android version.json parity
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib, urllib.request
+
+          local_ver = json.loads(pathlib.Path("version.json").read_text(encoding="utf-8"))
+          print(f"Android version.json: version={local_ver['version']}, versionCode={local_ver['androidVersionCode']}, appId={local_ver['androidApplicationId']}")
+
+          assert local_ver["version"], "version must not be empty"
+          assert int(local_ver["androidVersionCode"]) >= 20700, "androidVersionCode must be >= 20700"
+          assert local_ver["androidApplicationId"] == "com.dareworldradio.android", "applicationId must never change"
+
+          win_url = "https://raw.githubusercontent.com/daretadija-code/dare-world-radio/main/version.json"
+          try:
+              with urllib.request.urlopen(win_url, timeout=15) as resp:
+                  win_ver = json.loads(resp.read().decode("utf-8"))
+              print(f"Windows main version.json: version={win_ver['version']}, versionCode={win_ver['androidVersionCode']}")
+              if win_ver["version"] != local_ver["version"]:
+                  raise SystemExit(
+                      f"VERSION MISMATCH: Windows={win_ver['version']} vs Android={local_ver['version']}. Release blocked!"
+                  )
+              print("Unified version parity check PASSED!")
+          except urllib.error.HTTPError as e:
+              if e.code == 404:
+                  print("Windows version.json not yet on main (first bootstrap push); continuing.")
+              else:
+                  raise
+          EOF
 
       - name: Verify bundled catalog SHA-256 integrity
         run: |
@@ -112,11 +141,11 @@ jobs:
       - name: Verify APK signature & prepare release artifacts
         id: package
         run: |
-          VERSION=$(grep 'versionName =' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-          VERSION_CODE=$(grep 'versionCode =' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
-          MIN_SDK=$(grep 'minSdk =' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
-          TARGET_SDK=$(grep 'targetSdk =' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
-          APP_ID=$(grep 'applicationId =' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION=$(python3 -c "import json; print(json.load(open('version.json'))['version'])")
+          VERSION_CODE=$(python3 -c "import json; print(json.load(open('version.json'))['androidVersionCode'])")
+          MIN_SDK=$(python3 -c "import json; print(json.load(open('version.json'))['minAndroidSdk'])")
+          TARGET_SDK=$(python3 -c "import json; print(json.load(open('version.json'))['targetAndroidSdk'])")
+          APP_ID=$(python3 -c "import json; print(json.load(open('version.json'))['androidApplicationId'])")
           PUBLISHED_UTC=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -230,21 +259,21 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Kompletan sistem automatskog ažuriranja preko GitHub Releases:** aplikacija automatski proverava nove stabilne verzije pri pokretanju, periodično u pozadini (WorkManager) i ručno u Podešavanjima (*Ažuriranje aplikacije*), bez nuđenja prerelease verzija.
-          - **Bezbedno preuzimanje i provera APK fajla u aplikaciji:** direktno preuzimanje sa prikazom procenta i veličine, otkazivanjem i nastavkom preuzimanja (HTTP Range), obavezno proveravanje SHA-256 kontrolnog zbira, `applicationId`, `versionCode`, `versionName`, minimalne Android verzije, kompatibilnosti uređaja i podudarnosti potpisa sertifikata pre pokretanja standardnog Android instalera.
-          - **Nove radio-stanice i unapređen katalog v${VERSION} (62.527 stanica, 232 države, 3.843 grada):** dodate su proverene stanice **Belami Radio Niš** (\`http://89.216.116.178:8000/;\`) i **Delfin Radio Prokuplje** (\`http://s3.voscast.com:9210/\`), obogaćeni metapodaci za postojeće BH Telecom / Ex-YU stanice (uključujući **Radio Republike Srpske (RTRS)**, **BH Radio 1**, **Federalni Radio**, **Radio ASK Ilidža**, **Radio Bugojno**, **Radio HIT FM**, **Moj Radio**, **Radio Valentino**) bez duplikata i bez brisanja postojećih stanica.
-          - **Podrška za uvoz TXT, M3U, M3U8 i PLS fajlova:** u kartici *Omiljene i Moje stanice* dodata je pristupačna opcija za uvoz radio-stanica iz TXT (uključujući fajlove sa više stanica), M3U, M3U8 i PLS fajlova sa automatskom proverom duplikata.
-          - **Potpuna TalkBack pristupačnost i očuvanje korisničkih podataka:** sve nove kontrole, dijalozi, napredak preuzimanja, rezultati verifikacije i obaveštenja potpuno su prilagođeni slepim i slabovidim korisnicima (srpska latinica, ćirilica i engleski), dok omiljene stanice, kategorije, istorija i podešavanja ostaju netaknuti pri ažuriranju.
+          - **Zajedničko verzionisanje Windows i Android aplikacije (${VERSION}) i jedinstveno GitHub izdanje:** Windows i Android dele jedinstveni broj verzije iz centralnog `version.json` fajla (proverava se automatski u CI pre objave). Glavno jedinstveno izdanje (Windows Setup, Windows Portable ZIP i Android APK): https://github.com/daretadija-code/dare-world-radio/releases/tag/v${VERSION}
+          - **Automatsko ažuriranje isključivo Android APK fajla + Google Play detekcija:** aplikacija proverava zajednički GitHub Release, preuzima isključivo potpisani `.apk` fajl (nikada Windows `.exe`/`.zip`), proverava SHA-256, `applicationId`, potpis sertifikata, `versionCode`, `minSdk` i ABI kompatibilnost pre Android instalera, i poštuje pravila Google Play prodavnice ako je aplikacija instalirana sa Play Store-a.
+          - **Reorganizovan meni Države sa grupom XYU na vrhu:** prva stavka u meniju *Države* je **XYU** (klikom prikazuje tačno 6 država redom: **Srbija, Crna Gora, Bosna i Hercegovina, Slovenija, Severna Makedonija, Hrvatska**), dok ostale države sveta slede abecedno bez ponavljanja. Dodat je i brzi filter **Dijaspora**.
+          - **Proširen i proveren katalog v${VERSION} (63.247 stanica, 232 države, 3.875 gradova):** dodate 722 nove proverene stanice iz 9 javnih izvora (+1.843 EXYU stanice, 81 Dijaspora stanica), uključujući uživo provereni **Srpski Radio Podgorica**, **Belami Radio Niš**, **Delfin Radio Prokuplje** i **Radio Republike Srpske (RTRS)**, bez duplikata i bez gubitka korisničkih podataka.
+          - **Potpuna TalkBack pristupačnost i očuvanje korisničkih podataka:** sve nove kontrole, XYU meni, filteri i dijalozi ažuriranja prilagođeni su slepim i slabovidim korisnicima (srpska latinica, ćirilica i engleski), uz očuvanje omiljenih stanica, istorije i podešavanja.
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Complete Automatic App Updates via GitHub Releases:** checks for new stable releases on startup, periodically in the background (WorkManager), and manually under Settings (*App Updates*), strictly ignoring draft and prerelease builds.
-          - **Secure In-App APK Download & Pre-Install Verification:** displays percentage and downloaded/total size with cancel and HTTP Range resume support, then verifies SHA-256 checksum, APK integrity, `applicationId`, signing certificate match against the installed app, `versionCode`, `versionName`, `minSdk`, and device ABI compatibility before invoking Android's standard PackageInstaller.
-          - **Updated Station Catalog v${VERSION} (62,527 stations, 232 countries, 3,843 cities):** adds verified live stations **Belami Radio Niš** and **Delfin Radio Prokuplje**, enriches metadata for existing BH Telecom / Ex-YU stations (**Radio Republike Srpske (RTRS)**, **BH Radio 1**, **Federalni Radio**, **Radio ASK Ilidža**, **Radio Bugojno**, **Radio HIT FM**, **Moj Radio**, **Radio Valentino**) with zero duplicates and zero removals.
-          - **Accessible TXT / M3U / M3U8 / PLS Station Importer:** import single or multi-station TXT, M3U, M3U8, and PLS files directly from *Favorites & My Stations* with automatic duplicate detection.
-          - **Full TalkBack Accessibility & Data Preservation:** every update dialog, progress milestone, integrity result, and setting announces clearly in Serbian Latin, Serbian Cyrillic, and English; signed with the exact same permanent release key so in-place upgrades preserve all favorites, custom stations, history, and settings.
+          - **Unified Windows & Android Versioning (${VERSION}) and Unified GitHub Release:** Windows and Android share a single version definition via `version.json` enforced in CI. Unified release page (Windows Setup, Windows Portable ZIP & Android APK): https://github.com/daretadija-code/dare-world-radio/releases/tag/v${VERSION}
+          - **APK-Only Auto-Updater + Google Play Detection:** checks the unified GitHub Release, downloads exclusively the signed `.apk` asset (never Windows `.exe`/`.zip`), verifies SHA-256 checksum, `applicationId`, signing certificate match, `versionCode`, `minSdk`, and device ABI before invoking Android PackageInstaller, and routes Play-installed copies to Google Play.
+          - **Reorganized Countries Menu with XYU Group First:** **XYU** appears first in *Countries* (expanding to **Serbia, Montenegro, Bosnia and Herzegovina, Slovenia, North Macedonia, Croatia** in fixed order), followed alphabetically by all remaining countries without repetition. Added a dedicated **Diaspora** filter chip.
+          - **Expanded Verified Catalog v${VERSION} (63,247 stations, 232 countries, 3,875 cities):** adds 722 net new verified stations across 9 public sources (1,843 EXYU, 81 Diaspora), including live-verified **Srpski Radio Podgorica**, **Belami Radio Niš**, **Delfin Radio Prokuplje**, and **Radio Republike Srpske (RTRS)** with zero duplicates and full user-data preservation.
+          - **Full TalkBack Accessibility & Data Preservation:** signed with the exact same permanent release key so in-place upgrades preserve all favorites, custom stations, history, and settings.
 
           ---
 

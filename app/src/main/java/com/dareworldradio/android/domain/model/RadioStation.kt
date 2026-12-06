@@ -27,6 +27,11 @@ data class RadioStation(
     val categories: String = "",
     val source: String = "radio-browser.info",
     val addedAtUtc: String = "",
+    val description: String = "",
+    val frequency: String = "",
+    val sources: String = "",
+    val lastCheckedUtc: String = "",
+    val healthStatus: String = "unknown",
 ) {
     val effectiveStreamUrl: String
         get() = resolvedUrl.ifBlank { streamUrl }
@@ -67,6 +72,7 @@ data class FacetItem(
     val key: String,
     val label: String,
     val count: Int,
+    val countryCode: String = "",
 )
 
 data class CatalogStats(
@@ -74,7 +80,7 @@ data class CatalogStats(
     val continentCount: Int = 0,
     val countryCount: Int = 0,
     val cityCount: Int = 0,
-    val catalogVersion: String = "2.6.1",
+    val catalogVersion: String = "2.7.0",
 )
 
 data class CatalogManifest(
@@ -98,6 +104,8 @@ data class BrowseFilter(
     val genre: String? = null,
     val category: String? = null,
     val exYuOnly: Boolean = false,
+    val diasporaOnly: Boolean = false,
+    val xyuGroupExpanded: Boolean = false,
     val recentlyAddedOnly: Boolean = false,
 ) {
     val isEmpty: Boolean
@@ -107,6 +115,8 @@ data class BrowseFilter(
             genre == null &&
             category == null &&
             !exYuOnly &&
+            !diasporaOnly &&
+            !xyuGroupExpanded &&
             !recentlyAddedOnly
 }
 

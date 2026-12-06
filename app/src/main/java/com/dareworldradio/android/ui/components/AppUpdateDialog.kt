@@ -45,6 +45,7 @@ fun AppUpdateDialog(
     updateState: AppUpdateUiState,
     release: AppReleaseInfo,
     onUpdateNow: () -> Unit,
+    onOpenPlayStore: () -> Unit = {},
     onCancelDownload: () -> Unit,
     onOpenInstallPermissionSettings: () -> Unit,
     onInstallVerifiedApk: () -> Unit,
@@ -223,7 +224,23 @@ fun AppUpdateDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    when {
+                    if (updateState.isInstalledFromGooglePlay && isNewer) {
+                        Text(
+                            text = stringResource(R.string.update_play_store_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                        Button(
+                            onClick = onOpenPlayStore,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("update_play_store_btn")
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.update_action_open_play_store))
+                        }
+                    } else when {
                         phase == UpdateDownloadPhase.DOWNLOADING -> {
                             OutlinedButton(
                                 onClick = onCancelDownload,

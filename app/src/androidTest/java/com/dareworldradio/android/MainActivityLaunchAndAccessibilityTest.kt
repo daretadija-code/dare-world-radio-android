@@ -282,8 +282,15 @@ class MainActivityLaunchAndAccessibilityTest {
             assertEquals("http://s3.voscast.com:9210/", delfin.effectiveStreamUrl)
 
             val rtrs = runBlocking { app.container.catalogRepository.getStationByUuid("52249342-ea22-47f0-82ce-e118cad324f2") }
-            assertTrue("Radio Republike Srpske (RTRS) must exist in bundled catalog v2.6.5", rtrs != null)
+            assertTrue("Radio Republike Srpske (RTRS) must exist in bundled catalog v2.7.0", rtrs != null)
             assertEquals("Radio Republike Srpske (RTRS)", rtrs!!.name)
+
+            val srpskiRadioPg = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-me-srpski-radio-podgorica") }
+            assertTrue("Srpski Radio Podgorica must exist in bundled catalog v2.7.0", srpskiRadioPg != null)
+            assertEquals("Srpski Radio Podgorica", srpskiRadioPg!!.name)
+            assertEquals("ME", srpskiRadioPg.countryCode)
+            assertEquals("Podgorica", srpskiRadioPg.city)
+            assertEquals("https://montestream.xyz/listen/srpska_rtv/radio.mp3", srpskiRadioPg.effectiveStreamUrl)
 
             // 4. Verify App Updates section in Settings has TalkBack semantics and persists auto-check toggle
             val autoUpdateSwitch = composeRule.onNodeWithTag("setting_auto_update_switch")

@@ -13,6 +13,7 @@ import com.dareworldradio.android.data.update.AppUpdateManager
 import com.dareworldradio.android.data.update.AppUpdateUiState
 import com.dareworldradio.android.data.update.ReleaseCheckOutcome
 import com.dareworldradio.android.data.user.UserDataRepository
+import com.dareworldradio.android.domain.catalog.XyuCountryOrganizer
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
@@ -58,6 +59,7 @@ data class RadioScreenState(
     val browseFilter: BrowseFilter = BrowseFilter(),
     val continents: List<FacetItem> = emptyList(),
     val countries: List<FacetItem> = emptyList(),
+    val xyuCountries: List<FacetItem> = emptyList(),
     val cities: List<FacetItem> = emptyList(),
     val genres: List<FacetItem> = emptyList(),
     val categories: List<FacetItem> = emptyList(),
@@ -166,14 +168,27 @@ class RadioViewModel(
         }
     }
 
+    private fun organizeCountriesForUi(
+        rawCountries: List<FacetItem>,
+        filter: BrowseFilter,
+    ): Pair<List<FacetItem>, List<FacetItem>> {
+        if (!filter.continent.isNullOrBlank()) {
+            return rawCountries.sortedBy { it.label.lowercase() } to emptyList()
+        }
+        val primary = XyuCountryOrganizer.buildPrimaryCountriesMenu(rawCountries)
+        val xyuSub = XyuCountryOrganizer.buildXyuSubCountries(rawCountries)
+        return primary to xyuSub
+    }
+
     private suspend fun reloadFullCatalogFacetsAndStations() {
         val filter = _uiState.value.browseFilter
         val stats = catalogRepository.getCatalogStats()
         val continents = catalogRepository.getContinents()
-        val countries = catalogRepository.getCountries(
+        val rawCountries = catalogRepository.getCountries(
             continent = filter.continent,
-            exYuOnly = filter.exYuOnly,
+            exYuOnly = false,
         )
+        val (countries, xyuCountries) = organizeCountriesForUi(rawCountries, filter)
         val cities = if (!filter.country.isNullOrBlank()) {
             catalogRepository.getCities(filter.country)
         } else {
@@ -188,6 +203,7 @@ class RadioViewModel(
                 catalogStats = stats,
                 continents = continents,
                 countries = countries,
+                xyuCountries = xyuCountries,
                 cities = cities,
                 genres = genres,
                 categories = categories,
@@ -200,10 +216,11 @@ class RadioViewModel(
         _uiState.update { it.copy(browseFilter = newFilter) }
         browseJob?.cancel()
         browseJob = viewModelScope.launch {
-            val countries = catalogRepository.getCountries(
+            val rawCountries = catalogRepository.getCountries(
                 continent = newFilter.continent,
-                exYuOnly = newFilter.exYuOnly,
+                exYuOnly = false,
             )
+            val (countries, xyuCountries) = organizeCountriesForUi(rawCountries, newFilter)
             val cities = if (!newFilter.country.isNullOrBlank()) {
                 catalogRepository.getCities(newFilter.country)
             } else {
@@ -214,6 +231,7 @@ class RadioViewModel(
             _uiState.update {
                 it.copy(
                     countries = countries,
+                    xyuCountries = xyuCountries,
                     cities = cities,
                     stations = stations,
                 )
@@ -240,8 +258,24 @@ class RadioViewModel(
         applyFilter(
             current.copy(
                 exYuOnly = nextExYu,
+                xyuGroupExpanded = nextExYu,
+                diasporaOnly = if (nextExYu) false else current.diasporaOnly,
                 continent = if (nextExYu) null else current.continent,
                 country = null,
+                city = null,
+            )
+        )
+    }
+
+    fun toggleDiasporaFilter() {
+        val current = _uiState.value.browseFilter
+        val nextDiaspora = !current.diasporaOnly
+        applyFilter(
+            current.copy(
+                diasporaOnly = nextDiaspora,
+                exYuOnly = if (nextDiaspora) false else current.exYuOnly,
+                xyuGroupExpanded = if (nextDiaspora) false else current.xyuGroupExpanded,
+                country = if (nextDiaspora) null else current.country,
                 city = null,
             )
         )
@@ -261,17 +295,35 @@ class RadioViewModel(
                 country = null,
                 city = null,
                 exYuOnly = false,
+                xyuGroupExpanded = false,
             )
         )
     }
 
     fun selectCountry(country: String?) {
         val current = _uiState.value.browseFilter
+        if (XyuCountryOrganizer.isXyuGroup(country)) {
+            val nextExpanded = !current.xyuGroupExpanded
+            applyFilter(
+                current.copy(
+                    xyuGroupExpanded = nextExpanded,
+                    exYuOnly = nextExpanded,
+                    diasporaOnly = false,
+                    continent = null,
+                    country = null,
+                    city = null,
+                )
+            )
+            return
+        }
         val next = if (current.country == country) null else country
+        val isFromXyu = next != null && _uiState.value.xyuCountries.any { it.key == next }
         applyFilter(
             current.copy(
                 country = next,
                 city = null,
+                xyuGroupExpanded = if (isFromXyu) true else current.xyuGroupExpanded && next == null,
+                exYuOnly = if (isFromXyu) false else current.exYuOnly && next == null,
             )
         )
     }
@@ -690,6 +742,9 @@ class RadioViewModel(
 
     fun createUnknownSourcesSettingsIntent(): Intent =
         appUpdateManager.createUnknownSourcesSettingsIntent()
+
+    fun openGooglePlayForUpdate(): Boolean =
+        appUpdateManager.openGooglePlayStore()
 
     fun setSleepTimer(minutes: Int, announcement: String, finishedAnnouncement: String) {
         playerController.setOnSleepTimerFinished {

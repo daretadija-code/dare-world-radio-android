@@ -170,6 +170,7 @@ data class AppUpdateUiState(
     val errorDetail: String? = null,
     val lastCheckUtc: String = "",
     val lastStatusCode: String = "",
+    val isInstalledFromGooglePlay: Boolean = false,
 ) {
     val hasNewerVersion: Boolean
         get() = availableRelease != null && checkStatus == UpdateCheckStatus.UPDATE_AVAILABLE

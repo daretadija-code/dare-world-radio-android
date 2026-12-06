@@ -68,7 +68,12 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 country_norm TEXT NOT NULL DEFAULT '',
                 city_norm TEXT NOT NULL DEFAULT '',
                 tags_norm TEXT NOT NULL DEFAULT '',
-                language_norm TEXT NOT NULL DEFAULT ''
+                language_norm TEXT NOT NULL DEFAULT '',
+                description TEXT NOT NULL DEFAULT '',
+                frequency TEXT NOT NULL DEFAULT '',
+                sources TEXT NOT NULL DEFAULT '',
+                last_checked_utc TEXT NOT NULL DEFAULT '',
+                health_status TEXT NOT NULL DEFAULT 'unknown'
             );
             """.trimIndent()
         )
@@ -90,6 +95,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             "favicon" to "TEXT NOT NULL DEFAULT ''",
             "state" to "TEXT NOT NULL DEFAULT ''",
             "categories" to "TEXT NOT NULL DEFAULT ''",
+            "description" to "TEXT NOT NULL DEFAULT ''",
+            "frequency" to "TEXT NOT NULL DEFAULT ''",
+            "sources" to "TEXT NOT NULL DEFAULT ''",
+            "last_checked_utc" to "TEXT NOT NULL DEFAULT ''",
+            "health_status" to "TEXT NOT NULL DEFAULT 'unknown'",
         )
         extraColumns.forEach { (col, def) ->
             runCatching { db.execSQL("ALTER TABLE stations ADD COLUMN $col $def") }
@@ -295,7 +305,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             whereParts.add("country_code IN ('RS','BA','HR','ME','MK','SI')")
         }
         val sql = """
-            SELECT country, COUNT(*) AS cnt
+            SELECT country, MAX(country_code) AS cc, COUNT(*) AS cnt
             FROM stations
             WHERE ${whereParts.joinToString(" AND ")}
             GROUP BY country
@@ -306,7 +316,8 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         readableDatabase.rawQuery(sql, args.toTypedArray()).use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(0)
-                list.add(FacetItem(key = name, label = name, count = cursor.getInt(1)))
+                val cc = cursor.getString(1).orEmpty()
+                list.add(FacetItem(key = name, label = name, count = cursor.getInt(2), countryCode = cc))
             }
         }
         return list
@@ -386,8 +397,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val where = mutableListOf<String>()
         val args = mutableListOf<String>()
 
-        if (filter.exYuOnly) {
-            where.add("country_code IN ('RS','BA','HR','ME','MK','SI')")
+        if (filter.exYuOnly || (filter.xyuGroupExpanded && filter.country.isNullOrBlank())) {
+            where.add("(country_code IN ('RS','ME','BA','SI','MK','HR') OR categories LIKE '%exyu%')")
+        }
+        if (filter.diasporaOnly) {
+            where.add("categories LIKE '%diaspora%'")
         }
         if (!filter.continent.isNullOrBlank()) {
             where.add("continent = ?")
@@ -564,6 +578,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         categories = cursor.optStringColumn("categories"),
         source = cursor.optStringColumn("source"),
         addedAtUtc = cursor.optStringColumn("added_at_utc"),
+        description = cursor.optStringColumn("description"),
+        frequency = cursor.optStringColumn("frequency"),
+        sources = cursor.optStringColumn("sources"),
+        lastCheckedUtc = cursor.optStringColumn("last_checked_utc"),
+        healthStatus = cursor.optStringColumn("health_status").ifBlank { "unknown" },
     )
 
     private fun Cursor.optStringColumn(columnName: String): String {
@@ -578,7 +597,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
     companion object {
         const val DATABASE_NAME = "catalog.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
 
         private val ftsTokenRegex = Regex("[a-z0-9]+")
 

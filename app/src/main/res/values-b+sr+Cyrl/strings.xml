@@ -284,4 +284,8 @@
     <string name="update_verify_err_min_sdk">Ова верзија захтева новији Андроид него што уређај подржава.</string>
     <string name="update_verify_err_abi">Преузети APK није компатибилан са архитектуром овог уређаја.</string>
     <string name="update_verify_err_signature">Потпис APK фајла се не поклапа са инсталираном апликацијом. Инсталација је блокирана ради безбедности.</string>
+    <string name="home_filter_diaspora">Дијаспора</string>
+    <string name="home_xyu_countries_label">XYU — Државе</string>
+    <string name="update_play_store_notice">Апликација је инсталирана путем Google Play продавнице. Ажурирање се обавља преко Google Play система.</string>
+    <string name="update_action_open_play_store">Ажурирај преко Google Play-а</string>
 </resources>

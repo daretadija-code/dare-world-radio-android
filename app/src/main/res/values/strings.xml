@@ -284,4 +284,8 @@
     <string name="update_verify_err_min_sdk">This update requires a newer version of Android than this device supports.</string>
     <string name="update_verify_err_abi">This APK is not compatible with this device architecture.</string>
     <string name="update_verify_err_signature">APK signing certificate does not match the installed app. Installation blocked for security.</string>
+    <string name="home_filter_diaspora">Diaspora</string>
+    <string name="home_xyu_countries_label">XYU — Countries</string>
+    <string name="update_play_store_notice">This app was installed via Google Play. To respect store policies, please install updates through Google Play.</string>
+    <string name="update_action_open_play_store">Update via Google Play</string>
 </resources>

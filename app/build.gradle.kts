@@ -7,6 +7,21 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Single source of truth for unified Windows + Android versioning (version.json)
+val versionJsonFile = rootProject.file("version.json")
+check(versionJsonFile.exists()) { "Missing central version.json at ${versionJsonFile.absolutePath}" }
+val versionJsonText = versionJsonFile.readText(Charsets.UTF_8)
+val sharedVersionName = Regex(""""version"\s*:\s*"([^"]+)"""").find(versionJsonText)?.groupValues?.get(1)
+    ?: error("Missing 'version' in version.json")
+val sharedVersionCode = Regex(""""androidVersionCode"\s*:\s*(\d+)""").find(versionJsonText)?.groupValues?.get(1)?.toInt()
+    ?: error("Missing 'androidVersionCode' in version.json")
+val sharedMinSdk = Regex(""""minAndroidSdk"\s*:\s*(\d+)""").find(versionJsonText)?.groupValues?.get(1)?.toInt()
+    ?: 26
+val sharedTargetSdk = Regex(""""targetAndroidSdk"\s*:\s*(\d+)""").find(versionJsonText)?.groupValues?.get(1)?.toInt()
+    ?: 35
+val sharedAppId = Regex(""""androidApplicationId"\s*:\s*"([^"]+)"""").find(versionJsonText)?.groupValues?.get(1)
+    ?: "com.dareworldradio.android"
+
 val releaseKeystorePath: String? = System.getenv("DWR_KEYSTORE_PATH")
 val releaseKeystorePassword: String? = System.getenv("DWR_KEYSTORE_PASSWORD")
 val releaseKeyAlias: String? = System.getenv("DWR_KEY_ALIAS")
@@ -22,12 +37,12 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.dareworldradio.android"
-        minSdk = 26
-        targetSdk = 35
-        // Versioning scheme: MAJOR*10000 + MINOR*100 + PATCH (2.6.5 -> 20605)
-        versionCode = 20605
-        versionName = "2.6.5"
+        applicationId = sharedAppId
+        minSdk = sharedMinSdk
+        targetSdk = sharedTargetSdk
+        // Loaded directly from central version.json (MAJOR*10000 + MINOR*100 + PATCH: 2.7.0 -> 20700)
+        versionCode = sharedVersionCode
+        versionName = sharedVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
