@@ -1,7 +1,6 @@
 package com.dareworldradio.android.data.update
 
 import com.dareworldradio.android.data.catalog.CatalogIntegrityVerifier
-import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -12,16 +11,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.BufferedReader
 import java.io.File
-import java.net.InetSocketAddress
+import java.io.InputStreamReader
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.nio.file.Files
+import java.util.concurrent.Executors
 
 class ApkUpdateDownloaderTest {
 
     private lateinit var tempDir: File
-    private lateinit var server: HttpServer
+    private lateinit var serverSocket: ServerSocket
+    private val executor = Executors.newCachedThreadPool()
     private lateinit var payload: ByteArray
     private lateinit var payloadSha: String
+    @Volatile
+    private var running = true
 
     @Before
     fun setUp() {
@@ -29,50 +36,101 @@ class ApkUpdateDownloaderTest {
         payload = ByteArray(256 * 1024) { idx -> (idx % 251).toByte() }
         payloadSha = CatalogIntegrityVerifier.sha256Hex(payload)
 
-        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/app.apk") { exchange ->
-            val rangeHeader = exchange.requestHeaders.getFirst("Range")
-            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
-                val start = rangeHeader.removePrefix("bytes=").substringBefore('-').toIntOrNull() ?: 0
-                val slice = payload.copyOfRange(start.coerceIn(0, payload.size), payload.size)
-                exchange.responseHeaders.add("Content-Type", "application/vnd.android.package-archive")
-                exchange.sendResponseHeaders(206, slice.size.toLong())
-                exchange.responseBody.use { it.write(slice) }
-            } else {
-                exchange.responseHeaders.add("Content-Type", "application/vnd.android.package-archive")
-                exchange.sendResponseHeaders(200, payload.size.toLong())
-                exchange.responseBody.use { it.write(payload) }
+        serverSocket = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
+        running = true
+        executor.execute {
+            while (running && !serverSocket.isClosed) {
+                val client = runCatching { serverSocket.accept() }.getOrNull() ?: break
+                executor.execute { handleClient(client) }
             }
         }
-        server.createContext("/slow.apk") { exchange ->
-            exchange.sendResponseHeaders(200, payload.size.toLong())
-            exchange.responseBody.use { out ->
-                var offset = 0
-                val chunk = 16 * 1024
-                while (offset < payload.size) {
-                    val len = minOf(chunk, payload.size - offset)
-                    out.write(payload, offset, len)
-                    out.flush()
-                    offset += len
-                    try {
-                        Thread.sleep(25)
-                    } catch (_: InterruptedException) {
-                        break
-                    }
-                }
-            }
-        }
-        server.createContext("/error.apk") { exchange ->
-            exchange.sendResponseHeaders(503, -1)
-            exchange.close()
-        }
-        server.start()
     }
 
     @After
     fun tearDown() {
-        server.stop(0)
+        running = false
+        runCatching { serverSocket.close() }
+        executor.shutdownNow()
         tempDir.deleteRecursively()
+    }
+
+    private fun handleClient(socket: Socket) {
+        socket.use { client ->
+            val reader = BufferedReader(InputStreamReader(client.getInputStream(), Charsets.ISO_8859_1))
+            val requestLine = reader.readLine() ?: return
+            val path = requestLine.split(' ').getOrNull(1).orEmpty()
+            var rangeHeader: String? = null
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.isEmpty()) break
+                if (line.startsWith("Range:", ignoreCase = true)) {
+                    rangeHeader = line.substringAfter(':').trim()
+                }
+            }
+
+            val out = client.getOutputStream()
+            when (path) {
+                "/app.apk" -> {
+                    if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                        val start = rangeHeader.removePrefix("bytes=").substringBefore('-').toIntOrNull() ?: 0
+                        val clamped = start.coerceIn(0, payload.size)
+                        val len = payload.size - clamped
+                        val headers = buildString {
+                            append("HTTP/1.1 206 Partial Content\r\n")
+                            append("Content-Type: application/vnd.android.package-archive\r\n")
+                            append("Content-Range: bytes $clamped-${payload.size - 1}/${payload.size}\r\n")
+                            append("Content-Length: $len\r\n")
+                            append("Connection: close\r\n\r\n")
+                        }
+                        out.write(headers.toByteArray(Charsets.ISO_8859_1))
+                        out.write(payload, clamped, len)
+                        out.flush()
+                    } else {
+                        val headers = buildString {
+                            append("HTTP/1.1 200 OK\r\n")
+                            append("Content-Type: application/vnd.android.package-archive\r\n")
+                            append("Content-Length: ${payload.size}\r\n")
+                            append("Connection: close\r\n\r\n")
+                        }
+                        out.write(headers.toByteArray(Charsets.ISO_8859_1))
+                        out.write(payload)
+                        out.flush()
+                    }
+                }
+
+                "/slow.apk" -> {
+                    val headers = buildString {
+                        append("HTTP/1.1 200 OK\r\n")
+                        append("Content-Type: application/vnd.android.package-archive\r\n")
+                        append("Content-Length: ${payload.size}\r\n")
+                        append("Connection: close\r\n\r\n")
+                    }
+                    out.write(headers.toByteArray(Charsets.ISO_8859_1))
+                    out.flush()
+                    var offset = 0
+                    val chunk = 16 * 1024
+                    while (offset < payload.size && running) {
+                        val len = minOf(chunk, payload.size - offset)
+                        runCatching {
+                            out.write(payload, offset, len)
+                            out.flush()
+                        }.onFailure { return }
+                        offset += len
+                        try {
+                            Thread.sleep(25)
+                        } catch (_: InterruptedException) {
+                            return
+                        }
+                    }
+                }
+
+                else -> {
+                    val headers = "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    out.write(headers.toByteArray(Charsets.ISO_8859_1))
+                    out.flush()
+                }
+            }
+        }
     }
 
     private fun releaseFor(path: String): AppReleaseInfo = AppReleaseInfo(
@@ -82,7 +140,7 @@ class ApkUpdateDownloaderTest {
         publishedAtUtc = "2026-12-08T12:00:00Z",
         changelog = "Test",
         apkName = "Dare-World-Radio-2.6.6-Android.apk",
-        apkDownloadUrl = "http://127.0.0.1:${server.address.port}$path",
+        apkDownloadUrl = "http://127.0.0.1:${serverSocket.localPort}$path",
         apkSizeBytes = payload.size.toLong(),
         expectedSha256 = payloadSha,
     )
