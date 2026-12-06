@@ -68,7 +68,6 @@ class RadioRecorderService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var recordingJob: Job? = null
-    private val playlistResolver = PlaylistStreamResolver()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -162,7 +161,7 @@ class RadioRecorderService : Service() {
             )
 
             try {
-                val resolvedUrl = playlistResolver.resolvePlayableUrl(rawStreamUrl)
+                val resolvedUrl = PlaylistStreamResolver.resolveIfPlaylist(rawStreamUrl)
                 connection = openStreamFollowingRedirects(resolvedUrl)
                 val code = connection.responseCode
                 if (code !in 200..299) {

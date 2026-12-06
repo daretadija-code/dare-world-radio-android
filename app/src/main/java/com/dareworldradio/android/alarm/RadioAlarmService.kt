@@ -52,7 +52,6 @@ data class AlarmRingingState(
 class RadioAlarmService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val playlistResolver = PlaylistStreamResolver()
     private var exoPlayer: ExoPlayer? = null
     private var fallbackRingtone: Ringtone? = null
     private var watchdogJob: Job? = null
@@ -146,7 +145,7 @@ class RadioAlarmService : Service() {
 
         scope.launch {
             val resolved = withContext(Dispatchers.IO) {
-                runCatching { playlistResolver.resolvePlayableUrl(streamUrl) }.getOrDefault(streamUrl)
+                runCatching { PlaylistStreamResolver.resolveIfPlaylist(streamUrl) }.getOrDefault(streamUrl)
             }
             if (exoPlayer !== player) return@launch
             player.setMediaItem(MediaItem.fromUri(resolved))
