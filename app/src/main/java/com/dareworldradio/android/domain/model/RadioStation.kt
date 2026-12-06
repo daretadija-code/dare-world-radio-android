@@ -1,9 +1,12 @@
 package com.dareworldradio.android.domain.model
 
+import androidx.compose.runtime.Immutable
+
 /**
- * Core radio station model schema-compatible with Dare World Radio 2.6.1
+ * Core radio station model schema-compatible with Dare World Radio 2.8.x
  * (canonical [stationUuid] primary key shared across Windows & Android).
  */
+@Immutable
 data class RadioStation(
     val stationUuid: String,
     val name: String,
@@ -36,25 +39,12 @@ data class RadioStation(
     val effectiveStreamUrl: String
         get() = resolvedUrl.ifBlank { streamUrl }
 
-    val subtitle: String
-        get() = listOfNotNull(
-            city.takeIf { it.isNotBlank() },
-            country.takeIf { it.isNotBlank() },
-            tags.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
-            language.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
-            codec.takeIf { it.isNotBlank() }?.uppercase()?.let { c ->
-                if (bitrate > 0) "$c ${bitrate}kbps" else c
-            },
-        ).joinToString(" • ")
+    val subtitle: String by lazy(LazyThreadSafetyMode.NONE) {
+        buildSubtitle()
+    }
 
-    fun accessibleDescription(verbose: Boolean): String {
-        if (!verbose) {
-            return listOfNotNull(
-                name,
-                country.takeIf { it.isNotBlank() },
-            ).joinToString(", ")
-        }
-        return listOfNotNull(
+    private val verboseAccessibleDesc: String by lazy(LazyThreadSafetyMode.NONE) {
+        listOfNotNull(
             name,
             city.takeIf { it.isNotBlank() },
             country.takeIf { it.isNotBlank() },
@@ -66,8 +56,29 @@ data class RadioStation(
             },
         ).joinToString(", ")
     }
+
+    private val conciseAccessibleDesc: String by lazy(LazyThreadSafetyMode.NONE) {
+        listOfNotNull(
+            name,
+            country.takeIf { it.isNotBlank() },
+        ).joinToString(", ")
+    }
+
+    private fun buildSubtitle(): String = listOfNotNull(
+        city.takeIf { it.isNotBlank() },
+        country.takeIf { it.isNotBlank() },
+        tags.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
+        language.split(',').firstOrNull()?.trim()?.takeIf { it.isNotBlank() },
+        codec.takeIf { it.isNotBlank() }?.uppercase()?.let { c ->
+            if (bitrate > 0) "$c ${bitrate}kbps" else c
+        },
+    ).joinToString(" • ")
+
+    fun accessibleDescription(verbose: Boolean): String =
+        if (verbose) verboseAccessibleDesc else conciseAccessibleDesc
 }
 
+@Immutable
 data class FacetItem(
     val key: String,
     val label: String,
@@ -75,12 +86,13 @@ data class FacetItem(
     val countryCode: String = "",
 )
 
+@Immutable
 data class CatalogStats(
     val totalStations: Int = 0,
     val continentCount: Int = 0,
     val countryCount: Int = 0,
     val cityCount: Int = 0,
-    val catalogVersion: String = "2.8.0",
+    val catalogVersion: String = "2.8.1",
 )
 
 data class CatalogManifest(
@@ -171,6 +183,7 @@ enum class SearchScope {
  * Favorite station persisted with snapshot fields so it stays playable and
  * sync-ready across Windows and Android via [stationUuid].
  */
+@Immutable
 data class FavoriteStation(
     val stationUuid: String,
     val categoryId: String = DEFAULT_CATEGORY_ID,
@@ -227,12 +240,14 @@ data class FavoriteStation(
     }
 }
 
+@Immutable
 data class FavoriteCategory(
     val id: String,
     val name: String,
     val sortOrder: Int = 0,
 )
 
+@Immutable
 data class RecentStationEntry(
     val id: Long = 0L,
     val stationUuid: String,
@@ -266,6 +281,7 @@ enum class PlaybackStatus {
     ERROR,
 }
 
+@Immutable
 data class PlaybackUiState(
     val currentStation: RadioStation? = null,
     val status: PlaybackStatus = PlaybackStatus.IDLE,
@@ -331,6 +347,7 @@ enum class AppExitBehavior {
     }
 }
 
+@Immutable
 data class AppSettings(
     val language: AppLanguage = AppLanguage.SR_LATN,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,

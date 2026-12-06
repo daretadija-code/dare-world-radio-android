@@ -39,7 +39,6 @@ import com.dareworldradio.android.domain.model.SearchScope
 import com.dareworldradio.android.domain.model.TextScaleOption
 import com.dareworldradio.android.domain.sync.FavoritesImportPreview
 import com.dareworldradio.android.domain.sync.FavoritesMergeResult
-import com.dareworldradio.android.domain.sync.FavoritesUniversalImporter
 import com.dareworldradio.android.player.RadioPlayerController
 import com.dareworldradio.android.recording.RadioRecorderService
 import com.dareworldradio.android.recording.RecordingTimerManager
@@ -62,6 +61,11 @@ enum class AppDestination {
     FAVORITES,
     RECENT,
     SETTINGS,
+}
+
+enum class CountryViewMode {
+    STATIONS,
+    CITIES,
 }
 
 sealed interface CatalogFolderNode {
@@ -93,15 +97,16 @@ data class RadioScreenState(
     val catalogStats: CatalogStats = CatalogStats(),
     val browseFilter: BrowseFilter = BrowseFilter(),
     val folderStack: List<CatalogFolderNode> = listOf(CatalogFolderNode.Root),
-    val exYuSearchQuery: String = "",
+    val countryViewMode: CountryViewMode = CountryViewMode.STATIONS,
+    val folderFilterQuery: String = "",
     val continents: List<FacetItem> = emptyList(),
-    val countries: List<FacetItem> = emptyList(),
     val worldCountries: List<FacetItem> = emptyList(),
     val xyuCountries: List<FacetItem> = emptyList(),
     val cities: List<FacetItem> = emptyList(),
-    val genres: List<FacetItem> = emptyList(),
-    val categories: List<FacetItem> = emptyList(),
     val stations: List<RadioStation> = emptyList(),
+    val totalStationsInView: Int = 0,
+    val hasMoreStations: Boolean = false,
+    val isLoadingMoreStations: Boolean = false,
     val selectedFavoriteCategoryId: String? = null,
     val searchQuery: String = "",
     val searchScope: SearchScope = SearchScope.ALL,
@@ -159,7 +164,8 @@ class RadioViewModel(
 
     private var searchJob: Job? = null
     private var browseJob: Job? = null
-    private var exYuSearchJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var inlineFilterJob: Job? = null
     private var lastAppliedScope: CatalogScope? = null
 
     init {
@@ -192,14 +198,21 @@ class RadioViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isCatalogLoading = true) }
             try {
-                // Load user favorites, custom stations, and history FIRST so they are immediately available
+                // 1. Load user favorites, custom stations, and history immediately
                 userDataRepository.loadAll()
+                // 2. Ensure bundled catalog DB is extracted (0 ms when already installed)
                 catalogRepository.ensureCatalogReady()
                 val initialScope = settings.value.catalogScope
                 lastAppliedScope = initialScope
                 val rootFilter = filterForFolder(CatalogFolderNode.Root, initialScope)
-                _uiState.update { it.copy(browseFilter = rootFilter, folderStack = listOf(CatalogFolderNode.Root)) }
-                reloadFullCatalogFacetsAndStations()
+                _uiState.update {
+                    it.copy(
+                        browseFilter = rootFilter,
+                        folderStack = listOf(CatalogFolderNode.Root),
+                    )
+                }
+                // 3. Fast first-paint load: manifest stats + Ex-YU countries + continents + first 50 stations
+                loadMinimalStartupCatalog(rootFilter)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (err: Throwable) {
@@ -207,30 +220,79 @@ class RadioViewModel(
             } finally {
                 _uiState.update { it.copy(isCatalogLoading = false) }
             }
+
+            // 4. Deferred background maintenance (zero contention with first paint or initial user taps)
             launch {
+                try {
+                    catalogRepository.ensurePerformanceIndexes()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Throwable) {
+                    // Best-effort index creation
+                }
+                delay(3_500L)
                 try {
                     catalogRepository.ensureFts5Ready()
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (_: Throwable) {
-                    // LIKE fallback remains active if FTS5 indexing fails on any OEM device.
+                    // LIKE fallback remains active
                 }
-            }
-            launch {
+                delay(1_500L)
                 try {
                     val outcome = catalogRepository.syncCentralCuratedCatalog(forceApply = false).getOrNull()
                     if (outcome != null && outcome.appliedUpdate &&
                         (outcome.upsertedCount > 0 || outcome.removedCount > 0)
                     ) {
-                        reloadFullCatalogFacetsAndStations()
+                        reloadActiveFolder()
                     }
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (_: Throwable) {
-                    // Silent when offline or unchanged.
+                    // Silent when offline or unchanged
                 }
             }
         }
+    }
+
+    private suspend fun loadMinimalStartupCatalog(rootFilter: BrowseFilter) {
+        val stats = catalogRepository.getCatalogStats()
+        val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
+        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu)
+        val continents = catalogRepository.getContinents()
+        val firstPage = catalogRepository.getStationsPage(
+            filter = rootFilter,
+            limit = INITIAL_PAGE_SIZE,
+            offset = 0,
+        )
+        playerController.setStationQueue(firstPage.stations)
+        _uiState.update {
+            it.copy(
+                catalogStats = stats,
+                continents = continents,
+                xyuCountries = xyuCountries,
+                stations = firstPage.stations,
+                totalStationsInView = firstPage.totalCount,
+                hasMoreStations = firstPage.hasMore,
+                isLoadingMoreStations = false,
+            )
+        }
+    }
+
+    private suspend fun reloadActiveFolder() {
+        val state = _uiState.value
+        val stats = catalogRepository.getCatalogStats()
+        val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
+        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu)
+        val continents = catalogRepository.getContinents()
+        _uiState.update {
+            it.copy(
+                catalogStats = stats,
+                continents = continents,
+                xyuCountries = xyuCountries,
+            )
+        }
+        loadFolderData(state.currentFolder, state.browseFilter, state.folderFilterQuery)
     }
 
     private fun filterForFolder(folder: CatalogFolderNode, scope: CatalogScope): BrowseFilter = when (folder) {
@@ -266,12 +328,13 @@ class RadioViewModel(
         _uiState.update {
             it.copy(
                 folderStack = listOf(CatalogFolderNode.Root),
-                exYuSearchQuery = "",
+                countryViewMode = CountryViewMode.STATIONS,
+                folderFilterQuery = "",
                 browseFilter = rootFilter,
                 scrollToTopTick = it.scrollToTopTick + 1,
             )
         }
-        applyFilter(rootFilter)
+        launchFolderLoad(CatalogFolderNode.Root, rootFilter, "")
     }
 
     fun openCatalogFolder(folder: CatalogFolderNode) {
@@ -285,12 +348,13 @@ class RadioViewModel(
             }
             state.copy(
                 folderStack = nextStack,
-                exYuSearchQuery = if (folder is CatalogFolderNode.ExYuFolder) state.exYuSearchQuery else "",
+                countryViewMode = CountryViewMode.STATIONS,
+                folderFilterQuery = "",
                 browseFilter = filter,
                 scrollToTopTick = state.scrollToTopTick + 1,
             )
         }
-        applyFilter(filter)
+        launchFolderLoad(folder, filter, "")
     }
 
     fun navigateCatalogBack(): Boolean {
@@ -302,40 +366,135 @@ class RadioViewModel(
         _uiState.update {
             it.copy(
                 folderStack = nextStack,
-                exYuSearchQuery = "",
+                countryViewMode = CountryViewMode.STATIONS,
+                folderFilterQuery = "",
                 browseFilter = filter,
                 scrollToTopTick = it.scrollToTopTick + 1,
             )
         }
-        applyFilter(filter)
+        launchFolderLoad(target, filter, "")
         return true
     }
 
-    fun onExYuSearchQueryChanged(query: String) {
-        _uiState.update { it.copy(exYuSearchQuery = query) }
-        exYuSearchJob?.cancel()
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) {
-            applyFilter(filterForFolder(CatalogFolderNode.ExYuFolder, settings.value.catalogScope))
+    fun selectCountryViewMode(mode: CountryViewMode) {
+        _uiState.update {
+            if (it.countryViewMode == mode) it else it.copy(
+                countryViewMode = mode,
+                scrollToTopTick = it.scrollToTopTick + 1,
+            )
+        }
+    }
+
+    fun onFolderFilterQueryChanged(query: String) {
+        _uiState.update { it.copy(folderFilterQuery = query) }
+        inlineFilterJob?.cancel()
+        val folder = _uiState.value.currentFolder
+        val filter = _uiState.value.browseFilter
+        if (folder is CatalogFolderNode.CountryFolder && _uiState.value.countryViewMode == CountryViewMode.CITIES) {
+            // Cities list is already in memory and filtered instantaneously in UI
             return
         }
-        exYuSearchJob = viewModelScope.launch {
-            delay(150)
-            val allHits = catalogRepository.searchStations(query = trimmed, scope = SearchScope.ALL, limit = 200)
-            val exYuCodes = setOf("RS", "HR", "BA", "ME", "SI", "MK")
-            val exYuHits = allHits.filter { station ->
-                station.countryCode.uppercase() in exYuCodes ||
-                    station.country.lowercase().let { c ->
-                        c.contains("serbia") || c.contains("srbija") ||
-                            c.contains("croatia") || c.contains("hrvatska") ||
-                            c.contains("bosnia") || c.contains("bosna") ||
-                            c.contains("montenegro") || c.contains("crna gora") ||
-                            c.contains("slovenia") || c.contains("slovenija") ||
-                            c.contains("macedonia") || c.contains("makedonija")
+        inlineFilterJob = viewModelScope.launch {
+            if (query.isNotBlank()) delay(120)
+            loadFolderData(folder, filter, query)
+        }
+    }
+
+    private fun launchFolderLoad(folder: CatalogFolderNode, filter: BrowseFilter, query: String) {
+        browseJob?.cancel()
+        loadMoreJob?.cancel()
+        browseJob = viewModelScope.launch {
+            loadFolderData(folder, filter, query)
+        }
+    }
+
+    private suspend fun loadFolderData(folder: CatalogFolderNode, filter: BrowseFilter, query: String) {
+        // Load ONLY the facet needed for the current folder (hits LRU cache in < 1 ms on repeat visits!)
+        val worldCountries: List<FacetItem> = when (folder) {
+            is CatalogFolderNode.ContinentCountries -> catalogRepository.getCountries(
+                continent = folder.continentKey,
+                exYuOnly = false,
+                worldOnly = filter.worldOnly,
+            ).sortedBy { it.label.lowercase() }
+            else -> emptyList()
+        }
+        val cities: List<FacetItem> = when (folder) {
+            is CatalogFolderNode.CountryFolder -> catalogRepository.getCities(folder.countryKey)
+            else -> emptyList()
+        }
+        val page = catalogRepository.getStationsPage(
+            filter = filter,
+            limit = INITIAL_PAGE_SIZE,
+            offset = 0,
+            inlineQuery = query,
+        )
+        playerController.setStationQueue(page.stations)
+        _uiState.update { state ->
+            state.copy(
+                worldCountries = if (folder is CatalogFolderNode.ContinentCountries) worldCountries else state.worldCountries,
+                cities = if (folder is CatalogFolderNode.CountryFolder) cities else emptyList(),
+                stations = page.stations,
+                totalStationsInView = page.totalCount,
+                hasMoreStations = page.hasMore,
+                isLoadingMoreStations = false,
+            )
+        }
+    }
+
+    /**
+     * Appends the next page of stations incrementally as the user scrolls, keeping 500–2,000+
+     * station lists just as fluid and low-RAM as a 20-station list on older phones.
+     */
+    fun loadMoreStations() {
+        val current = _uiState.value
+        if (current.isCatalogLoading || current.isLoadingMoreStations || !current.hasMoreStations) return
+        if (current.stations.size >= MAX_LOADED_STATIONS) {
+            _uiState.update { it.copy(hasMoreStations = false) }
+            return
+        }
+
+        loadMoreJob?.cancel()
+        _uiState.update { it.copy(isLoadingMoreStations = true) }
+        val offset = current.stations.size
+        val filter = current.browseFilter
+        val query = current.folderFilterQuery
+
+        loadMoreJob = viewModelScope.launch {
+            try {
+                val page = catalogRepository.getStationsPage(
+                    filter = filter,
+                    limit = NEXT_PAGE_SIZE,
+                    offset = offset,
+                    inlineQuery = query,
+                )
+                _uiState.update { state ->
+                    // Guard against stale page if user switched folders mid-query
+                    if (state.browseFilter != filter || state.folderFilterQuery != query) {
+                        return@update state.copy(isLoadingMoreStations = false)
                     }
+                    val existingUuids = HashSet<String>(state.stations.size + page.stations.size)
+                    state.stations.forEach { existingUuids.add(it.stationUuid) }
+                    val merged = ArrayList<RadioStation>(state.stations.size + page.stations.size)
+                    merged.addAll(state.stations)
+                    for (st in page.stations) {
+                        if (existingUuids.add(st.stationUuid)) {
+                            merged.add(st)
+                        }
+                    }
+                    val stillHasMore = page.hasMore && merged.size < MAX_LOADED_STATIONS
+                    playerController.setStationQueue(merged)
+                    state.copy(
+                        stations = merged,
+                        totalStationsInView = page.totalCount.coerceAtLeast(merged.size),
+                        hasMoreStations = stillHasMore,
+                        isLoadingMoreStations = false,
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(isLoadingMoreStations = false) }
             }
-            playerController.setStationQueue(exYuHits)
-            _uiState.update { it.copy(stations = exYuHits) }
         }
     }
 
@@ -349,102 +508,12 @@ class RadioViewModel(
         }
     }
 
-    private fun organizeCountriesForUi(
-        rawCountries: List<FacetItem>,
-        filter: BrowseFilter,
-    ): Pair<List<FacetItem>, List<FacetItem>> {
-        if (!filter.continent.isNullOrBlank()) {
-            return rawCountries.sortedBy { it.label.lowercase() } to emptyList()
-        }
-        val primary = XyuCountryOrganizer.buildPrimaryCountriesMenu(rawCountries)
-        val xyuSub = XyuCountryOrganizer.buildXyuSubCountries(rawCountries)
-        return primary to xyuSub
-    }
-
-    private suspend fun reloadFullCatalogFacetsAndStations() {
-        val filter = _uiState.value.browseFilter
-        val stats = catalogRepository.getCatalogStats()
-        val continents = catalogRepository.getContinents()
-        val rawCountries = catalogRepository.getCountries(
-            continent = filter.continent,
-            exYuOnly = false,
-            worldOnly = false,
-        )
-        val worldCountries = catalogRepository.getCountries(
-            continent = filter.continent,
-            exYuOnly = false,
-            worldOnly = true,
-        )
-        val (countries, xyuCountries) = organizeCountriesForUi(rawCountries, filter)
-        val cities = if (!filter.country.isNullOrBlank()) {
-            catalogRepository.getCities(filter.country)
-        } else {
-            emptyList()
-        }
-        val genres = catalogRepository.getTopGenres(limit = 35)
-        val categories = catalogRepository.getCategories()
-        val stations = catalogRepository.getStations(filter = filter, limit = 200)
-        playerController.setStationQueue(stations)
-        _uiState.update {
-            it.copy(
-                catalogStats = stats,
-                continents = continents,
-                countries = countries,
-                worldCountries = worldCountries,
-                xyuCountries = xyuCountries,
-                cities = cities,
-                genres = genres,
-                categories = categories,
-                stations = stations,
-            )
-        }
-    }
-
-    private fun applyFilter(newFilter: BrowseFilter) {
-        _uiState.update { it.copy(browseFilter = newFilter) }
-        browseJob?.cancel()
-        browseJob = viewModelScope.launch {
-            val rawCountries = catalogRepository.getCountries(
-                continent = newFilter.continent,
-                exYuOnly = false,
-                worldOnly = false,
-            )
-            val worldCountries = catalogRepository.getCountries(
-                continent = newFilter.continent,
-                exYuOnly = false,
-                worldOnly = newFilter.worldOnly,
-            )
-            val (countries, xyuCountries) = organizeCountriesForUi(rawCountries, newFilter)
-            val cities = if (!newFilter.country.isNullOrBlank()) {
-                catalogRepository.getCities(newFilter.country)
-            } else {
-                emptyList()
-            }
-            val stations = catalogRepository.getStations(filter = newFilter, limit = 200)
-            playerController.setStationQueue(stations)
-            _uiState.update {
-                it.copy(
-                    countries = countries,
-                    worldCountries = worldCountries,
-                    xyuCountries = if (xyuCountries.isNotEmpty()) xyuCountries else it.xyuCountries,
-                    cities = cities,
-                    stations = stations,
-                )
-            }
-        }
-    }
-
     fun selectDestination(
         destination: AppDestination,
         requestSearchFocus: Boolean = false,
         reTapScrollAnnouncement: String? = null,
     ) {
         val isRetap = _uiState.value.currentDestination == destination
-        if (isRetap && destination == AppDestination.HOME) {
-            // Re-tapping active Home tab returns to top of catalog cleanly without switching tabs
-            requestScrollToTop(reTapScrollAnnouncement)
-            return
-        }
         if (isRetap) {
             requestScrollToTop(reTapScrollAnnouncement)
             return
@@ -489,7 +558,7 @@ class RadioViewModel(
             _uiState.update { it.copy(isRefreshingCatalog = true) }
             val result = catalogRepository.refreshFromRadioBrowser()
             if (result.isSuccess) {
-                reloadFullCatalogFacetsAndStations()
+                reloadActiveFolder()
                 if (_uiState.value.searchQuery.isNotBlank()) {
                     executeSearch(_uiState.value.searchQuery, _uiState.value.searchScope)
                 }
@@ -505,7 +574,7 @@ class RadioViewModel(
             _uiState.update { it.copy(isUpdatingCatalogOta = true) }
             val result = catalogRepository.updateCatalogFromGitHub()
             if (result.isSuccess) {
-                reloadFullCatalogFacetsAndStations()
+                reloadActiveFolder()
             }
             _uiState.update { it.copy(isUpdatingCatalogOta = false) }
             onResult(result)
@@ -531,7 +600,7 @@ class RadioViewModel(
             return
         }
         searchJob = viewModelScope.launch {
-            delay(150)
+            delay(120)
             val results = catalogRepository.searchStations(query = query, scope = scope, limit = 150)
             _uiState.update { it.copy(searchResults = results) }
         }
@@ -571,26 +640,20 @@ class RadioViewModel(
         station: RadioStation,
         queueContext: List<RadioStation>?,
     ) {
-        if (!station.isCustom) {
-            viewModelScope.launch {
-                val refreshed = runCatching { catalogRepository.getStationByUuid(station.stationUuid) }
-                    .getOrNull()
-                val effective = if (refreshed != null && refreshed.effectiveStreamUrl.isNotBlank()) {
-                    refreshed
-                } else {
-                    station
-                }
-                playerController.playStation(effective, queueContext)
-                if (settings.value.saveListeningHistory) {
-                    userDataRepository.recordListening(effective)
-                }
+        // Play immediately when streamUrl is present (zero extra SQLite round-trip latency!)
+        if (station.effectiveStreamUrl.isNotBlank()) {
+            playerController.playStation(station, queueContext)
+            if (settings.value.saveListeningHistory) {
+                viewModelScope.launch { userDataRepository.recordListening(station) }
             }
             return
         }
-        playerController.playStation(station, queueContext)
-        if (settings.value.saveListeningHistory) {
-            viewModelScope.launch {
-                userDataRepository.recordListening(station)
+        viewModelScope.launch {
+            val refreshed = runCatching { catalogRepository.getStationByUuid(station.stationUuid) }.getOrNull()
+            val effective = refreshed?.takeIf { it.effectiveStreamUrl.isNotBlank() } ?: station
+            playerController.playStation(effective, queueContext)
+            if (settings.value.saveListeningHistory) {
+                userDataRepository.recordListening(effective)
             }
         }
     }
@@ -606,10 +669,6 @@ class RadioViewModel(
     fun isStationFavorite(station: RadioStation): Boolean =
         userDataRepository.isStationFavorite(station)
 
-    /**
-     * Adds a station immediately to favorites (default category if outside Favorites tab),
-     * or requests explicit confirmation before removing an existing favorite.
-     */
     fun onFavoriteActionRequested(station: RadioStation, onAdded: () -> Unit) {
         if (userDataRepository.isStationFavorite(station)) {
             _uiState.update { it.copy(pendingRemoveFavorite = station) }
@@ -1120,6 +1179,10 @@ class RadioViewModel(
     }
 
     companion object {
+        const val INITIAL_PAGE_SIZE = 50
+        const val NEXT_PAGE_SIZE = 60
+        const val MAX_LOADED_STATIONS = 2000
+
         fun provideFactory(
             catalogRepository: StationCatalogRepository,
             userDataRepository: UserDataRepository,

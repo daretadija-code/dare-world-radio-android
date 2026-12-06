@@ -212,6 +212,46 @@ class MainActivityLaunchAndAccessibilityTest {
     }
 
     @Test
+    fun navigatesExYuCountryStationsAndCitiesAndScrollsBackToTopCleanly() {
+        waitForFullCatalogLoaded()
+
+        // Open Ex-YU folder
+        composeRule.onNodeWithText("Ex-YU").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000L) {
+            composeRule.onAllNodes(hasText("Serbia", substring = true))
+                .fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodes(hasText("Srbija", substring = true))
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Open Serbia/Srbija country folder -> stations appear immediately without scrolling past 50 cities
+        val srNodes = composeRule.onAllNodes(hasText("Srbija", substring = true)).fetchSemanticsNodes()
+        if (srNodes.isNotEmpty()) {
+            composeRule.onAllNodes(hasText("Srbija", substring = true)).onFirst().performClick()
+        } else {
+            composeRule.onAllNodes(hasText("Serbia", substring = true)).onFirst().performClick()
+        }
+        scrollToFirstStationCard()
+
+        // Verify Cities tab switches cleanly and Back button returns to Ex-YU
+        val gradoviNodes = composeRule.onAllNodes(hasText("Gradovi (", substring = true)).fetchSemanticsNodes()
+        if (gradoviNodes.isNotEmpty()) {
+            composeRule.onAllNodes(hasText("Gradovi (", substring = true)).onFirst().performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000L) {
+                composeRule.onAllNodes(hasText("Beograd", substring = true))
+                    .fetchSemanticsNodes().isNotEmpty() ||
+                    composeRule.onAllNodes(hasText("Belgrade", substring = true))
+                        .fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+        composeRule.onNodeWithTag("catalog_folder_back_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodes(hasText("Ex-YU", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
     fun exitBehaviorAndBluetoothAutoStopSettingsAreAccessibleIndependentAndPersist() {
         waitForFullCatalogLoaded()
         val app = composeRule.activity.application as DareRadioApp

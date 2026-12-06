@@ -392,4 +392,11 @@
     <string name="alc_enable_desc">Благо уједначава јачину звука између тиших и гласнијих станица без изобличења</string>
     <string name="announce_alc_on">Аутоматска контрола јачине ALC је укључена</string>
     <string name="announce_alc_off">Аутоматска контрола јачине ALC је искључена</string>
+
+    <!-- v2.8.1 performance & streamlined catalog -->
+    <string name="catalog_tab_stations">Станице</string>
+    <string name="catalog_tab_cities">Градови (%1$d)</string>
+    <string name="catalog_quick_filter_hint">Брза претрага по називу или граду…</string>
+    <string name="catalog_showing_count">Приказано %1$d од %2$d станица</string>
+    <string name="catalog_load_more">Учитај још станица</string>
 </resources>

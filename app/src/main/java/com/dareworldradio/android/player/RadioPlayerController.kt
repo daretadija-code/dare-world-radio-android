@@ -231,14 +231,18 @@ class RadioPlayerController(private val context: Context) {
 
         playJob = scope.launch {
             try {
-                val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
-                val queue = activeQueue.take(MAX_LOCKSCREEN_QUEUE_SIZE).let { trimmed ->
-                    if (trimmed.any { it.stationUuid == station.stationUuid }) trimmed else listOf(station) + trimmed
+                val rawUrl = station.effectiveStreamUrl
+                val directUrl = if (needsPlaylistResolution(rawUrl)) {
+                    PlaylistStreamResolver.resolveIfPlaylist(rawUrl)
+                } else {
+                    rawUrl
                 }
+                val queue = buildCenteredQueueWindow(activeQueue, station, MAX_LOCKSCREEN_QUEUE_SIZE)
                 val startIndex = queue.indexOfFirst { it.stationUuid == station.stationUuid }.coerceAtLeast(0)
-                val mediaItems = queue.map { item ->
+                val mediaItems = ArrayList<MediaItem>(queue.size)
+                for (item in queue) {
                     val url = if (item.stationUuid == station.stationUuid) directUrl else item.effectiveStreamUrl
-                    buildMediaItem(item, url)
+                    mediaItems.add(buildMediaItem(item, url))
                 }
 
                 controller.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
@@ -518,8 +522,34 @@ class RadioPlayerController(private val context: Context) {
         )
     }
 
+    private fun needsPlaylistResolution(url: String): Boolean {
+        if (PlaylistStreamResolver.isMrtPlayLiveUrl(url)) return true
+        val lower = url.substringBefore('?').lowercase()
+        return lower.endsWith(".pls") ||
+            lower.endsWith(".m3u") ||
+            lower.endsWith(".asx") ||
+            lower.endsWith(".xspf")
+    }
+
+    private fun buildCenteredQueueWindow(
+        source: List<RadioStation>,
+        target: RadioStation,
+        maxSize: Int,
+    ): List<RadioStation> {
+        if (source.isEmpty()) return listOf(target)
+        val idx = source.indexOfFirst { it.stationUuid == target.stationUuid }
+        if (idx < 0) {
+            return listOf(target) + source.take((maxSize - 1).coerceAtLeast(0))
+        }
+        if (source.size <= maxSize) return source
+        val half = maxSize / 2
+        val start = (idx - half).coerceIn(0, (source.size - maxSize).coerceAtLeast(0))
+        val end = (start + maxSize).coerceAtMost(source.size)
+        return source.subList(start, end)
+    }
+
     companion object {
         private const val MAX_RECONNECT_ATTEMPTS = 3
-        private const val MAX_LOCKSCREEN_QUEUE_SIZE = 50
+        private const val MAX_LOCKSCREEN_QUEUE_SIZE = 25
     }
 }

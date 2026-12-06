@@ -23,10 +23,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -38,62 +43,116 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.dareworldradio.android.R
-import com.dareworldradio.android.domain.model.PlaybackStatus
-import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.theme.LocalIsHighContrast
 
+private val StationIconShape = RoundedCornerShape(8.dp)
+
 /**
- * Accessible radio station row with station logo (Coil), single-utterance TalkBack semantics,
- * TalkBack Custom Actions (Play/Stop, Favorite, Move Category, Copy URL, Delete Custom),
- * and 48dp+ touch targets.
+ * Pre-resolved localized string templates computed ONCE per screen instead of
+ * performing 8 `stringResource(...)` lookups inside every visible [StationCard].
+ */
+@Immutable
+data class StationCardLabels(
+    val playTemplate: String,
+    val stopTemplate: String,
+    val addFavTemplate: String,
+    val removeFavTemplate: String,
+    val copyUrlTemplate: String,
+    val moveCategoryLabel: String,
+    val deleteCustomTemplate: String,
+    val playingStateTemplate: String,
+    val connectingStateTemplate: String,
+    val favoriteState: String,
+)
+
+@Composable
+fun rememberStationCardLabels(): StationCardLabels {
+    val playT = stringResource(R.string.action_play_station, "%s")
+    val stopT = stringResource(R.string.action_stop_station, "%s")
+    val addFavT = stringResource(R.string.action_add_favorite, "%s")
+    val removeFavT = stringResource(R.string.action_remove_favorite, "%s")
+    val copyUrlT = stringResource(R.string.action_copy_url_station, "%s")
+    val moveCat = stringResource(R.string.favorites_move_category)
+    val delCustomT = stringResource(R.string.action_delete_custom_station, "%s")
+    val playingT = stringResource(R.string.state_playing, "%s")
+    val connectingT = stringResource(R.string.state_connecting, "%s")
+    val favState = stringResource(R.string.state_favorite)
+    return remember(
+        playT, stopT, addFavT, removeFavT, copyUrlT, moveCat, delCustomT, playingT, connectingT, favState,
+    ) {
+        StationCardLabels(
+            playTemplate = playT,
+            stopTemplate = stopT,
+            addFavTemplate = addFavT,
+            removeFavTemplate = removeFavT,
+            copyUrlTemplate = copyUrlT,
+            moveCategoryLabel = moveCat,
+            deleteCustomTemplate = delCustomT,
+            playingStateTemplate = playingT,
+            connectingStateTemplate = connectingT,
+            favoriteState = favState,
+        )
+    }
+}
+
+/**
+ * High-performance accessible radio station row optimized for older Android devices:
+ * - Accepts ONLY primitive playback booleans (never full `PlaybackUiState`), so sleep-timer ticks
+ *   and now-playing metadata updates cause ZERO card recompositions.
+ * - Uses Coil [AsyncImage] with fixed 96x96px downsampling (no slow SubcomposeAsyncImage).
+ * - Uses pre-resolved [StationCardLabels] and cached `RadioStation.subtitle` / `accessibleDescription`.
+ * - Preserves full single-utterance TalkBack semantics, Custom Actions, and 48dp+ touch targets.
  */
 @Composable
 fun StationCard(
     station: RadioStation,
-    playbackState: PlaybackUiState,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    isConnecting: Boolean,
     isFavorite: Boolean,
     talkBackVerbose: Boolean,
-    onPlayOrStop: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onCopyStreamUrl: () -> Unit,
-    onMoveCategory: (() -> Unit)? = null,
-    onDeleteCustom: (() -> Unit)? = null,
+    labels: StationCardLabels,
+    onPlayOrStop: (RadioStation) -> Unit,
+    onToggleFavorite: (RadioStation) -> Unit,
+    onCopyStreamUrl: (RadioStation) -> Unit,
+    onMoveCategory: ((RadioStation) -> Unit)? = null,
+    onDeleteCustom: ((RadioStation) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
-    val isCurrent = playbackState.currentStation?.stationUuid == station.stationUuid
-    val isPlaying = isCurrent && playbackState.status == PlaybackStatus.PLAYING
-    val isConnecting = isCurrent && playbackState.status == PlaybackStatus.CONNECTING
 
-    val playActionLabel = if (isPlaying || isConnecting) {
-        stringResource(R.string.action_stop_station, station.name)
-    } else {
-        stringResource(R.string.action_play_station, station.name)
+    val playActionLabel = remember(station.name, isPlaying, isConnecting, labels) {
+        val template = if (isPlaying || isConnecting) labels.stopTemplate else labels.playTemplate
+        template.replace("%s", station.name)
     }
-    val favoriteActionLabel = if (isFavorite) {
-        stringResource(R.string.action_remove_favorite, station.name)
-    } else {
-        stringResource(R.string.action_add_favorite, station.name)
+    val favoriteActionLabel = remember(station.name, isFavorite, labels) {
+        val template = if (isFavorite) labels.removeFavTemplate else labels.addFavTemplate
+        template.replace("%s", station.name)
     }
-    val copyUrlActionLabel = stringResource(R.string.action_copy_url_station, station.name)
-    val moveCategoryLabel = stringResource(R.string.favorites_move_category)
-    val deleteCustomLabel = stringResource(R.string.action_delete_custom_station, station.name)
+    val copyUrlActionLabel = remember(station.name, labels) {
+        labels.copyUrlTemplate.replace("%s", station.name)
+    }
+    val deleteCustomLabel = if (onDeleteCustom != null) {
+        remember(station.name, labels) { labels.deleteCustomTemplate.replace("%s", station.name) }
+    } else {
+        ""
+    }
 
-    val playingState = stringResource(R.string.state_playing, station.name)
-    val connectingState = stringResource(R.string.state_connecting, station.name)
-    val favoriteState = stringResource(R.string.state_favorite)
-
-    val combinedState = buildList {
+    val combinedState = remember(station.name, isPlaying, isConnecting, isFavorite, labels) {
         when {
-            isPlaying -> add(playingState)
-            isConnecting -> add(connectingState)
+            isPlaying && isFavorite -> "${labels.playingStateTemplate.replace("%s", station.name)}, ${labels.favoriteState}"
+            isPlaying -> labels.playingStateTemplate.replace("%s", station.name)
+            isConnecting && isFavorite -> "${labels.connectingStateTemplate.replace("%s", station.name)}, ${labels.favoriteState}"
+            isConnecting -> labels.connectingStateTemplate.replace("%s", station.name)
+            isFavorite -> labels.favoriteState
+            else -> ""
         }
-        if (isFavorite) add(favoriteState)
-    }.joinToString(", ")
+    }
 
     val cardBorder = when {
         isCurrent && isHighContrast -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
@@ -102,22 +161,22 @@ fun StationCard(
         else -> null
     }
 
+    val containerColor = if (isCurrent) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isHighContrast) 1f else 0.45f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         border = cardBorder,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isCurrent) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isHighContrast) 1f else 0.45f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
-        ),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                .heightIn(min = 60.dp)
+                .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -128,36 +187,41 @@ fun StationCard(
                     .clickable(
                         onClickLabel = playActionLabel,
                         role = Role.Button,
-                        onClick = onPlayOrStop,
+                        onClick = { onPlayOrStop(station) },
                     )
                     .clearAndSetSemantics {
                         role = Role.Button
                         contentDescription = station.accessibleDescription(talkBackVerbose)
-                        if (combinedState.isNotBlank()) {
+                        if (combinedState.isNotEmpty()) {
                             stateDescription = combinedState
                         }
                         onClick(label = playActionLabel) {
-                            onPlayOrStop()
+                            onPlayOrStop(station)
                             true
                         }
-                        val actions = mutableListOf(
+                        val actions = ArrayList<CustomAccessibilityAction>(5)
+                        actions.add(
                             CustomAccessibilityAction(playActionLabel) {
-                                onPlayOrStop()
+                                onPlayOrStop(station)
                                 true
-                            },
+                            }
+                        )
+                        actions.add(
                             CustomAccessibilityAction(favoriteActionLabel) {
-                                onToggleFavorite()
+                                onToggleFavorite(station)
                                 true
-                            },
+                            }
+                        )
+                        actions.add(
                             CustomAccessibilityAction(copyUrlActionLabel) {
-                                onCopyStreamUrl()
+                                onCopyStreamUrl(station)
                                 true
-                            },
+                            }
                         )
                         if (onMoveCategory != null) {
                             actions.add(
-                                CustomAccessibilityAction(moveCategoryLabel) {
-                                    onMoveCategory()
+                                CustomAccessibilityAction(labels.moveCategoryLabel) {
+                                    onMoveCategory(station)
                                     true
                                 }
                             )
@@ -165,7 +229,7 @@ fun StationCard(
                         if (onDeleteCustom != null) {
                             actions.add(
                                 CustomAccessibilityAction(deleteCustomLabel) {
-                                    onDeleteCustom()
+                                    onDeleteCustom(station)
                                     true
                                 }
                             )
@@ -188,12 +252,12 @@ fun StationCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (station.subtitle.isNotBlank()) {
+                    if (station.subtitle.isNotEmpty()) {
                         Text(
                             text = station.subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -202,7 +266,7 @@ fun StationCard(
 
             if (onDeleteCustom != null) {
                 IconButton(
-                    onClick = onDeleteCustom,
+                    onClick = { onDeleteCustom(station) },
                     modifier = Modifier
                         .size(48.dp)
                         .accessibleFocusRing(),
@@ -216,7 +280,7 @@ fun StationCard(
             }
 
             IconButton(
-                onClick = onToggleFavorite,
+                onClick = { onToggleFavorite(station) },
                 modifier = Modifier
                     .size(48.dp)
                     .accessibleFocusRing(),
@@ -255,29 +319,27 @@ fun StationLogoOrIcon(
     Box(
         modifier = modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(8.dp)),
+            .clip(StationIconShape),
         contentAlignment = Alignment.Center,
     ) {
         if (!isPlaying && faviconUrl.startsWith("http", ignoreCase = true)) {
-            SubcomposeAsyncImage(
-                model = faviconUrl,
+            val context = LocalContext.current
+            val fallbackPainter: Painter = rememberVectorPainter(Icons.Rounded.Radio)
+            val request = remember(faviconUrl, context) {
+                ImageRequest.Builder(context)
+                    .data(faviconUrl)
+                    .size(96, 96)
+                    .crossfade(false)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
                 contentDescription = null,
+                placeholder = fallbackPainter,
+                error = fallbackPainter,
+                fallback = fallbackPainter,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(40.dp),
-                loading = {
-                    Icon(
-                        imageVector = Icons.Rounded.Radio,
-                        contentDescription = null,
-                        tint = tint,
-                    )
-                },
-                error = {
-                    Icon(
-                        imageVector = Icons.Rounded.Radio,
-                        contentDescription = null,
-                        tint = tint,
-                    )
-                },
             )
         } else {
             Icon(
