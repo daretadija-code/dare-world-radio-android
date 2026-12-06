@@ -145,6 +145,7 @@
     <string name="settings_language_heading">Language</string>
     <string name="language_sr_latn">Srpski (latinica)</string>
     <string name="language_sr_cyrl">Српски (ћирилица)</string>
+    <string name="language_sl">Slovenščina</string>
     <string name="language_en">English</string>
     <string name="announce_language_changed">Language changed to %1$s</string>
 
@@ -288,4 +289,107 @@
     <string name="home_xyu_countries_label">XYU — Countries</string>
     <string name="update_play_store_notice">This app was installed via Google Play. To respect store policies, please install updates through Google Play.</string>
     <string name="update_action_open_play_store">Update via Google Play</string>
+
+    <!-- v2.8.0 -->
+    <string name="catalog_scope_heading">Catalog Display</string>
+    <string name="catalog_scope_all">All stations</string>
+    <string name="catalog_scope_domestic">Domestic stations only (Ex-YU)</string>
+    <string name="catalog_scope_world">World stations only</string>
+    <string name="catalog_folder_exyu">Ex-YU Radio Stations</string>
+    <string name="catalog_folder_world">World Radio Stations</string>
+    <string name="catalog_folder_diaspora">Diaspora</string>
+    <string name="catalog_folder_all_stations">All Radio Stations</string>
+    <string name="catalog_folder_all_in_country">All stations in %1$s</string>
+    <string name="catalog_folder_all_in_continent">All stations in %1$s</string>
+    <string name="catalog_folder_back">Back</string>
+    <string name="catalog_folder_stations_count">%1$d stations</string>
+    <string name="catalog_scroll_top">Back to top</string>
+    <string name="announce_scrolled_to_top">Returned to top of list</string>
+    <string name="catalog_search_in_exyu">Search Ex-YU stations</string>
+
+    <string name="favorites_default_category_name">General</string>
+    <string name="favorites_remove_confirm_title">Remove from favorites</string>
+    <string name="favorites_remove_confirm_body">Are you sure you want to remove %1$s from favorites?</string>
+    <string name="favorites_remove_confirm_yes">Yes, remove</string>
+    <string name="favorites_remove_confirm_cancel">Cancel</string>
+    <string name="action_export_favorites_csv">Export favorites (CSV)</string>
+    <string name="favorites_import_confirm_title">Confirm Favorites Import</string>
+    <string name="favorites_import_confirm_body">Import %1$d new favorite stations? Duplicates skipped: %2$d, invalid URLs skipped: %3$d. Your existing favorites will be preserved.</string>
+    <string name="favorites_import_confirm_yes">Yes, import</string>
+    <string name="favorites_import_none_new">No new stations to import (duplicates: %1$d, invalid URLs: %2$d).</string>
+    <string name="settings_sync_formats_note">To migrate from ExYu Radio or RadioBox, provide a standard CSV or JSON file with columns name, url, country, city (this app never accesses private databases of other apps).</string>
+
+    <string name="setting_auto_resume_call">Auto-resume playback after phone call</string>
+    <string name="setting_auto_resume_call_desc">Automatically resume radio playback once a phone call ends</string>
+    <string name="announce_auto_resume_call_on">Auto-resume after phone call enabled</string>
+    <string name="announce_auto_resume_call_off">Auto-resume after phone call disabled</string>
+
+    <string name="recording_section_heading">Radio Recorder</string>
+    <string name="recording_start">Start recording</string>
+    <string name="recording_stop">Stop recording</string>
+    <string name="recording_active_label">Recording: %1$s • %2$s • %3$s</string>
+    <string name="recording_mode_label">Recording mode</string>
+    <string name="recording_mode_single">Single file</string>
+    <string name="recording_mode_split">Auto-split by songs</string>
+    <string name="recording_folder_label">Recordings folder: %1$s</string>
+    <string name="recording_folder_default">Music/DareWorldRadio (default)</string>
+    <string name="recording_choose_folder">Choose recordings folder</string>
+    <string name="recording_notification_channel">Radio Recording</string>
+    <string name="recording_notification_title">Recording: %1$s</string>
+    <string name="recording_notification_body">Duration: %1$s • Size: %2$s</string>
+    <string name="recording_saved_announce">Recording saved: %1$s</string>
+    <string name="recording_stopped_empty">Recording stopped (empty file was not saved).</string>
+    <string name="recording_error_announce">Recording error: %1$s</string>
+    <string name="recording_track_split_announce">New song — recording split to: %1$s</string>
+    <string name="recording_quality_label">Stream quality: %1$s</string>
+
+    <string name="rec_timer_heading">Recording Timer</string>
+    <string name="rec_timer_schedule_btn">Schedule recording</string>
+    <string name="rec_timer_cancel_btn">Cancel scheduled recording</string>
+    <string name="rec_timer_active_summary">Scheduled: %1$s at %2$s (%3$d min)</string>
+    <string name="rec_timer_none">No recording scheduled</string>
+    <string name="rec_timer_start_time_label">Start time (HH:MM)</string>
+    <string name="rec_timer_duration_label">Duration (min)</string>
+    <string name="rec_timer_station_label">Station: %1$s</string>
+    <string name="rec_timer_scheduled_announce">Recording scheduled for %1$s at %2$s (%3$d minutes).</string>
+    <string name="rec_timer_cancelled_announce">Scheduled recording cancelled.</string>
+
+    <string name="alarm_heading">Radio Alarm</string>
+    <string name="alarm_set_btn">Set alarm</string>
+    <string name="alarm_cancel_btn">Turn off alarm</string>
+    <string name="alarm_active_summary">Alarm active: %1$s • %2$s (%3$s)</string>
+    <string name="alarm_none">No alarm set</string>
+    <string name="alarm_time_label">Time (HH:MM)</string>
+    <string name="alarm_repeat_daily">Repeat daily</string>
+    <string name="alarm_once_label">One-time</string>
+    <string name="alarm_daily_label">Daily</string>
+    <string name="alarm_volume_label">Alarm volume: %1$d%%</string>
+    <string name="alarm_gradual_volume">Gradual volume increase</string>
+    <string name="alarm_station_label">Wake-up station: %1$s</string>
+    <string name="alarm_snooze_btn">Snooze (10 min)</string>
+    <string name="alarm_dismiss_btn">Dismiss alarm</string>
+    <string name="alarm_ringing_title">Dare World Radio — Alarm</string>
+    <string name="alarm_ringing_body">Waking up to: %1$s</string>
+    <string name="alarm_scheduled_announce">Alarm set for %1$s with station %2$s.</string>
+    <string name="alarm_cancelled_announce">Alarm turned off.</string>
+    <string name="alarm_notification_channel">Radio Alarm</string>
+
+    <string name="eq_heading">Audio Equalizer (EQ)</string>
+    <string name="eq_enable">Enable equalizer</string>
+    <string name="eq_preset_label">Preset</string>
+    <string name="eq_preset_normal">Normal</string>
+    <string name="eq_preset_bass">Bass Boost</string>
+    <string name="eq_preset_treble">Treble Boost</string>
+    <string name="eq_preset_pop">Pop</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_jazz">Jazz</string>
+    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_custom">User Custom</string>
+    <string name="eq_band_label">Band %1$s: %2$d dB</string>
+
+    <string name="alc_heading">Automatic Level Control (ALC)</string>
+    <string name="alc_enable">Enable ALC (level station volume)</string>
+    <string name="alc_enable_desc">Smoothly balances loudness between quiet and loud stations without distortion</string>
+    <string name="announce_alc_on">Automatic Level Control enabled</string>
+    <string name="announce_alc_off">Automatic Level Control disabled</string>
 </resources>

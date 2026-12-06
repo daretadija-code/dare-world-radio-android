@@ -317,6 +317,7 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
     fun deleteCustomStation(stationUuid: String) {
         writableDatabase.delete("custom_stations", "station_uuid = ?", arrayOf(stationUuid))
+        writableDatabase.delete("favorites", "station_uuid = ?", arrayOf(stationUuid))
     }
 
     fun recordListening(entry: RecentStationEntry, maxEntries: Int = 50) {

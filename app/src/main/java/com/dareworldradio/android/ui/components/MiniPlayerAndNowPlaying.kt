@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.R
 import com.dareworldradio.android.domain.model.PlaybackStatus
 import com.dareworldradio.android.domain.model.PlaybackUiState
+import com.dareworldradio.android.recording.IcyStreamTrackSplitter
+import com.dareworldradio.android.recording.RecordingUiState
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
@@ -173,10 +176,12 @@ fun MiniPlayerBar(
 @Composable
 fun NowPlayingDialog(
     playbackState: PlaybackUiState,
+    recordingState: RecordingUiState,
     isFavorite: Boolean,
     onPrevious: () -> Unit,
     onTogglePlayStop: () -> Unit,
     onNext: () -> Unit,
+    onToggleRecording: () -> Unit,
     onToggleFavorite: () -> Unit,
     onCopyStreamUrl: () -> Unit,
     onDismiss: () -> Unit,
@@ -306,6 +311,48 @@ fun NowPlayingDialog(
                         Icon(
                             imageVector = Icons.Rounded.SkipNext,
                             contentDescription = stringResource(R.string.action_next_station),
+                        )
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onToggleRecording,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = if (recordingState.isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
+                        contentDescription = null,
+                        tint = if (recordingState.isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = if (recordingState.isRecording) {
+                            stringResource(R.string.recording_stop)
+                        } else {
+                            stringResource(R.string.recording_start)
+                        },
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+
+                if (recordingState.isRecording) {
+                    Text(
+                        text = stringResource(
+                            R.string.recording_active_label,
+                            recordingState.stationName,
+                            IcyStreamTrackSplitter.formatDuration(recordingState.elapsedSeconds),
+                            IcyStreamTrackSplitter.formatBytes(recordingState.bytesWritten),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    if (recordingState.qualityLabel.isNotBlank()) {
+                        Text(
+                            text = stringResource(R.string.recording_quality_label, recordingState.qualityLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

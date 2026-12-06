@@ -22,7 +22,7 @@ interface StationCatalogRepository {
     suspend fun ensureFts5Ready(): Boolean
     suspend fun getCatalogStats(): CatalogStats
     suspend fun getContinents(): List<FacetItem>
-    suspend fun getCountries(continent: String? = null, exYuOnly: Boolean = false): List<FacetItem>
+    suspend fun getCountries(continent: String? = null, exYuOnly: Boolean = false, worldOnly: Boolean = false): List<FacetItem>
     suspend fun getCities(country: String): List<FacetItem>
     suspend fun getTopGenres(limit: Int = 40): List<FacetItem>
     suspend fun getCategories(): List<FacetItem>
@@ -63,9 +63,9 @@ class SqliteStationCatalogRepository(
         dbHelper.getContinents()
     }
 
-    override suspend fun getCountries(continent: String?, exYuOnly: Boolean): List<FacetItem> =
+    override suspend fun getCountries(continent: String?, exYuOnly: Boolean, worldOnly: Boolean): List<FacetItem> =
         withContext(Dispatchers.IO) {
-            dbHelper.getCountries(continent = continent, exYuOnly = exYuOnly)
+            dbHelper.getCountries(continent = continent, exYuOnly = exYuOnly, worldOnly = worldOnly)
         }
 
     override suspend fun getCities(country: String): List<FacetItem> = withContext(Dispatchers.IO) {

@@ -70,6 +70,7 @@ internal fun createLocalizedResourcesContext(
     language: AppLanguage,
 ): Context {
     val locale = Locale.forLanguageTag(language.tag)
+    Locale.setDefault(locale)
     val newConfig = Configuration(baseConfig).apply {
         setLocales(LocaleList(locale))
         setLayoutDirection(locale)

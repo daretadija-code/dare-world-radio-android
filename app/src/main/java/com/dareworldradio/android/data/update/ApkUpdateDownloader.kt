@@ -213,6 +213,6 @@ class ApkUpdateDownloader(
     }
 
     companion object {
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.7.0"
+        private const val USER_AGENT = "DareWorldRadioAndroid/2.8.0"
     }
 }

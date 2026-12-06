@@ -5,14 +5,18 @@ import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
+import com.dareworldradio.android.domain.sync.FavoritesImportPreview
 import com.dareworldradio.android.domain.sync.FavoritesMergeResult
 import com.dareworldradio.android.domain.sync.FavoritesSyncCodec
 import com.dareworldradio.android.domain.sync.FavoritesSyncMerger
 import com.dareworldradio.android.domain.sync.FavoritesSyncPayload
+import com.dareworldradio.android.domain.sync.FavoritesUniversalImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.UUID
@@ -20,6 +24,7 @@ import java.util.UUID
 class UserDataRepository(
     private val dbHelper: UserDataDatabaseHelper,
 ) {
+    private val writeMutex = Mutex()
 
     private val _categories = MutableStateFlow<List<FavoriteCategory>>(emptyList())
     val categories: StateFlow<List<FavoriteCategory>> = _categories.asStateFlow()
@@ -37,7 +42,9 @@ class UserDataRepository(
     val recentHistory: StateFlow<List<RecentStationEntry>> = _recentHistory.asStateFlow()
 
     suspend fun loadAll() = withContext(Dispatchers.IO) {
-        refreshInMemory()
+        writeMutex.withLock {
+            refreshInMemory()
+        }
     }
 
     private fun refreshInMemory() {
@@ -49,27 +56,57 @@ class UserDataRepository(
         _recentHistory.value = dbHelper.getRecentHistory()
     }
 
+    fun isStationFavorite(station: RadioStation): Boolean {
+        if (_favoriteUuids.value.contains(station.stationUuid)) return true
+        val normUrl = FavoritesUniversalImporter.normalizeStreamUrlKey(station.effectiveStreamUrl)
+        if (normUrl.isEmpty()) return false
+        return _favorites.value.any {
+            FavoritesUniversalImporter.normalizeStreamUrlKey(it.snapshotUrl) == normUrl
+        }
+    }
+
     /** Returns true if the station is now in favorites, false if it was removed. */
     suspend fun toggleFavorite(
         station: RadioStation,
         categoryId: String = FavoriteStation.DEFAULT_CATEGORY_ID,
     ): Boolean = withContext(Dispatchers.IO) {
-        val nowFavorite = if (dbHelper.isFavorite(station.stationUuid)) {
-            dbHelper.removeFavorite(station.stationUuid)
-            false
-        } else {
-            val nextOrder = (_favorites.value.maxOfOrNull { it.sortOrder } ?: -1) + 1
-            val fav = FavoriteStation.fromStation(
-                station = station,
-                addedAtUtc = Instant.now().toString(),
-                categoryId = categoryId,
-                sortOrder = nextOrder,
-            )
-            dbHelper.upsertFavorite(fav)
-            true
+        writeMutex.withLock {
+            val currentFavs = dbHelper.getFavorites()
+            val normUrl = FavoritesUniversalImporter.normalizeStreamUrlKey(station.effectiveStreamUrl)
+            val matching = currentFavs.filter { fav ->
+                fav.stationUuid.equals(station.stationUuid, ignoreCase = true) ||
+                    (normUrl.isNotEmpty() && FavoritesUniversalImporter.normalizeStreamUrlKey(fav.snapshotUrl) == normUrl)
+            }
+            val nowFavorite = if (matching.isNotEmpty()) {
+                matching.forEach { dbHelper.removeFavorite(it.stationUuid) }
+                false
+            } else {
+                val nextOrder = (currentFavs.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                val fav = FavoriteStation.fromStation(
+                    station = station,
+                    addedAtUtc = Instant.now().toString(),
+                    categoryId = categoryId.ifBlank { FavoriteStation.DEFAULT_CATEGORY_ID },
+                    sortOrder = nextOrder,
+                )
+                dbHelper.upsertFavorite(fav)
+                true
+            }
+            refreshInMemory()
+            nowFavorite
         }
-        refreshInMemory()
-        nowFavorite
+    }
+
+    suspend fun removeFavoriteConfirmed(station: RadioStation) = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            val currentFavs = dbHelper.getFavorites()
+            val normUrl = FavoritesUniversalImporter.normalizeStreamUrlKey(station.effectiveStreamUrl)
+            currentFavs.filter { fav ->
+                fav.stationUuid.equals(station.stationUuid, ignoreCase = true) ||
+                    (normUrl.isNotEmpty() && FavoritesUniversalImporter.normalizeStreamUrlKey(fav.snapshotUrl) == normUrl)
+            }.forEach { dbHelper.removeFavorite(it.stationUuid) }
+            dbHelper.removeFavorite(station.stationUuid)
+            refreshInMemory()
+        }
     }
 
     suspend fun createFavoriteCategory(name: String): FavoriteCategory? = withContext(Dispatchers.IO) {
@@ -220,18 +257,54 @@ class UserDataRepository(
         FavoritesSyncCodec.encode(payload)
     }
 
+    suspend fun exportFavoritesCsv(): String = withContext(Dispatchers.IO) {
+        FavoritesUniversalImporter.exportToCsv(dbHelper.getFavorites())
+    }
+
+    suspend fun previewImportFavorites(content: String, fileName: String): FavoritesImportPreview =
+        withContext(Dispatchers.IO) {
+            FavoritesUniversalImporter.parseForPreview(
+                content = content,
+                fileName = fileName,
+                existingFavorites = dbHelper.getFavorites(),
+            )
+        }
+
+    suspend fun commitImportFavorites(preview: FavoritesImportPreview): Int = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            val existingCats = dbHelper.getCategories()
+            val catIds = existingCats.map { it.id }.toMutableSet()
+            preview.categories.forEach { cat ->
+                if (cat.id !in catIds && dbHelper.insertCategory(cat)) {
+                    catIds.add(cat.id)
+                }
+            }
+            var nextOrder = (dbHelper.getFavorites().maxOfOrNull { it.sortOrder } ?: -1) + 1
+            var added = 0
+            preview.newFavorites.forEach { fav ->
+                val validCat = if (fav.categoryId in catIds) fav.categoryId else FavoriteStation.DEFAULT_CATEGORY_ID
+                dbHelper.upsertFavorite(fav.copy(categoryId = validCat, sortOrder = nextOrder++))
+                added++
+            }
+            refreshInMemory()
+            added
+        }
+    }
+
     suspend fun importFavoritesJson(json: String): FavoritesMergeResult = withContext(Dispatchers.IO) {
-        val incoming = FavoritesSyncCodec.decode(json)
-        val result = FavoritesSyncMerger.merge(
-            localCategories = dbHelper.getCategories(),
-            localFavorites = dbHelper.getFavorites(),
-            incoming = incoming,
-        )
-        dbHelper.replaceMergedFavorites(
-            categories = result.mergedCategories,
-            favorites = result.mergedFavorites,
-        )
-        refreshInMemory()
-        result
+        writeMutex.withLock {
+            val incoming = FavoritesSyncCodec.decode(json)
+            val result = FavoritesSyncMerger.merge(
+                localCategories = dbHelper.getCategories(),
+                localFavorites = dbHelper.getFavorites(),
+                incoming = incoming,
+            )
+            dbHelper.replaceMergedFavorites(
+                categories = result.mergedCategories,
+                favorites = result.mergedFavorites,
+            )
+            refreshInMemory()
+            result
+        }
     }
 }

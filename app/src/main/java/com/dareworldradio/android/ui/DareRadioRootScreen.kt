@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
@@ -15,6 +16,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,21 +29,32 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -57,14 +70,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,8 +90,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -91,19 +105,20 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dareworldradio.android.R
-import com.dareworldradio.android.domain.catalog.XyuCountryOrganizer
 import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
-import com.dareworldradio.android.domain.model.FacetItem
+import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
 import com.dareworldradio.android.domain.model.SearchScope
+import com.dareworldradio.android.domain.sync.FavoritesUniversalImporter
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
+import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
 import com.dareworldradio.android.ui.components.AddCustomStationDialog
 import com.dareworldradio.android.ui.components.AppUpdateDialog
@@ -115,6 +130,7 @@ import com.dareworldradio.android.ui.components.StationCard
 import com.dareworldradio.android.ui.localization.ProvideAppLocale
 import com.dareworldradio.android.ui.screens.SettingsScreen
 import com.dareworldradio.android.ui.theme.DareWorldRadioTheme
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -143,6 +159,22 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     val customStations by viewModel.customStations.collectAsStateWithLifecycle()
     val recentHistory by viewModel.recentHistory.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
+    val scheduledRecordingConfig by viewModel.scheduledRecordingConfig.collectAsStateWithLifecycle()
+    val alarmConfig by viewModel.alarmConfig.collectAsStateWithLifecycle()
+    val alarmRingingState by viewModel.alarmRingingState.collectAsStateWithLifecycle()
+
+    val favoriteNormalizedUrls = remember(favorites) {
+        favorites.map { FavoritesUniversalImporter.normalizeStreamUrlKey(it.snapshotUrl) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+    }
+
+    fun isStationFav(station: RadioStation): Boolean {
+        if (favoriteUuids.contains(station.stationUuid)) return true
+        val norm = FavoritesUniversalImporter.normalizeStreamUrlKey(station.effectiveStreamUrl)
+        return norm.isNotEmpty() && favoriteNormalizedUrls.contains(norm)
+    }
 
     val filteredFavorites = remember(favorites, uiState.selectedFavoriteCategoryId) {
         val catId = uiState.selectedFavoriteCategoryId
@@ -151,10 +183,38 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     val favoriteStations = remember(filteredFavorites) { filteredFavorites.map { it.toRadioStation() } }
     val recentStations = remember(recentHistory) { recentHistory.map { it.toRadioStation() } }
 
+    // Hoisted LazyListStates so scroll position & TalkBack navigation never lose state unexpectedly
+    val homeListState = rememberLazyListState()
+    val searchListState = rememberLazyListState()
+    val favoritesListState = rememberLazyListState()
+    val recentListState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
     val context = LocalContext.current
+    val hostView = LocalView.current
     val searchFocusRequester = remember { FocusRequester() }
     var pendingExportJson by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var pendingExportCsv by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var askedNotificationPermission by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.announcementId) {
+        if (uiState.announcementId > 0L && uiState.liveAnnouncement.isNotBlank()) {
+            @Suppress("DEPRECATION")
+            hostView.announceForAccessibility(uiState.liveAnnouncement)
+        }
+    }
+
+    LaunchedEffect(uiState.scrollToTopTick) {
+        if (uiState.scrollToTopTick > 0L) {
+            when (uiState.currentDestination) {
+                AppDestination.HOME -> homeListState.scrollToItem(0)
+                AppDestination.SEARCH -> searchListState.scrollToItem(0)
+                AppDestination.FAVORITES -> favoritesListState.scrollToItem(0)
+                AppDestination.RECENT -> recentListState.scrollToItem(0)
+                AppDestination.SETTINGS -> Unit
+            }
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -194,35 +254,78 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        val payload = pendingExportCsv
+        pendingExportCsv = null
+        if (uri == null || payload == null) return@rememberLauncherForActivityResult
+
         runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                ?: error("Cannot read selected file")
-        }.onSuccess { json ->
-            viewModel.importFavoritesJson(json) { result ->
-                result.onSuccess { merged ->
-                    viewModel.postAnnouncement(
-                        context.getString(
-                            R.string.announce_import_success,
-                            merged.addedCount,
-                            merged.updatedCount,
-                        )
-                    )
-                }.onFailure { err ->
-                    viewModel.postAnnouncement(
-                        context.getString(R.string.announce_sync_error, err.localizedMessage ?: "JSON")
-                    )
-                }
-            }
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                stream.write(payload.second.toByteArray(Charsets.UTF_8))
+            } ?: error("Cannot open output file")
+        }.onSuccess {
+            viewModel.postAnnouncement(
+                context.getString(R.string.announce_export_success, payload.first)
+            )
         }.onFailure { err ->
             viewModel.postAnnouncement(
                 context.getString(R.string.announce_sync_error, err.localizedMessage ?: "I/O")
             )
         }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val fileName = resolveDisplayName(context, uri)
+            val content = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                ?: error("Cannot read selected file")
+            fileName to content
+        }.onSuccess { (fileName, content) ->
+            viewModel.previewImportFavorites(
+                content = content,
+                fileName = fileName,
+                onNoNewStations = { preview ->
+                    viewModel.postAnnouncement(
+                        context.getString(
+                            R.string.favorites_import_none_new,
+                            preview.duplicateCount,
+                            preview.invalidUrlCount,
+                        )
+                    )
+                },
+                onError = { err ->
+                    viewModel.postAnnouncement(
+                        context.getString(R.string.announce_sync_error, err.localizedMessage ?: "Parse")
+                    )
+                },
+            )
+        }.onFailure { err ->
+            viewModel.postAnnouncement(
+                context.getString(R.string.announce_sync_error, err.localizedMessage ?: "I/O")
+            )
+        }
+    }
+
+    val recordingFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        viewModel.setRecordingFolderUri(uri.toString())
+        viewModel.postAnnouncement(
+            context.getString(R.string.recording_folder_label, uri.lastPathSegment ?: uri.toString())
+        )
     }
 
     val importStationFileLauncher = rememberLauncherForActivityResult(
@@ -286,16 +389,29 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
         viewModel.postAnnouncement(context.getString(R.string.announce_url_copied))
     }
 
-    fun toggleFavoriteWithAnnouncement(station: RadioStation) {
-        viewModel.toggleFavorite(station) { nowFav ->
-            val resId = if (nowFav) R.string.announce_favorite_added else R.string.announce_favorite_removed
-            viewModel.postAnnouncement(context.getString(resId, station.name))
+    fun requestFavoriteToggle(station: RadioStation) {
+        viewModel.onFavoriteActionRequested(station) {
+            viewModel.postAnnouncement(context.getString(R.string.announce_favorite_added, station.name))
         }
     }
 
     fun activateStation(station: RadioStation, queue: List<RadioStation>) {
         ensureNotificationPermissionIfNeeded()
         viewModel.onStationActivated(station, queue)
+    }
+
+    fun toggleRecordingForStation(station: RadioStation?) {
+        if (recordingState.isRecording) {
+            viewModel.stopRecording(context)
+            val savedName = recordingState.lastSavedFileName.ifBlank { recordingState.currentFileName }
+            if (savedName.isNotBlank()) {
+                viewModel.postAnnouncement(context.getString(R.string.recording_saved_announce, savedName))
+            }
+        } else if (station != null) {
+            ensureNotificationPermissionIfNeeded()
+            viewModel.startRecording(context, station)
+            viewModel.postAnnouncement(context.getString(R.string.recording_notification_title, station.name))
+        }
     }
 
     fun exitAppCompletelyNow() {
@@ -312,12 +428,23 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
         }
     }
 
-    BackHandler(enabled = settings.exitBehavior == AppExitBehavior.STOP_ON_EXIT) {
+    // Back press navigates up catalog subfolders first
+    BackHandler(enabled = uiState.currentDestination == AppDestination.HOME && uiState.canNavigateFolderBack) {
+        viewModel.navigateCatalogBack()
+    }
+
+    BackHandler(
+        enabled = !(uiState.currentDestination == AppDestination.HOME && uiState.canNavigateFolderBack) &&
+            settings.exitBehavior == AppExitBehavior.STOP_ON_EXIT,
+    ) {
         exitAppCompletelyNow()
     }
 
     val refreshDesc = stringResource(R.string.catalog_refresh_desc)
     val catalogLoadingDesc = stringResource(R.string.catalog_loading)
+    val activeStationForTools = playbackState.currentStation
+        ?: favoriteStations.firstOrNull()
+        ?: uiState.stations.firstOrNull()
 
     Scaffold(
         modifier = Modifier
@@ -446,7 +573,12 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                 HorizontalDivider()
                 BottomNavBar(
                     currentDestination = uiState.currentDestination,
-                    onSelectDestination = viewModel::selectDestination,
+                    onSelectDestination = { dest ->
+                        viewModel.selectDestination(
+                            destination = dest,
+                            reTapScrollAnnouncement = context.getString(R.string.announce_scrolled_to_top),
+                        )
+                    },
                 )
             }
         },
@@ -457,37 +589,89 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
-            if (uiState.liveAnnouncement.isNotBlank()) {
-                key(uiState.announcementId) {
-                    Text(
-                        text = uiState.liveAnnouncement,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp)
-                            .politeLiveRegion(),
-                    )
+            if (alarmRingingState.isRinging) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .assertiveLiveRegion(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Rounded.Alarm, contentDescription = null)
+                            Text(
+                                text = stringResource(R.string.alarm_ringing_body, alarmRingingState.stationName),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.snoozeAlarm(context) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.alarm_snooze_btn))
+                            }
+                            Button(
+                                onClick = { viewModel.dismissAlarm(context) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.alarm_dismiss_btn))
+                            }
+                        }
+                    }
                 }
+            }
+
+            if (uiState.liveAnnouncement.isNotBlank()) {
+                Text(
+                    text = uiState.liveAnnouncement,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .politeLiveRegion(),
+                )
             }
 
             when (uiState.currentDestination) {
                 AppDestination.HOME -> HomeCatalogSection(
                     uiState = uiState,
+                    catalogScope = settings.catalogScope,
                     playbackState = playbackState,
-                    favoriteUuids = favoriteUuids,
+                    listState = homeListState,
+                    isStationFavorite = ::isStationFav,
                     talkBackVerbose = settings.talkBackVerbose,
+                    onOpenFolder = viewModel::openCatalogFolder,
+                    onNavigateBack = { viewModel.navigateCatalogBack() },
                     onToggleExYu = viewModel::toggleExYuFilter,
                     onToggleDiaspora = viewModel::toggleDiasporaFilter,
-                    onToggleRecentlyAdded = viewModel::toggleRecentlyAddedFilter,
-                    onSelectContinent = viewModel::selectContinent,
-                    onSelectCountry = viewModel::selectCountry,
-                    onSelectCity = viewModel::selectCity,
-                    onSelectGenre = viewModel::selectGenre,
-                    onSelectCategory = viewModel::selectCategory,
                     onResetFilters = viewModel::resetBrowseFilters,
+                    onExYuSearchQueryChanged = viewModel::onExYuSearchQueryChanged,
+                    onScrollToTop = {
+                        coroutineScope.launch {
+                            homeListState.scrollToItem(0)
+                            viewModel.postAnnouncement(context.getString(R.string.announce_scrolled_to_top))
+                        }
+                    },
                     onStationActivated = { station -> activateStation(station, uiState.stations) },
-                    onToggleFavorite = ::toggleFavoriteWithAnnouncement,
+                    onToggleFavorite = ::requestFavoriteToggle,
                     onCopyStreamUrl = ::copyStationUrl,
                 )
 
@@ -497,7 +681,8 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     results = uiState.searchResults,
                     focusRequestCount = uiState.focusSearchRequestCount,
                     playbackState = playbackState,
-                    favoriteUuids = favoriteUuids,
+                    listState = searchListState,
+                    isStationFavorite = ::isStationFav,
                     talkBackVerbose = settings.talkBackVerbose,
                     focusRequester = searchFocusRequester,
                     onQueryChanged = viewModel::onSearchQueryChanged,
@@ -505,8 +690,14 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                         viewModel.postAnnouncement(context.getString(R.string.search_cleared))
                     },
                     onScopeChanged = viewModel::onSearchScopeChanged,
+                    onScrollToTop = {
+                        coroutineScope.launch {
+                            searchListState.scrollToItem(0)
+                            viewModel.postAnnouncement(context.getString(R.string.announce_scrolled_to_top))
+                        }
+                    },
                     onStationActivated = { station -> activateStation(station, uiState.searchResults) },
-                    onToggleFavorite = ::toggleFavoriteWithAnnouncement,
+                    onToggleFavorite = ::requestFavoriteToggle,
                     onCopyStreamUrl = ::copyStationUrl,
                 )
 
@@ -516,7 +707,8 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     favorites = favoriteStations,
                     customStations = customStations,
                     playbackState = playbackState,
-                    favoriteUuids = favoriteUuids,
+                    listState = favoritesListState,
+                    isStationFavorite = ::isStationFav,
                     talkBackVerbose = settings.talkBackVerbose,
                     onSelectCategory = viewModel::selectFavoriteCategoryFilter,
                     onOpenNewCategory = viewModel::openNewCategoryDialog,
@@ -547,7 +739,7 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                         )
                     },
                     onStationActivated = { station, queue -> activateStation(station, queue) },
-                    onToggleFavorite = ::toggleFavoriteWithAnnouncement,
+                    onToggleFavorite = ::requestFavoriteToggle,
                     onCopyStreamUrl = ::copyStationUrl,
                 )
 
@@ -556,10 +748,11 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     recentStations = recentStations,
                     historyEnabled = settings.saveListeningHistory,
                     playbackState = playbackState,
-                    favoriteUuids = favoriteUuids,
+                    listState = recentListState,
+                    isStationFavorite = ::isStationFav,
                     talkBackVerbose = settings.talkBackVerbose,
                     onStationActivated = { station -> activateStation(station, recentStations) },
-                    onToggleFavorite = ::toggleFavoriteWithAnnouncement,
+                    onToggleFavorite = ::requestFavoriteToggle,
                     onCopyStreamUrl = ::copyStationUrl,
                     onRequestClearHistory = viewModel::requestClearHistoryDialog,
                 )
@@ -568,6 +761,10 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     settings = settings,
                     catalogStats = uiState.catalogStats,
                     updateState = updateState,
+                    recordingState = recordingState,
+                    scheduledRecordingConfig = scheduledRecordingConfig,
+                    alarmConfig = alarmConfig,
+                    activeStation = activeStationForTools,
                     isUpdatingCatalogOta = uiState.isUpdatingCatalogOta,
                     sleepTimerSelectedMinutes = playbackState.sleepTimerSelectedMinutes,
                     sleepTimerRemainingSec = playbackState.sleepTimerRemainingSec,
@@ -578,9 +775,20 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                             targetContext.getString(R.string.announce_language_changed, label),
                         )
                     },
+                    onSelectCatalogScope = { scope, label ->
+                        viewModel.setCatalogScope(scope, label)
+                    },
                     onSelectTheme = viewModel::setThemeMode,
                     onSelectTextScale = viewModel::setTextScale,
                     onToggleAutoReconnect = viewModel::setAutoReconnect,
+                    onToggleAutoResumeAfterCall = { enabled ->
+                        val resId = if (enabled) {
+                            R.string.announce_auto_resume_call_on
+                        } else {
+                            R.string.announce_auto_resume_call_off
+                        }
+                        viewModel.setAutoResumeAfterCall(enabled, context.getString(resId))
+                    },
                     onToggleSaveHistory = viewModel::setSaveListeningHistory,
                     onToggleTalkBackVerbose = viewModel::setTalkBackVerbose,
                     onToggleStopOnBluetoothDisconnect = { enabled ->
@@ -599,6 +807,57 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                         viewModel.setExitBehavior(behavior, context.getString(resId))
                     },
                     onExitAppNow = ::exitAppCompletelyNow,
+                    onToggleEqualizer = viewModel::setEqualizerEnabled,
+                    onSelectEqualizerPreset = viewModel::setEqualizerPreset,
+                    onChangeEqualizerBand = viewModel::setEqualizerBandDb,
+                    onToggleAlc = { enabled ->
+                        val resId = if (enabled) R.string.announce_alc_on else R.string.announce_alc_off
+                        viewModel.setAlcEnabled(enabled, context.getString(resId))
+                    },
+                    onSelectRecordingMode = viewModel::setRecordingMode,
+                    onChooseRecordingFolder = { recordingFolderLauncher.launch(null) },
+                    onToggleRecordingNow = { toggleRecordingForStation(activeStationForTools) },
+                    onScheduleRecordingTimer = { hour, minute, durationMin ->
+                        activeStationForTools?.let { st ->
+                            val formatted = String.format(Locale.US, "%02d:%02d", hour, minute)
+                            viewModel.scheduleRecordingTimer(
+                                station = st,
+                                startHour = hour,
+                                startMinute = minute,
+                                durationMinutes = durationMin,
+                                announcement = context.getString(
+                                    R.string.rec_timer_scheduled_announce,
+                                    st.name,
+                                    formatted,
+                                    durationMin,
+                                ),
+                            )
+                        }
+                    },
+                    onCancelRecordingTimer = {
+                        viewModel.cancelRecordingTimer(context.getString(R.string.rec_timer_cancelled_announce))
+                    },
+                    onSetRadioAlarm = { hour, minute, repeatDaily, volumePercent, gradual ->
+                        activeStationForTools?.let { st ->
+                            val formatted = String.format(Locale.US, "%02d:%02d", hour, minute)
+                            viewModel.setRadioAlarm(
+                                hour = hour,
+                                minute = minute,
+                                repeatDaily = repeatDaily,
+                                station = st,
+                                volumePercent = volumePercent,
+                                gradualVolume = gradual,
+                                announcement = context.getString(
+                                    R.string.alarm_scheduled_announce,
+                                    formatted,
+                                    st.name,
+                                ),
+                            )
+                        }
+                    },
+                    onCancelRadioAlarm = {
+                        viewModel.cancelRadioAlarm(context.getString(R.string.alarm_cancelled_announce))
+                    },
                     onSelectSleepTimer = { mins ->
                         val announce = if (mins <= 0) {
                             context.getString(R.string.announce_sleep_timer_cancelled)
@@ -677,8 +936,30 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                             }
                         }
                     },
+                    onExportFavoritesCsv = {
+                        viewModel.exportFavoritesCsv { result ->
+                            result.onSuccess { pair ->
+                                pendingExportCsv = pair
+                                exportCsvLauncher.launch("dare_world_radio_favorites.csv")
+                            }.onFailure { err ->
+                                viewModel.postAnnouncement(
+                                    context.getString(R.string.announce_sync_error, err.localizedMessage ?: "Export")
+                                )
+                            }
+                        }
+                    },
                     onImportFavorites = {
-                        importLauncher.launch(arrayOf("application/json", "text/plain"))
+                        importLauncher.launch(
+                            arrayOf(
+                                "application/json",
+                                "text/csv",
+                                "text/comma-separated-values",
+                                "text/plain",
+                                "audio/x-mpegurl",
+                                "audio/x-scpls",
+                                "*/*",
+                            )
+                        )
                     },
                 )
             }
@@ -686,20 +967,115 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     }
 
     if (uiState.showNowPlayingDialog) {
-        val currentUuid = playbackState.currentStation?.stationUuid
+        val currentStation = playbackState.currentStation
         NowPlayingDialog(
             playbackState = playbackState,
-            isFavorite = currentUuid != null && favoriteUuids.contains(currentUuid),
+            recordingState = recordingState,
+            isFavorite = currentStation != null && isStationFav(currentStation),
             onPrevious = viewModel::playPreviousStation,
             onTogglePlayStop = viewModel::togglePlayStop,
             onNext = viewModel::playNextStation,
+            onToggleRecording = { toggleRecordingForStation(currentStation) },
             onToggleFavorite = {
-                playbackState.currentStation?.let(::toggleFavoriteWithAnnouncement)
+                currentStation?.let(::requestFavoriteToggle)
             },
             onCopyStreamUrl = {
-                playbackState.currentStation?.let(::copyStationUrl)
+                currentStation?.let(::copyStationUrl)
             },
             onDismiss = viewModel::closeNowPlayingDialog,
+        )
+    }
+
+    uiState.pendingRemoveFavorite?.let { stationToRemove ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRemoveFavoriteDialog,
+            title = {
+                Text(
+                    text = stringResource(R.string.favorites_remove_confirm_title),
+                    modifier = Modifier.accessibleHeading(),
+                )
+            },
+            text = {
+                Text(stringResource(R.string.favorites_remove_confirm_body, stationToRemove.name))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.confirmRemoveFavorite(
+                            context.getString(R.string.announce_favorite_removed, stationToRemove.name)
+                        )
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.favorites_remove_confirm_yes))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissRemoveFavoriteDialog,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.favorites_remove_confirm_cancel))
+                }
+            },
+        )
+    }
+
+    uiState.pendingFavoritesImport?.let { preview ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissImportFavoritesDialog,
+            title = {
+                Text(
+                    text = stringResource(R.string.favorites_import_confirm_title),
+                    modifier = Modifier.accessibleHeading(),
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.favorites_import_confirm_body,
+                        preview.newFavorites.size,
+                        preview.duplicateCount,
+                        preview.invalidUrlCount,
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.confirmImportFavorites { res ->
+                            res.onSuccess { added ->
+                                viewModel.postAnnouncement(
+                                    context.getString(R.string.announce_import_success, added, 0)
+                                )
+                            }.onFailure { err ->
+                                viewModel.postAnnouncement(
+                                    context.getString(R.string.announce_sync_error, err.localizedMessage ?: "Import")
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.favorites_import_confirm_yes))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissImportFavoritesDialog,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
         )
     }
 
@@ -889,246 +1265,375 @@ private fun createLocalizedContextFor(context: Context, language: AppLanguage): 
 @Composable
 private fun HomeCatalogSection(
     uiState: RadioScreenState,
+    catalogScope: CatalogScope,
     playbackState: PlaybackUiState,
-    favoriteUuids: Set<String>,
+    listState: LazyListState,
+    isStationFavorite: (RadioStation) -> Boolean,
     talkBackVerbose: Boolean,
+    onOpenFolder: (CatalogFolderNode) -> Unit,
+    onNavigateBack: () -> Unit,
     onToggleExYu: () -> Unit,
     onToggleDiaspora: () -> Unit,
-    onToggleRecentlyAdded: () -> Unit,
-    onSelectContinent: (String?) -> Unit,
-    onSelectCountry: (String?) -> Unit,
-    onSelectCity: (String?) -> Unit,
-    onSelectGenre: (String?) -> Unit,
-    onSelectCategory: (String?) -> Unit,
     onResetFilters: () -> Unit,
+    onExYuSearchQueryChanged: (String) -> Unit,
+    onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
 ) {
     val selectedDesc = stringResource(R.string.state_selected)
     val notSelectedDesc = stringResource(R.string.state_not_selected)
-    val filter = uiState.browseFilter
+    val currentFolder = uiState.currentFolder
+    val showScrollTop by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 1 }
+    }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("home_catalog_list"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 12.dp),
-    ) {
-        item(key = "home_header") {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.home_heading),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.accessibleHeading(),
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (showScrollTop) {
+            OutlinedButton(
+                onClick = onScrollToTop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("catalog_scroll_top_button")
+                    .accessibleFocusRing(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 6.dp),
                 )
-                Text(
-                    text = stringResource(
-                        R.string.catalog_stats_summary,
-                        uiState.catalogStats.totalStations,
-                        uiState.catalogStats.countryCount,
-                        uiState.catalogStats.cityCount,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-                )
+                Text(stringResource(R.string.catalog_scroll_top))
+            }
+        }
 
-                // Quick shortcuts: All, Ex-YU, Newest, Reset filters
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        AccessibleChip(
-                            label = stringResource(R.string.home_filter_all),
-                            selected = filter.isEmpty,
-                            selectedDesc = selectedDesc,
-                            notSelectedDesc = notSelectedDesc,
-                            onClick = onResetFilters,
-                        )
-                    }
-                    item {
-                        AccessibleChip(
-                            label = stringResource(R.string.home_filter_exyu),
-                            selected = filter.exYuOnly,
-                            selectedDesc = selectedDesc,
-                            notSelectedDesc = notSelectedDesc,
-                            onClick = onToggleExYu,
-                        )
-                    }
-                    item {
-                        AccessibleChip(
-                            label = stringResource(R.string.home_filter_diaspora),
-                            selected = filter.diasporaOnly,
-                            selectedDesc = selectedDesc,
-                            notSelectedDesc = notSelectedDesc,
-                            onClick = onToggleDiaspora,
-                        )
-                    }
-                    item {
-                        AccessibleChip(
-                            label = stringResource(R.string.home_filter_recent_added),
-                            selected = filter.recentlyAddedOnly,
-                            selectedDesc = selectedDesc,
-                            notSelectedDesc = notSelectedDesc,
-                            onClick = onToggleRecentlyAdded,
-                        )
-                    }
-                    if (!filter.isEmpty) {
-                        item {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("home_catalog_list"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 12.dp),
+        ) {
+            item(key = "home_header") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.home_heading),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.accessibleHeading(),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.catalog_stats_summary,
+                            uiState.catalogStats.totalStations,
+                            uiState.catalogStats.countryCount,
+                            uiState.catalogStats.cityCount,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                    )
+
+                    if (uiState.canNavigateFolderBack) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             OutlinedButton(
-                                onClick = onResetFilters,
+                                onClick = onNavigateBack,
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
+                                    .testTag("catalog_folder_back_button")
                                     .accessibleFocusRing(),
                             ) {
-                                Text(stringResource(R.string.home_clear_filters))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 4.dp),
+                                )
+                                Text(stringResource(R.string.catalog_folder_back))
+                            }
+                            Text(
+                                text = folderDisplayTitle(currentFolder),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .accessibleHeading(),
+                            )
+                        }
+                    } else {
+                        // Clean, simple 3-shortcut row (preserves direct Ex-YU tap & minimal clutter)
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            item {
+                                AccessibleChip(
+                                    label = stringResource(R.string.home_filter_all),
+                                    selected = currentFolder == CatalogFolderNode.Root,
+                                    selectedDesc = selectedDesc,
+                                    notSelectedDesc = notSelectedDesc,
+                                    onClick = onResetFilters,
+                                )
+                            }
+                            if (catalogScope != CatalogScope.WORLD_ONLY) {
+                                item {
+                                    AccessibleChip(
+                                        label = stringResource(R.string.home_filter_exyu),
+                                        selected = currentFolder == CatalogFolderNode.ExYuFolder,
+                                        selectedDesc = selectedDesc,
+                                        notSelectedDesc = notSelectedDesc,
+                                        onClick = onToggleExYu,
+                                    )
+                                }
+                            }
+                            if (catalogScope == CatalogScope.ALL) {
+                                item {
+                                    AccessibleChip(
+                                        label = stringResource(R.string.home_filter_diaspora),
+                                        selected = currentFolder == CatalogFolderNode.DiasporaFolder,
+                                        selectedDesc = selectedDesc,
+                                        notSelectedDesc = notSelectedDesc,
+                                        onClick = onToggleDiaspora,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Continents row
-        if (uiState.continents.isNotEmpty()) {
-            item(key = "facet_continents") {
-                FacetFilterRow(
-                    title = stringResource(R.string.home_filter_continents),
-                    items = uiState.continents.map { item ->
-                        item.copy(label = localizedContinentLabel(item.key))
-                    },
-                    selectedKey = filter.continent,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onSelect = onSelectContinent,
-                )
-            }
-        }
-
-        // Countries row (XYU logical group first, followed alphabetically by all other countries with no repetition)
-        if (uiState.countries.isNotEmpty()) {
-            val primarySelectedCountryKey = if (filter.xyuGroupExpanded) {
-                XyuCountryOrganizer.XYU_GROUP_KEY
-            } else {
-                filter.country
-            }
-            item(key = "facet_countries") {
-                FacetFilterRow(
-                    title = stringResource(R.string.home_filter_country_label),
-                    items = uiState.countries,
-                    selectedKey = primarySelectedCountryKey,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onSelect = onSelectCountry,
-                )
-            }
-        }
-
-        // XYU sub-countries row (exact fixed order: Serbia, Montenegro, Bosnia and Herzegovina, Slovenia, North Macedonia, Croatia)
-        if (filter.xyuGroupExpanded && uiState.xyuCountries.isNotEmpty()) {
-            item(key = "facet_xyu_countries") {
-                FacetFilterRow(
-                    title = stringResource(R.string.home_xyu_countries_label),
-                    items = uiState.xyuCountries,
-                    selectedKey = filter.country,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onSelect = onSelectCountry,
-                )
-            }
-        }
-
-        // Cities row (appears whenever a country is selected)
-        if (uiState.cities.isNotEmpty()) {
-            item(key = "facet_cities") {
-                FacetFilterRow(
-                    title = stringResource(R.string.home_filter_city_label),
-                    items = uiState.cities,
-                    selectedKey = filter.city,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onSelect = onSelectCity,
-                )
-            }
-        }
-
-        // Categories row
-        if (uiState.categories.isNotEmpty()) {
-            item(key = "facet_categories") {
-                FacetFilterRow(
-                    title = stringResource(R.string.home_filter_category_label),
-                    items = uiState.categories,
-                    selectedKey = filter.category,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onSelect = onSelectCategory,
-                )
-            }
-        }
-
-        // Genres row
-        if (uiState.genres.isNotEmpty()) {
-            item(key = "facet_genres") {
-                FacetFilterRow(
-                    title = stringResource(R.string.home_filter_genre_label),
-                    items = uiState.genres,
-                    selectedKey = filter.genre,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onSelect = onSelectGenre,
-                )
-            }
-        }
-
-        when {
-            uiState.isCatalogLoading -> {
-                item {
-                    Row(
-                        modifier = Modifier.padding(vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                        Text(
-                            text = stringResource(R.string.catalog_loading),
-                            modifier = Modifier.politeLiveRegion(),
-                        )
-                    }
-                }
-            }
-
-            uiState.stations.isEmpty() -> {
-                item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = stringResource(R.string.home_empty_title),
-                                style = MaterialTheme.typography.titleMedium,
+            // Hierarchical Folder & Subfolder browser (replaces cluttered horizontal chip rows)
+            when (currentFolder) {
+                CatalogFolderNode.Root -> {
+                    if (catalogScope != CatalogScope.WORLD_ONLY) {
+                        val exYuCount = uiState.xyuCountries.sumOf { it.count }
+                        item(key = "folder_exyu_root") {
+                            CatalogFolderCard(
+                                title = stringResource(R.string.catalog_folder_exyu),
+                                subtitle = if (exYuCount > 0) {
+                                    stringResource(R.string.catalog_folder_stations_count, exYuCount)
+                                } else {
+                                    ""
+                                },
+                                onClick = { onOpenFolder(CatalogFolderNode.ExYuFolder) },
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(R.string.home_empty_body),
-                                style = MaterialTheme.typography.bodyMedium,
+                        }
+                        items(uiState.xyuCountries, key = { "root_xyu_${it.key}" }) { country ->
+                            CatalogFolderCard(
+                                title = country.label,
+                                subtitle = stringResource(R.string.catalog_folder_stations_count, country.count),
+                                onClick = {
+                                    onOpenFolder(
+                                        CatalogFolderNode.CountryFolder(
+                                            countryKey = country.key,
+                                            countryLabel = country.label,
+                                            fromExYu = true,
+                                        )
+                                    )
+                                },
+                            )
+                        }
+                    }
+
+                    if (catalogScope != CatalogScope.DOMESTIC_ONLY) {
+                        item(key = "folder_world_root") {
+                            CatalogFolderCard(
+                                title = stringResource(R.string.catalog_folder_world),
+                                subtitle = stringResource(
+                                    R.string.catalog_folder_stations_count,
+                                    uiState.continents.sumOf { it.count },
+                                ),
+                                onClick = { onOpenFolder(CatalogFolderNode.WorldContinents) },
+                            )
+                        }
+                    }
+
+                    if (catalogScope == CatalogScope.ALL) {
+                        item(key = "folder_diaspora_root") {
+                            CatalogFolderCard(
+                                title = stringResource(R.string.catalog_folder_diaspora),
+                                subtitle = "",
+                                onClick = { onOpenFolder(CatalogFolderNode.DiasporaFolder) },
                             )
                         }
                     }
                 }
+
+                CatalogFolderNode.ExYuFolder -> {
+                    item(key = "exyu_search_box") {
+                        OutlinedTextField(
+                            value = uiState.exYuSearchQuery,
+                            onValueChange = onExYuSearchQueryChanged,
+                            label = { Text(stringResource(R.string.catalog_search_in_exyu)) },
+                            singleLine = true,
+                            trailingIcon = {
+                                if (uiState.exYuSearchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { onExYuSearchQueryChanged("") },
+                                        modifier = Modifier.size(48.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Clear,
+                                            contentDescription = stringResource(R.string.search_clear),
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("exyu_search_input"),
+                        )
+                    }
+                    if (uiState.exYuSearchQuery.isBlank()) {
+                        items(uiState.xyuCountries, key = { "exyu_country_${it.key}" }) { country ->
+                            CatalogFolderCard(
+                                title = country.label,
+                                subtitle = stringResource(R.string.catalog_folder_stations_count, country.count),
+                                onClick = {
+                                    onOpenFolder(
+                                        CatalogFolderNode.CountryFolder(
+                                            countryKey = country.key,
+                                            countryLabel = country.label,
+                                            fromExYu = true,
+                                        )
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
+                CatalogFolderNode.WorldContinents -> {
+                    items(uiState.continents, key = { "continent_${it.key}" }) { continent ->
+                        CatalogFolderCard(
+                            title = localizedContinentLabel(continent.key),
+                            subtitle = stringResource(R.string.catalog_folder_stations_count, continent.count),
+                            onClick = {
+                                onOpenFolder(CatalogFolderNode.ContinentCountries(continent.key))
+                            },
+                        )
+                    }
+                }
+
+                is CatalogFolderNode.ContinentCountries -> {
+                    items(uiState.worldCountries, key = { "world_country_${it.key}" }) { country ->
+                        CatalogFolderCard(
+                            title = country.label,
+                            subtitle = stringResource(R.string.catalog_folder_stations_count, country.count),
+                            onClick = {
+                                onOpenFolder(
+                                    CatalogFolderNode.CountryFolder(
+                                        countryKey = country.key,
+                                        countryLabel = country.label,
+                                        fromExYu = false,
+                                        fromContinent = currentFolder.continentKey,
+                                    )
+                                )
+                            },
+                        )
+                    }
+                }
+
+                is CatalogFolderNode.CountryFolder -> {
+                    items(uiState.cities, key = { "city_${currentFolder.countryKey}_${it.key}" }) { city ->
+                        CatalogFolderCard(
+                            title = city.label,
+                            subtitle = stringResource(R.string.catalog_folder_stations_count, city.count),
+                            onClick = {
+                                onOpenFolder(
+                                    CatalogFolderNode.CityStations(
+                                        countryKey = currentFolder.countryKey,
+                                        countryLabel = currentFolder.countryLabel,
+                                        cityKey = city.key,
+                                        cityLabel = city.label,
+                                    )
+                                )
+                            },
+                        )
+                    }
+                }
+
+                is CatalogFolderNode.CityStations,
+                CatalogFolderNode.DiasporaFolder,
+                CatalogFolderNode.AllStationsFolder -> Unit
             }
 
-            else -> {
-                items(uiState.stations, key = { it.stationUuid }) { station ->
-                    StationCard(
-                        station = station,
-                        playbackState = playbackState,
-                        isFavorite = favoriteUuids.contains(station.stationUuid),
-                        talkBackVerbose = talkBackVerbose,
-                        onPlayOrStop = { onStationActivated(station) },
-                        onToggleFavorite = { onToggleFavorite(station) },
-                        onCopyStreamUrl = { onCopyStreamUrl(station) },
-                    )
+            // Stations section heading
+            item(key = "stations_section_heading") {
+                val sectionTitle = when (currentFolder) {
+                    is CatalogFolderNode.CountryFolder ->
+                        stringResource(R.string.catalog_folder_all_in_country, currentFolder.countryLabel)
+                    is CatalogFolderNode.ContinentCountries ->
+                        stringResource(
+                            R.string.catalog_folder_all_in_continent,
+                            localizedContinentLabel(currentFolder.continentKey),
+                        )
+                    is CatalogFolderNode.CityStations -> "${currentFolder.cityLabel} — ${currentFolder.countryLabel}"
+                    CatalogFolderNode.ExYuFolder -> stringResource(R.string.catalog_folder_exyu)
+                    CatalogFolderNode.DiasporaFolder -> stringResource(R.string.catalog_folder_diaspora)
+                    else -> stringResource(R.string.catalog_folder_all_stations)
+                }
+                Text(
+                    text = sectionTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .accessibleHeading(),
+                )
+            }
+
+            when {
+                uiState.isCatalogLoading -> {
+                    item {
+                        Row(
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                            Text(
+                                text = stringResource(R.string.catalog_loading),
+                                modifier = Modifier.politeLiveRegion(),
+                            )
+                        }
+                    }
+                }
+
+                uiState.stations.isEmpty() -> {
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = stringResource(R.string.home_empty_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = stringResource(R.string.home_empty_body),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    items(uiState.stations, key = { it.stationUuid }) { station ->
+                        StationCard(
+                            station = station,
+                            playbackState = playbackState,
+                            isFavorite = isStationFavorite(station),
+                            talkBackVerbose = talkBackVerbose,
+                            onPlayOrStop = { onStationActivated(station) },
+                            onToggleFavorite = { onToggleFavorite(station) },
+                            onCopyStreamUrl = { onCopyStreamUrl(station) },
+                        )
+                    }
                 }
             }
         }
@@ -1136,41 +1641,62 @@ private fun HomeCatalogSection(
 }
 
 @Composable
-private fun FacetFilterRow(
+private fun CatalogFolderCard(
     title: String,
-    items: List<FacetItem>,
-    selectedKey: String?,
-    selectedDesc: String,
-    notSelectedDesc: String,
-    onSelect: (String?) -> Unit,
+    subtitle: String,
+    onClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.padding(top = 6.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier
-                .padding(bottom = 2.dp)
-                .accessibleHeading(),
-        )
-        LazyRow(
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .accessibleFocusRing()
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (subtitle.isNotBlank()) "$title, $subtitle" else title
+            },
+    ) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { paneTitle = title },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(end = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(items, key = { it.key }) { item ->
-                val isSelected = selectedKey == item.key
-                AccessibleChip(
-                    label = "${item.label} (${item.count})",
-                    selected = isSelected,
-                    selectedDesc = selectedDesc,
-                    notSelectedDesc = notSelectedDesc,
-                    onClick = { onSelect(item.key) },
-                )
+            Icon(
+                imageVector = Icons.Rounded.Folder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall)
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
+}
+
+@Composable
+private fun folderDisplayTitle(folder: CatalogFolderNode): String = when (folder) {
+    CatalogFolderNode.Root -> stringResource(R.string.home_heading)
+    CatalogFolderNode.ExYuFolder -> stringResource(R.string.catalog_folder_exyu)
+    CatalogFolderNode.WorldContinents -> stringResource(R.string.catalog_folder_world)
+    is CatalogFolderNode.ContinentCountries -> localizedContinentLabel(folder.continentKey)
+    is CatalogFolderNode.CountryFolder -> folder.countryLabel
+    is CatalogFolderNode.CityStations -> "${folder.cityLabel} (${folder.countryLabel})"
+    CatalogFolderNode.DiasporaFolder -> stringResource(R.string.catalog_folder_diaspora)
+    CatalogFolderNode.AllStationsFolder -> stringResource(R.string.catalog_folder_all_stations)
 }
 
 @Composable
@@ -1212,18 +1738,18 @@ private fun SearchSection(
     results: List<RadioStation>,
     focusRequestCount: Int,
     playbackState: PlaybackUiState,
-    favoriteUuids: Set<String>,
+    listState: LazyListState,
+    isStationFavorite: (RadioStation) -> Boolean,
     talkBackVerbose: Boolean,
     focusRequester: FocusRequester,
     onQueryChanged: (String) -> Unit,
     onSearchClearedAnnouncement: () -> Unit,
     onScopeChanged: (SearchScope) -> Unit,
+    onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
 ) {
-    // Keep TextFieldValue synchronously in Compose state so Backspace, Delete, caret movement,
-    // and single-character editing never conflict with asynchronous StateFlow search updates.
     var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length)))
     }
@@ -1242,6 +1768,9 @@ private fun SearchSection(
     val searchFieldDesc = stringResource(R.string.search_field_label)
     val selectedDesc = stringResource(R.string.state_selected)
     val notSelectedDesc = stringResource(R.string.state_not_selected)
+    val showScrollTop by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 1 }
+    }
 
     Text(
         text = stringResource(R.string.search_heading),
@@ -1347,6 +1876,23 @@ private fun SearchSection(
         }
 
         else -> {
+            if (showScrollTop) {
+                OutlinedButton(
+                    onClick = onScrollToTop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                    Text(stringResource(R.string.catalog_scroll_top))
+                }
+            }
             Text(
                 text = stringResource(R.string.search_results_count, results.size),
                 style = MaterialTheme.typography.bodySmall,
@@ -1356,6 +1902,7 @@ private fun SearchSection(
                     .politeLiveRegion(),
             )
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 12.dp),
@@ -1364,7 +1911,7 @@ private fun SearchSection(
                     StationCard(
                         station = station,
                         playbackState = playbackState,
-                        isFavorite = favoriteUuids.contains(station.stationUuid),
+                        isFavorite = isStationFavorite(station),
                         talkBackVerbose = talkBackVerbose,
                         onPlayOrStop = { onStationActivated(station) },
                         onToggleFavorite = { onToggleFavorite(station) },
@@ -1383,7 +1930,8 @@ private fun FavoritesAndCustomSection(
     favorites: List<RadioStation>,
     customStations: List<RadioStation>,
     playbackState: PlaybackUiState,
-    favoriteUuids: Set<String>,
+    listState: LazyListState,
+    isStationFavorite: (RadioStation) -> Boolean,
     talkBackVerbose: Boolean,
     onSelectCategory: (String?) -> Unit,
     onOpenNewCategory: () -> Unit,
@@ -1402,6 +1950,7 @@ private fun FavoritesAndCustomSection(
     val addCustomDesc = stringResource(R.string.action_add_custom_station_desc)
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 12.dp),
@@ -1419,7 +1968,6 @@ private fun FavoritesAndCustomSection(
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
             )
 
-            // Action row: New category + Add custom station
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1465,7 +2013,6 @@ private fun FavoritesAndCustomSection(
                 Text(stringResource(R.string.action_import_station_file))
             }
 
-            // Favorite categories filter chips
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1482,8 +2029,13 @@ private fun FavoritesAndCustomSection(
                     )
                 }
                 items(categories, key = { it.id }) { cat ->
+                    val label = if (cat.id == FavoriteStation.DEFAULT_CATEGORY_ID) {
+                        stringResource(R.string.favorites_default_category_name)
+                    } else {
+                        cat.name
+                    }
                     AccessibleChip(
-                        label = cat.name,
+                        label = label,
                         selected = selectedCategoryId == cat.id,
                         selectedDesc = selectedDesc,
                         notSelectedDesc = notSelectedDesc,
@@ -1492,7 +2044,6 @@ private fun FavoritesAndCustomSection(
                 }
             }
 
-            // Optional delete button for active custom category (never deletes 'default')
             val activeCustomCategory = categories.firstOrNull {
                 it.id == selectedCategoryId && it.id != FavoriteStation.DEFAULT_CATEGORY_ID
             }
@@ -1535,7 +2086,6 @@ private fun FavoritesAndCustomSection(
             }
         }
 
-        // My Custom Stations section
         if (customStations.isNotEmpty()) {
             item {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -1549,7 +2099,7 @@ private fun FavoritesAndCustomSection(
                 StationCard(
                     station = station,
                     playbackState = playbackState,
-                    isFavorite = favoriteUuids.contains(station.stationUuid),
+                    isFavorite = isStationFavorite(station),
                     talkBackVerbose = talkBackVerbose,
                     onPlayOrStop = { onStationActivated(station, customStations) },
                     onToggleFavorite = { onToggleFavorite(station) },
@@ -1567,7 +2117,8 @@ private fun RecentSection(
     recentStations: List<RadioStation>,
     historyEnabled: Boolean,
     playbackState: PlaybackUiState,
-    favoriteUuids: Set<String>,
+    listState: LazyListState,
+    isStationFavorite: (RadioStation) -> Boolean,
     talkBackVerbose: Boolean,
     onStationActivated: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
@@ -1623,6 +2174,7 @@ private fun RecentSection(
         )
     } else {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 12.dp),
@@ -1631,7 +2183,7 @@ private fun RecentSection(
                 StationCard(
                     station = station,
                     playbackState = playbackState,
-                    isFavorite = favoriteUuids.contains(station.stationUuid),
+                    isFavorite = isStationFavorite(station),
                     talkBackVerbose = talkBackVerbose,
                     onPlayOrStop = { onStationActivated(station) },
                     onToggleFavorite = { onToggleFavorite(station) },

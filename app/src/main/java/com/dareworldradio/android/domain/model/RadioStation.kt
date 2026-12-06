@@ -80,7 +80,7 @@ data class CatalogStats(
     val continentCount: Int = 0,
     val countryCount: Int = 0,
     val cityCount: Int = 0,
-    val catalogVersion: String = "2.7.0",
+    val catalogVersion: String = "2.8.0",
 )
 
 data class CatalogManifest(
@@ -104,6 +104,7 @@ data class BrowseFilter(
     val genre: String? = null,
     val category: String? = null,
     val exYuOnly: Boolean = false,
+    val worldOnly: Boolean = false,
     val diasporaOnly: Boolean = false,
     val xyuGroupExpanded: Boolean = false,
     val recentlyAddedOnly: Boolean = false,
@@ -115,9 +116,47 @@ data class BrowseFilter(
             genre == null &&
             category == null &&
             !exYuOnly &&
+            !worldOnly &&
             !diasporaOnly &&
             !xyuGroupExpanded &&
             !recentlyAddedOnly
+}
+
+enum class CatalogScope {
+    ALL,
+    DOMESTIC_ONLY,
+    WORLD_ONLY;
+
+    companion object {
+        fun fromName(name: String?): CatalogScope =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: ALL
+    }
+}
+
+enum class RecordingMode {
+    SINGLE_FILE,
+    SPLIT_BY_TRACK;
+
+    companion object {
+        fun fromName(name: String?): RecordingMode =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: SINGLE_FILE
+    }
+}
+
+enum class EqualizerPreset(val bandsDb: List<Int>) {
+    NORMAL(listOf(0, 0, 0, 0, 0)),
+    BASS_BOOST(listOf(6, 4, 0, 0, 0)),
+    TREBLE_BOOST(listOf(0, 0, 1, 4, 6)),
+    POP(listOf(-1, 2, 4, 2, -1)),
+    ROCK(listOf(4, 2, -1, 2, 4)),
+    JAZZ(listOf(3, 1, -1, 2, 3)),
+    CLASSICAL(listOf(3, 2, 0, 2, 3)),
+    CUSTOM(listOf(0, 0, 0, 0, 0));
+
+    companion object {
+        fun fromName(name: String?): EqualizerPreset =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: NORMAL
+    }
 }
 
 enum class SearchScope {
@@ -260,6 +299,7 @@ enum class AppThemeMode {
 enum class AppLanguage(val tag: String) {
     SR_LATN("sr-Latn"),
     SR_CYRL("sr-Cyrl"),
+    SL("sl"),
     EN("en");
 
     companion object {
@@ -295,11 +335,19 @@ data class AppSettings(
     val language: AppLanguage = AppLanguage.SR_LATN,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val textScale: TextScaleOption = TextScaleOption.NORMAL,
+    val catalogScope: CatalogScope = CatalogScope.ALL,
     val autoReconnect: Boolean = true,
+    val autoResumeAfterCall: Boolean = true,
     val saveListeningHistory: Boolean = true,
     val talkBackVerbose: Boolean = true,
     val exitBehavior: AppExitBehavior = AppExitBehavior.CONTINUE_IN_BACKGROUND,
     val stopOnBluetoothDisconnect: Boolean = false,
+    val equalizerEnabled: Boolean = false,
+    val equalizerPreset: EqualizerPreset = EqualizerPreset.NORMAL,
+    val equalizerCustomBandsDb: List<Int> = listOf(0, 0, 0, 0, 0),
+    val alcEnabled: Boolean = false,
+    val recordingMode: RecordingMode = RecordingMode.SINGLE_FILE,
+    val recordingFolderUri: String = "",
     val autoUpdateCheckEnabled: Boolean = true,
     val lastUpdateCheckUtc: String = "",
     val lastUpdateStatus: String = "",

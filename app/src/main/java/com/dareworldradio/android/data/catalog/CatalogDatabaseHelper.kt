@@ -294,7 +294,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         return list
     }
 
-    fun getCountries(continent: String? = null, exYuOnly: Boolean = false): List<FacetItem> {
+    fun getCountries(
+        continent: String? = null,
+        exYuOnly: Boolean = false,
+        worldOnly: Boolean = false,
+    ): List<FacetItem> {
         val whereParts = mutableListOf("country != ''")
         val args = mutableListOf<String>()
         if (!continent.isNullOrBlank()) {
@@ -303,6 +307,8 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
         if (exYuOnly) {
             whereParts.add("country_code IN ('RS','BA','HR','ME','MK','SI')")
+        } else if (worldOnly) {
+            whereParts.add("country_code NOT IN ('RS','BA','HR','ME','MK','SI')")
         }
         val sql = """
             SELECT country, MAX(country_code) AS cc, COUNT(*) AS cnt
@@ -399,6 +405,8 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
         if (filter.exYuOnly || (filter.xyuGroupExpanded && filter.country.isNullOrBlank())) {
             where.add("(country_code IN ('RS','ME','BA','SI','MK','HR') OR categories LIKE '%exyu%')")
+        } else if (filter.worldOnly) {
+            where.add("country_code NOT IN ('RS','ME','BA','SI','MK','HR')")
         }
         if (filter.diasporaOnly) {
             where.add("categories LIKE '%diaspora%'")

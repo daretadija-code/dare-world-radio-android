@@ -145,6 +145,7 @@
     <string name="settings_language_heading">Језик апликације</string>
     <string name="language_sr_latn">Srpski (latinica)</string>
     <string name="language_sr_cyrl">Српски (ћирилица)</string>
+    <string name="language_sl">Slovenščina</string>
     <string name="language_en">English</string>
     <string name="announce_language_changed">Језик промењен на %1$s</string>
 
@@ -288,4 +289,107 @@
     <string name="home_xyu_countries_label">XYU — Државе</string>
     <string name="update_play_store_notice">Апликација је инсталирана путем Google Play продавнице. Ажурирање се обавља преко Google Play система.</string>
     <string name="update_action_open_play_store">Ажурирај преко Google Play-а</string>
+
+    <!-- v2.8.0 -->
+    <string name="catalog_scope_heading">Приказ каталога станица</string>
+    <string name="catalog_scope_all">Све станице</string>
+    <string name="catalog_scope_domestic">Само домаће станице (Ex-Yu)</string>
+    <string name="catalog_scope_world">Само светске станице</string>
+    <string name="catalog_folder_exyu">Ex-Yu радио станице</string>
+    <string name="catalog_folder_world">Светске радио станице</string>
+    <string name="catalog_folder_diaspora">Дијаспора</string>
+    <string name="catalog_folder_all_stations">Све радио станице</string>
+    <string name="catalog_folder_all_in_country">Све станице у држави: %1$s</string>
+    <string name="catalog_folder_all_in_continent">Све станице на континенту: %1$s</string>
+    <string name="catalog_folder_back">Назад</string>
+    <string name="catalog_folder_stations_count">%1$d станица</string>
+    <string name="catalog_scroll_top">На почетак листе</string>
+    <string name="announce_scrolled_to_top">Повратак на почетак листе</string>
+    <string name="catalog_search_in_exyu">Претражи Ex-Yu станице</string>
+
+    <string name="favorites_default_category_name">Опште</string>
+    <string name="favorites_remove_confirm_title">Уклањање из омиљених</string>
+    <string name="favorites_remove_confirm_body">Да ли сте сигурни да желите да уклоните ову станицу из омиљених? (%1$s)</string>
+    <string name="favorites_remove_confirm_yes">Да, уклони</string>
+    <string name="favorites_remove_confirm_cancel">Одустани</string>
+    <string name="action_export_favorites_csv">Извези омиљене (CSV)</string>
+    <string name="favorites_import_confirm_title">Потврда увоза омиљених</string>
+    <string name="favorites_import_confirm_body">Увести %1$d нових омиљених станица? Прескочено дупликата: %2$d, неисправних адреса: %3$d. Постојеће омиљене остају сачуване.</string>
+    <string name="favorites_import_confirm_yes">Да, увези</string>
+    <string name="favorites_import_none_new">Нема нових станица за увоз (дупликати: %1$d, неисправне адресе: %2$d).</string>
+    <string name="settings_sync_formats_note">За пренос из ExYu Radio или RadioBox апликације припремите стандардни CSV или JSON фајл са колонама name, url, country, city (апликација никада не приступа приватним базама других апликација).</string>
+
+    <string name="setting_auto_resume_call">Аутоматски настави репродукцију после позива</string>
+    <string name="setting_auto_resume_call_desc">Аутоматски наставља радио када се телефонски позив заврши</string>
+    <string name="announce_auto_resume_call_on">Аутоматски наставак после позива је укључен</string>
+    <string name="announce_auto_resume_call_off">Аутоматски наставак после позива је искључен</string>
+
+    <string name="recording_section_heading">Снимач радијских станица</string>
+    <string name="recording_start">Покрени снимање</string>
+    <string name="recording_stop">Заустави снимање</string>
+    <string name="recording_active_label">Снимање: %1$s • %2$s • %3$s</string>
+    <string name="recording_mode_label">Начин снимања</string>
+    <string name="recording_mode_single">Један фајл</string>
+    <string name="recording_mode_split">Аутоматско раздвајање по песмама</string>
+    <string name="recording_folder_label">Фолдер за снимке: %1$s</string>
+    <string name="recording_folder_default">Music/DareWorldRadio (подразумевано)</string>
+    <string name="recording_choose_folder">Изабери фолдер за снимке</string>
+    <string name="recording_notification_channel">Снимање радија</string>
+    <string name="recording_notification_title">Снимање: %1$s</string>
+    <string name="recording_notification_body">Трајање: %1$s • Величина: %2$s</string>
+    <string name="recording_saved_announce">Снимак сачуван: %1$s</string>
+    <string name="recording_stopped_empty">Снимање заустављено (празан фајл није сачуван).</string>
+    <string name="recording_error_announce">Грешка при снимању: %1$s</string>
+    <string name="recording_track_split_announce">Нова песма — снимак раздвојен: %1$s</string>
+    <string name="recording_quality_label">Квалитет стрима: %1$s</string>
+
+    <string name="rec_timer_heading">Тајмер за снимање</string>
+    <string name="rec_timer_schedule_btn">Закажи снимање</string>
+    <string name="rec_timer_cancel_btn">Откажи заказано снимање</string>
+    <string name="rec_timer_active_summary">Заказано: %1$s у %2$s (%3$d мин)</string>
+    <string name="rec_timer_none">Нема заказаног снимања</string>
+    <string name="rec_timer_start_time_label">Време почетка (HH:MM)</string>
+    <string name="rec_timer_duration_label">Трајање (мин)</string>
+    <string name="rec_timer_station_label">Станица: %1$s</string>
+    <string name="rec_timer_scheduled_announce">Снимање заказано за %1$s у %2$s (%3$d минута).</string>
+    <string name="rec_timer_cancelled_announce">Заказано снимање је отказано.</string>
+
+    <string name="alarm_heading">Радио аларм</string>
+    <string name="alarm_set_btn">Подеси аларм</string>
+    <string name="alarm_cancel_btn">Искључи аларм</string>
+    <string name="alarm_active_summary">Аларм активан: %1$s • %2$s (%3$s)</string>
+    <string name="alarm_none">Аларм није подешен</string>
+    <string name="alarm_time_label">Време (HH:MM)</string>
+    <string name="alarm_repeat_daily">Понављај сваког дана</string>
+    <string name="alarm_once_label">Једнократни</string>
+    <string name="alarm_daily_label">Сваког дана</string>
+    <string name="alarm_volume_label">Јачина звука аларма: %1$d%%</string>
+    <string name="alarm_gradual_volume">Постепено појачавање звука</string>
+    <string name="alarm_station_label">Станица за буђење: %1$s</string>
+    <string name="alarm_snooze_btn">Одложи (10 мин)</string>
+    <string name="alarm_dismiss_btn">Искључи аларм</string>
+    <string name="alarm_ringing_title">Dare World Radio — Аларм</string>
+    <string name="alarm_ringing_body">Буђење уз станицу: %1$s</string>
+    <string name="alarm_scheduled_announce">Аларм подешен за %1$s уз станицу %2$s.</string>
+    <string name="alarm_cancelled_announce">Аларм је искључен.</string>
+    <string name="alarm_notification_channel">Радио аларм</string>
+
+    <string name="eq_heading">Еквилајзер (EQ)</string>
+    <string name="eq_enable">Укључи еквилајзер</string>
+    <string name="eq_preset_label">Профил</string>
+    <string name="eq_preset_normal">Нормално</string>
+    <string name="eq_preset_bass">Bass Boost</string>
+    <string name="eq_preset_treble">Treble Boost</string>
+    <string name="eq_preset_pop">Pop</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_jazz">Jazz</string>
+    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_custom">Ручно (Custom)</string>
+    <string name="eq_band_label">Опсег %1$s: %2$d dB</string>
+
+    <string name="alc_heading">Аутоматска контрола јачине (ALC)</string>
+    <string name="alc_enable">Укључи ALC (уједначавање јачине)</string>
+    <string name="alc_enable_desc">Благо уједначава јачину звука између тиших и гласнијих станица без изобличења</string>
+    <string name="announce_alc_on">Аутоматска контрола јачине ALC је укључена</string>
+    <string name="announce_alc_off">Аутоматска контрола јачине ALC је искључена</string>
 </resources>

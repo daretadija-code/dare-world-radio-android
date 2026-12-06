@@ -129,6 +129,12 @@ class MainActivityLaunchAndAccessibilityTest {
                 composeRule.onAllNodes(hasText("Језик апликације")).fetchSemanticsNodes().isNotEmpty()
             }
 
+            // Switch to Slovenian and verify immediate live re-localization
+            composeRule.onNodeWithText("Slovenščina").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                composeRule.onAllNodes(hasText("Priljubljene")).fetchSemanticsNodes().isNotEmpty()
+            }
+
             // Switch to English and verify immediate live re-localization
             composeRule.onNodeWithText("English").performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 5_000L) {
@@ -291,6 +297,18 @@ class MainActivityLaunchAndAccessibilityTest {
             assertEquals("ME", srpskiRadioPg.countryCode)
             assertEquals("Podgorica", srpskiRadioPg.city)
             assertEquals("https://montestream.xyz/listen/srpska_rtv/radio.mp3", srpskiRadioPg.effectiveStreamUrl)
+
+            val bnRadio = runBlocking { app.container.catalogRepository.getStationByUuid("961d91a2-0601-11e8-ae97-52543be04c81") }
+            assertTrue("BN Radio Bijeljina must exist in bundled catalog v2.8.0", bnRadio != null)
+            assertEquals("BN Radio Bijeljina", bnRadio!!.name)
+            assertEquals("BA", bnRadio.countryCode)
+            assertEquals("Bijeljina", bnRadio.city)
+            assertEquals("https://stream.radiobn.net/;.mp3", bnRadio.effectiveStreamUrl)
+
+            // Verify v2.8.0 TalkBack-accessible switches (Auto-resume after call, EQ, ALC)
+            composeRule.onNodeWithTag("setting_auto_resume_call_switch").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("setting_eq_enable_switch").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("setting_alc_enable_switch").performScrollTo().assertIsDisplayed()
 
             // 4. Verify App Updates section in Settings has TalkBack semantics and persists auto-check toggle
             val autoUpdateSwitch = composeRule.onNodeWithTag("setting_auto_update_switch")

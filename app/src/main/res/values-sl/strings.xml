@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dare World Radio</string>
+    <string name="app_author">Avtor: Darko Tadić</string>
+    <string name="app_version_label">Različica %1$s</string>
+    <string name="app_about_heading">O aplikaciji Dare World Radio</string>
+    <string name="app_about_summary">Brezplačen in dostopen predvajalnik svetovnih internetnih radijskih postaj avtorja Darka Tadića s katalogom SQLite brez povezave, iskanjem FTS5, popolno podporo za TalkBack in predvajanjem v ozadju Media3.</string>
+
+    <!-- Navigation tabs -->
+    <string name="nav_home">Katalog</string>
+    <string name="nav_search">Iskanje</string>
+    <string name="nav_favorites">Priljubljene</string>
+    <string name="nav_recent">Nedavno</string>
+    <string name="nav_settings">Nastavitve</string>
+    <string name="nav_bar_label">Glavna navigacija</string>
+
+    <!-- Home & Full Catalog Browsing -->
+    <string name="home_heading">Katalog radijskih postaj</string>
+    <string name="catalog_stats_summary">%1$d postaj • %2$d držav • %3$d mest</string>
+    <string name="catalog_loading">Priprava svetovnega kataloga radijskih postaj…</string>
+    <string name="catalog_refresh">Osveži iz Radio Browser</string>
+    <string name="catalog_refresh_desc">Prenesi najnovejše delujoče postaje iz spletnega kataloga Radio Browser</string>
+    <string name="catalog_refresh_success">V katalog naloženih %1$d postaj.</string>
+    <string name="catalog_refresh_error">Postaj ni bilo mogoče osvežiti: %1$s</string>
+    <string name="catalog_ota_update">Preveri posodobitev kataloga (SHA-256)</string>
+    <string name="catalog_ota_desc">Prenesi in preveri najnovejši stisnjen katalog iz GitHuba brez ponovne namestitve aplikacije</string>
+    <string name="catalog_ota_success">Katalog posodobljen na %1$s (%2$d postaj, SHA-256 preverjeno).</string>
+    <string name="catalog_ota_error">Posodobitev kataloga ni uspela: %1$s</string>
+
+    <!-- Browse hierarchy filters -->
+    <string name="home_filter_all">Vse</string>
+    <string name="home_filter_exyu">Ex-YU</string>
+    <string name="home_filter_recent_added">Najnovejše</string>
+    <string name="home_filter_continents">Celine</string>
+    <string name="home_filter_country_label">Države</string>
+    <string name="home_filter_city_label">Mesta</string>
+    <string name="home_filter_genre_label">Zvrsti</string>
+    <string name="home_filter_category_label">Kategorije</string>
+    <string name="home_clear_filters">Ponastavi filtre</string>
+    <string name="home_random_station">Naključna postaja</string>
+    <string name="home_random_station_desc">Predvajaj naključno radijsko postajo iz kataloga</string>
+    <string name="home_empty_title">Nobena postaja ne ustreza izbranemu filtru</string>
+    <string name="home_empty_body">Ponastavite filtre ali tapnite Osveži za nalaganje postaj.</string>
+
+    <!-- Continent labels -->
+    <string name="continent_europe">Evropa</string>
+    <string name="continent_north_america">Severna Amerika</string>
+    <string name="continent_south_america">Južna Amerika</string>
+    <string name="continent_asia">Azija</string>
+    <string name="continent_africa">Afrika</string>
+    <string name="continent_oceania">Oceanija</string>
+    <string name="continent_other">Drugo</string>
+
+    <!-- Search -->
+    <string name="search_heading">Iskanje postaj</string>
+    <string name="search_field_label">Iskanje radijskih postaj</string>
+    <string name="search_placeholder">Vnesite ime postaje, državo, mesto ali zvrst</string>
+    <string name="search_clear">Počisti iskanje</string>
+    <string name="search_cleared">Iskanje počiščeno.</string>
+    <string name="search_scope_heading">Filter iskanja</string>
+    <string name="search_scope_all">Vsa polja</string>
+    <string name="search_scope_name">Ime postaje</string>
+    <string name="search_scope_country">Država</string>
+    <string name="search_scope_city">Mesto</string>
+    <string name="search_scope_genre">Zvrst</string>
+    <string name="search_results_count">Najdenih %1$d radijskih postaj</string>
+    <string name="search_prompt">Vnesite iskalni pojem ali izberite filter zgoraj.</string>
+    <string name="search_empty_results">Nobena radijska postaja ne ustreza vašemu iskanju.</string>
+
+    <!-- Favorites, Categories & Custom Stations -->
+    <string name="favorites_heading">Priljubljene in moje postaje</string>
+    <string name="favorites_count">%1$d priljubljenih postaj</string>
+    <string name="favorites_empty">V tej kategoriji še ni priljubljenih postaj. Uporabite gumb za priljubljene na kateri koli postaji.</string>
+    <string name="favorites_all_categories">Vse kategorije</string>
+    <string name="favorites_new_category">Nova kategorija</string>
+    <string name="favorites_new_category_desc">Ustvari novo kategorijo za priljubljene radijske postaje</string>
+    <string name="favorites_category_name_label">Ime kategorije</string>
+    <string name="favorites_category_created">Ustvarjena kategorija priljubljenih: %1$s</string>
+    <string name="favorites_category_delete">Izbriši kategorijo %1$s</string>
+    <string name="favorites_category_deleted">Izbrisana kategorija %1$s</string>
+    <string name="favorites_move_category">Premakni v kategorijo</string>
+    <string name="favorites_moved_to_category">Postaja %1$s premaknjena v %2$s</string>
+    <string name="action_add_favorite">Dodaj %1$s med priljubljene</string>
+    <string name="action_remove_favorite">Odstrani %1$s iz priljubljenih</string>
+    <string name="announce_favorite_added">Postaja %1$s je bila dodana med priljubljene</string>
+    <string name="announce_favorite_removed">Postaja %1$s je bila odstranjena iz priljubljenih</string>
+    <string name="state_favorite">Priljubljena</string>
+
+    <string name="custom_stations_heading">Moje radijske postaje (%1$d)</string>
+    <string name="action_add_custom_station">Dodaj lastno postajo</string>
+    <string name="action_add_custom_station_desc">Ročno dodaj internetni radijski tok</string>
+    <string name="dialog_add_custom_title">Dodaj lastno radijsko postajo</string>
+    <string name="field_station_name">Ime postaje (obvezno)</string>
+    <string name="field_stream_url">URL toka (http:// ali https://)</string>
+    <string name="field_country_optional">Država (neobvezno)</string>
+    <string name="field_city_optional">Mesto (neobvezno)</string>
+    <string name="field_genre_optional">Zvrst (neobvezno)</string>
+    <string name="announce_custom_added">Dodana lastna postaja: %1$s</string>
+    <string name="announce_custom_deleted">Odstranjena lastna postaja: %1$s</string>
+    <string name="action_delete_custom_station">Izbriši lastno postajo %1$s</string>
+
+    <!-- Recent / History -->
+    <string name="recent_heading">Nedavno predvajano</string>
+    <string name="recent_empty">Zgodovina poslušanja je še prazna. Postaje, ki jih predvajate, se bodo prikazale tukaj.</string>
+    <string name="recent_history_disabled">Zgodovina poslušanja je trenutno izklopljena v Nastavitvah.</string>
+    <string name="action_clear_history">Počisti zgodovino</string>
+    <string name="action_clear_history_desc">Izbriši vse nedavno predvajane postaje iz zgodovine</string>
+    <string name="dialog_clear_history_title">Počisti zgodovino poslušanja?</string>
+    <string name="dialog_clear_history_body">S tem bodo odstranjene vse nedavno predvajane postaje s te naprave. Vaše priljubljene ostanejo nedotaknjene.</string>
+    <string name="announce_history_cleared">Zgodovina poslušanja je počiščena</string>
+
+    <!-- Playback controls & Now Playing -->
+    <string name="player_region_label">Kontrole radijskega predvajalnika</string>
+    <string name="player_no_station">Nobena postaja ni izbrana</string>
+    <string name="now_playing_heading">Trenutno predvajanje</string>
+    <string name="now_playing_open_desc">Odpri podrobnosti trenutnega predvajanja za %1$s</string>
+    <string name="now_playing_track_label">Trenutna skladba ali oddaja: %1$s</string>
+    <string name="now_playing_station_info">Podrobnosti postaje</string>
+    <string name="now_playing_language_label">Jezik: %1$s</string>
+    <string name="now_playing_homepage_label">Spletna stran: %1$s</string>
+    <string name="now_playing_close">Zapri podrobnosti</string>
+    <string name="action_play">Predvajaj</string>
+    <string name="action_stop">Ustavi</string>
+    <string name="action_previous_station">Prejšnja postaja</string>
+    <string name="action_next_station">Naslednja postaja</string>
+    <string name="action_play_station">Predvajaj %1$s</string>
+    <string name="action_stop_station">Ustavi %1$s</string>
+    <string name="action_copy_url">Kopiraj URL toka</string>
+    <string name="action_copy_url_station">Kopiraj URL toka za %1$s</string>
+    <string name="announce_url_copied">URL toka je kopiran v odložišče</string>
+    <string name="state_idle">Ustavljeno</string>
+    <string name="state_connecting">Povezovanje s postajo %1$s</string>
+    <string name="state_playing">Predvajanje: %1$s</string>
+    <string name="state_error">Napaka pri predvajanju: %1$s</string>
+    <string name="state_selected">Izbrano</string>
+    <string name="state_not_selected">Ni izbrano</string>
+    <string name="state_on">Vklopljeno</string>
+    <string name="state_off">Izklopljeno</string>
+    <string name="dialog_confirm">Potrdi</string>
+    <string name="dialog_cancel">Prekliči</string>
+    <string name="dialog_save">Shrani</string>
+
+    <!-- Settings -->
+    <string name="settings_heading">Nastavitve</string>
+    <string name="settings_language_heading">Jezik</string>
+    <string name="language_sr_latn">Srpski (latinica)</string>
+    <string name="language_sr_cyrl">Српски (ћирилица)</string>
+    <string name="language_sl">Slovenščina</string>
+    <string name="language_en">English</string>
+    <string name="announce_language_changed">Jezik spremenjen v %1$s</string>
+
+    <string name="settings_theme_heading">Kontrast in barvna tema</string>
+    <string name="theme_system">Sistemska</string>
+    <string name="theme_light">Svetla</string>
+    <string name="theme_dark">Temna</string>
+    <string name="theme_high_contrast">Visok kontrast</string>
+
+    <string name="settings_text_size_heading">Velikost pisave</string>
+    <string name="text_scale_normal">Običajna (100 %)</string>
+    <string name="text_scale_large">Velika (115 %)</string>
+    <string name="text_scale_extra_large">Zelo velika (130 %)</string>
+    <string name="text_scale_huge">Največja (150 %)</string>
+
+    <string name="settings_playback_heading">Predvajanje in dostopnost</string>
+    <string name="setting_auto_reconnect">Samodejno ponovno povezovanje</string>
+    <string name="setting_auto_reconnect_desc">Samodejno poskusi znova vzpostaviti povezavo ob prekinitvi radijskega toka</string>
+    <string name="setting_save_history">Shrani zgodovino poslušanja</string>
+    <string name="setting_save_history_desc">Hrani seznam nedavno predvajanih postaj v tej napravi</string>
+    <string name="setting_talkback_verbose">Podrobna obvestila TalkBack</string>
+    <string name="setting_talkback_verbose_desc">Izgovori državo, mesto, kodek in spremembe stanja predvajanja</string>
+    <string name="setting_bluetooth_auto_stop">Samodejno ustavi radio ob prekinitvi Bluetooth slušalk</string>
+    <string name="setting_bluetooth_auto_stop_desc">Ustavi predvajanje in storitev v ozadju, če se Bluetooth slušalke odklopijo ali izklopijo</string>
+    <string name="announce_bluetooth_auto_stop_on">Samodejna ustavitev ob prekinitvi Bluetooth vklopljena</string>
+    <string name="announce_bluetooth_auto_stop_off">Samodejna ustavitev ob prekinitvi Bluetooth izklopljena</string>
+    <string name="announce_bluetooth_disconnect_stopped">Radio je ustavljen, ker so se Bluetooth slušalke odklopile</string>
+
+    <string name="settings_exit_behavior_heading">Vedenje ob izhodu iz aplikacije</string>
+    <string name="setting_exit_continue_background">Nadaljuj predvajanje v ozadju</string>
+    <string name="setting_exit_continue_background_desc">Ob zapustitvi aplikacije se radio še naprej predvaja v ozadju in v obvestilu</string>
+    <string name="setting_exit_stop_completely">Popolnoma zapri aplikacijo ob izhodu</string>
+    <string name="setting_exit_stop_completely_desc">Ustavi predvajanje, storitev v ozadju in vse aktivnosti ob izhodu</string>
+    <string name="announce_exit_continue_background">Nastavljeno na nadaljevanje predvajanja v ozadju</string>
+    <string name="announce_exit_stop_completely">Nastavljeno na popolno zaprtje aplikacije ob izhodu</string>
+    <string name="action_exit_app_now">Popolnoma zapri aplikacijo</string>
+    <string name="action_exit_app_now_desc">Ustavi radio, zapri storitev v ozadju in zapusti Dare World Radio</string>
+
+    <string name="settings_sleep_timer_heading">Časovnik izklopa</string>
+    <string name="sleep_timer_off">Izklopljeno</string>
+    <string name="sleep_timer_minutes">%1$d minut</string>
+    <string name="sleep_timer_remaining">Časovnik izklopa aktiven: preostalo %1$s</string>
+    <string name="announce_sleep_timer_set">Časovnik izklopa nastavljen na %1$d minut</string>
+    <string name="announce_sleep_timer_cancelled">Časovnik izklopa izklopljen</string>
+    <string name="announce_sleep_timer_finished">Časovnik izklopa je potekel. Predvajanje ustavljeno.</string>
+
+    <string name="settings_catalog_heading">Katalog postaj in posodobitve</string>
+    <string name="settings_catalog_info">Nameščen katalog: v%1$s (%2$d postaj iz %3$d držav in %4$d mest)</string>
+
+    <!-- Windows/Android Favorites Sync -->
+    <string name="settings_sync_heading">Uvoz in izvoz priljubljenih</string>
+    <string name="settings_sync_desc">Izvozite ali uvozite priljubljene v skupni obliki JSON (združljivi z Windows in Android), CSV, M3U, PLS ali TXT.</string>
+    <string name="action_export_favorites">Izvozi priljubljene (JSON)</string>
+    <string name="action_import_favorites">Uvozi priljubljene (JSON / CSV / M3U / PLS)</string>
+    <string name="announce_export_success">Izvoženih %1$d priljubljenih postaj.</string>
+    <string name="announce_import_success">Uvoženih priljubljenih: %1$d dodanih, %2$d posodobljenih.</string>
+    <string name="announce_sync_error">Napaka pri prenosu priljubljenih: %1$s</string>
+
+    <string name="settings_keyboard_heading">Tipkovnica in navigacija TalkBack</string>
+    <string name="settings_keyboard_hint">Enter ali preslednica aktivira izbrani element. Ctrl+P predvaja ali ustavi. Ctrl+S ustavi. Ctrl+F odpre Iskanje. Ctrl+1 do Ctrl+5 preklapljajo zavihke. Vsaka kartica postaje podpira dejanja po meri TalkBack.</string>
+
+    <!-- Station source file import -->
+    <string name="action_import_station_file">Uvozi TXT / M3U / PLS</string>
+    <string name="action_import_station_file_desc">Uvozi radijske postaje iz datoteke TXT, M3U, M3U8 ali PLS brez dvojnikov</string>
+    <string name="announce_station_file_imported">Uvoženih %1$d novih postaj (preskočenih %2$d dvojnikov).</string>
+    <string name="announce_station_file_all_duplicates">Vseh %1$d postaj iz te datoteke že obstaja v aplikaciji.</string>
+    <string name="announce_station_file_empty">V izbrani datoteki ni bilo veljavnih spletnih naslovov radijskih tokov.</string>
+    <string name="announce_station_file_error">Datoteke s postajami ni bilo mogoče uvoziti: %1$s</string>
+
+    <!-- Automatic App Updates -->
+    <string name="settings_app_update_heading">Posodobitve aplikacije</string>
+    <string name="setting_auto_update_check">Samodejno preverjanje posodobitev</string>
+    <string name="setting_auto_update_check_desc">Samodejno preverja GitHub Releases za nove stabilne različice ob zagonu in občasno v ozadju</string>
+    <string name="announce_auto_update_on">Samodejno preverjanje posodobitev vklopljeno</string>
+    <string name="announce_auto_update_off">Samodejno preverjanje posodobitev izklopljeno</string>
+    <string name="update_current_version">Trenutna različica: %1$s</string>
+    <string name="update_available_version">Razpoložljiva različica: %1$s</string>
+    <string name="update_available_none">Novejša stabilna različica ni na voljo</string>
+    <string name="update_last_check">Zadnje preverjanje: %1$s</string>
+    <string name="update_last_check_never">Še ni preverjeno</string>
+    <string name="update_last_status">Stanje posodobitve: %1$s</string>
+    <string name="update_status_idle">Še ni preverjeno</string>
+    <string name="update_status_checking">Preverjanje posodobitev…</string>
+    <string name="update_status_up_to_date">Posodobljeno</string>
+    <string name="update_status_available">Na voljo je nova različica (%1$s)</string>
+    <string name="update_status_error">Ni mogoče vzpostaviti povezave z GitHubom ali ni interneta</string>
+    <string name="action_check_app_updates">Preveri posodobitve zdaj</string>
+    <string name="action_check_app_updates_desc">Ročno preveri GitHub Releases za novo stabilno različico Dare World Radio</string>
+    <string name="action_view_update_changelog">Prikaži spremembe in podrobnosti</string>
+    <string name="action_view_update_changelog_desc">Odpri seznam sprememb in možnosti prenosa za različico %1$s</string>
+
+    <string name="update_dialog_title">Na voljo je nova različica</string>
+    <string name="update_dialog_title_info">Podrobnosti različice %1$s</string>
+    <string name="update_dialog_app_label">Aplikacija: %1$s</string>
+    <string name="update_dialog_current_ver">Nameščena različica: %1$s</string>
+    <string name="update_dialog_new_ver">Nova različica: %1$s</string>
+    <string name="update_dialog_release_date">Datum izdaje: %1$s</string>
+    <string name="update_dialog_apk_size">Velikost APK datoteke: %1$s</string>
+    <string name="update_dialog_changelog_heading">Kaj je novega</string>
+    <string name="update_dialog_no_changelog">Za to izdajo ni opisa sprememb.</string>
+    <string name="update_action_now">Posodobi zdaj</string>
+    <string name="update_action_resume">Nadaljuj prenos</string>
+    <string name="update_action_cancel_download">Prekliči prenos</string>
+    <string name="update_action_remind_later">Opomni me pozneje</string>
+    <string name="update_action_close">Zapri</string>
+    <string name="update_action_allow_install">Dovoli namestitev</string>
+    <string name="update_action_install_now">Namesti preverjeni APK</string>
+
+    <string name="update_progress_downloading">Prenos posodobitve: %1$d %% (%2$s od %3$s)</string>
+    <string name="update_progress_verifying">Preverjanje SHA-256, podpisa in združljivosti naprave…</string>
+    <string name="update_progress_ready">APK uspešno preverjen. Potrdite namestitev v sistemu Android.</string>
+    <string name="update_progress_cancelled">Prenos preklican. Lahko ga nadaljujete pozneje.</string>
+    <string name="update_progress_permission_needed">Dovolite Dare World Radio namestitev posodobitev v nastavitvah Android, nato nadaljujte.</string>
+
+    <string name="update_notification_channel_name">Posodobitve aplikacije</string>
+    <string name="update_notification_channel_desc">Obvestila o novi stabilni različici Dare World Radio</string>
+    <string name="update_notification_title">Dare World Radio %1$s je na voljo</string>
+    <string name="update_notification_body">Posodobite z %1$s na %2$s neposredno v aplikaciji brez izgube priljubljenih in nastavitev.</string>
+
+    <string name="announce_update_available">Na voljo je nova stabilna različica %1$s aplikacije Dare World Radio.</string>
+    <string name="announce_update_up_to_date">Dare World Radio je posodobljen (različica %1$s).</string>
+    <string name="announce_update_check_failed">Preverjanje posodobitev ni uspelo. Preverite internetno povezavo.</string>
+    <string name="announce_update_remind_later">Opomnik za posodobitev odložen.</string>
+    <string name="announce_update_download_started">Prenos posodobitve se je začel.</string>
+    <string name="announce_update_download_progress">Napredek prenosa posodobitve: %1$d odstotkov.</string>
+    <string name="announce_update_download_completed">Prenos zaključen. Preverjanje celovitosti in podpisa.</string>
+    <string name="announce_update_download_cancelled">Prenos posodobitve preklican.</string>
+    <string name="announce_update_verified_ok">Preverjanje celovitosti in podpisa uspešno. Potrdite namestitev v Androidu.</string>
+    <string name="announce_update_installer_opened">Namestitveni program Android odprt. Potrdite namestitev za ohranitev vseh podatkov.</string>
+    <string name="announce_update_permission_required">Potrebno je dovoljenje za namestitev neznanih aplikacij. Odpiranje nastavitev.</string>
+    <string name="announce_update_failed">Posodobitev ni uspela: %1$s</string>
+    <string name="update_verify_err_sha_missing">Izdaja nima nadzorne vsote SHA-256. Namestitev je iz varnostnih razlogov blokirana.</string>
+    <string name="update_verify_err_sha_mismatch">Neujemanje SHA-256. Datoteka je morda poškodovana.</string>
+    <string name="update_verify_err_parse">Prenesena datoteka APK je neveljavna ali poškodovana.</string>
+    <string name="update_verify_err_appid">ID aplikacije APK se ne ujema z Dare World Radio.</string>
+    <string name="update_verify_err_version">Različica APK ni novejša od nameščene.</string>
+    <string name="update_verify_err_min_sdk">Ta posodobitev zahteva novejšo različico Androida.</string>
+    <string name="update_verify_err_abi">Ta APK ni združljiv z arhitekturo vaše naprave.</string>
+    <string name="update_verify_err_signature">Podpis APK se ne ujema z nameščeno aplikacijo. Namestitev je blokirana.</string>
+    <string name="home_filter_diaspora">Izseljenstvo</string>
+    <string name="home_xyu_countries_label">Ex-YU — Države</string>
+    <string name="update_play_store_notice">Ta aplikacija je bila nameščena prek Google Play. Posodobite jo prek trgovine Google Play.</string>
+    <string name="update_action_open_play_store">Posodobi prek Google Play</string>
+
+    <!-- v2.8.0: Catalog folders, scope, navigation, favorites confirm, CSV/ExYu import, call resume, recorder, timer, alarm, EQ, ALC -->
+    <string name="catalog_scope_heading">Prikaz kataloga postaj</string>
+    <string name="catalog_scope_all">Vse postaje</string>
+    <string name="catalog_scope_domestic">Samo domače postaje (Ex-YU)</string>
+    <string name="catalog_scope_world">Samo svetovne postaje</string>
+    <string name="catalog_folder_exyu">Ex-YU radijske postaje</string>
+    <string name="catalog_folder_world">Svetovne radijske postaje</string>
+    <string name="catalog_folder_diaspora">Izseljenstvo</string>
+    <string name="catalog_folder_all_stations">Vse radijske postaje</string>
+    <string name="catalog_folder_all_in_country">Vse postaje v državi: %1$s</string>
+    <string name="catalog_folder_all_in_continent">Vse postaje na celini: %1$s</string>
+    <string name="catalog_folder_back">Nazaj</string>
+    <string name="catalog_folder_stations_count">%1$d postaj</string>
+    <string name="catalog_scroll_top">Na začetek seznama</string>
+    <string name="announce_scrolled_to_top">Na začetku seznama</string>
+    <string name="catalog_search_in_exyu">Išči v Ex-YU postajah</string>
+
+    <string name="favorites_default_category_name">Splošno</string>
+    <string name="favorites_remove_confirm_title">Odstrani iz priljubljenih</string>
+    <string name="favorites_remove_confirm_body">Ali ste prepričani, da želite odstraniti postajo %1$s iz priljubljenih?</string>
+    <string name="favorites_remove_confirm_yes">Da, odstrani</string>
+    <string name="favorites_remove_confirm_cancel">Prekliči</string>
+    <string name="action_export_favorites_csv">Izvozi priljubljene (CSV)</string>
+    <string name="favorites_import_confirm_title">Potrditev uvoza priljubljenih</string>
+    <string name="favorites_import_confirm_body">Uvoziti %1$d novih priljubljenih postaj? Preskočenih dvojnikov: %2$d, neveljavnih naslovov: %3$d. Vaše obstoječe priljubljene ostanejo ohranjene.</string>
+    <string name="favorites_import_confirm_yes">Da, uvozi</string>
+    <string name="favorites_import_none_new">Ni novih postaj za uvoz (dvojniki: %1$d, neveljavni naslovi: %2$d).</string>
+    <string name="settings_sync_formats_note">Za prenos iz ExYu Radio ali RadioBox pripravite standardno datoteko CSV ali JSON s stolpci name, url, country, city (aplikacija nikoli ne dostopa do zasebnih podatkovnih zbirk drugih aplikacij).</string>
+
+    <string name="setting_auto_resume_call">Samodejno nadaljuj predvajanje po telefonskem klicu</string>
+    <string name="setting_auto_resume_call_desc">Samodejno nadaljuje radio po koncu telefonskega klica</string>
+    <string name="announce_auto_resume_call_on">Samodejno nadaljevanje po klicu vklopljeno</string>
+    <string name="announce_auto_resume_call_off">Samodejno nadaljevanje po klicu izklopljeno</string>
+
+    <string name="recording_section_heading">Snemalnik radijskih postaj</string>
+    <string name="recording_start">Začni snemanje</string>
+    <string name="recording_stop">Ustavi snemanje</string>
+    <string name="recording_active_label">Snemanje v teku: %1$s • %2$s • %3$s</string>
+    <string name="recording_mode_label">Način snemanja</string>
+    <string name="recording_mode_single">Ena datoteka</string>
+    <string name="recording_mode_split">Samodejno razdeljevanje po skladbah</string>
+    <string name="recording_folder_label">Mapa za posnetke: %1$s</string>
+    <string name="recording_folder_default">Music/DareWorldRadio (privzeto)</string>
+    <string name="recording_choose_folder">Izberi mapo za posnetke</string>
+    <string name="recording_notification_channel">Snemanje radia</string>
+    <string name="recording_notification_title">Snemanje: %1$s</string>
+    <string name="recording_notification_body">Trajanje: %1$s • Velikost: %2$s</string>
+    <string name="recording_saved_announce">Posnetek shranjen: %1$s</string>
+    <string name="recording_stopped_empty">Snemanje ustavljeno (prazna datoteka ni bila shranjena).</string>
+    <string name="recording_error_announce">Napaka pri snemanju: %1$s</string>
+    <string name="recording_track_split_announce">Nova skladba — posnetek razdeljen: %1$s</string>
+    <string name="recording_quality_label">Kakovost toka: %1$s</string>
+
+    <string name="rec_timer_heading">Časovnik snemanja</string>
+    <string name="rec_timer_schedule_btn">Načrtuj snemanje</string>
+    <string name="rec_timer_cancel_btn">Prekliči načrtovano snemanje</string>
+    <string name="rec_timer_active_summary">Načrtovano: %1$s ob %2$s (%3$d min)</string>
+    <string name="rec_timer_none">Ni načrtovanega snemanja</string>
+    <string name="rec_timer_start_time_label">Začetek (HH:MM)</string>
+    <string name="rec_timer_duration_label">Trajanje (min)</string>
+    <string name="rec_timer_station_label">Postaja: %1$s</string>
+    <string name="rec_timer_scheduled_announce">Snemanje načrtovano za %1$s ob %2$s (%3$d minut).</string>
+    <string name="rec_timer_cancelled_announce">Načrtovano snemanje preklicano.</string>
+
+    <string name="alarm_heading">Radijska budilka</string>
+    <string name="alarm_set_btn">Nastavi budilko</string>
+    <string name="alarm_cancel_btn">Izklopi budilko</string>
+    <string name="alarm_active_summary">Budilka aktivna: %1$s • %2$s (%3$s)</string>
+    <string name="alarm_none">Budilka ni nastavljena</string>
+    <string name="alarm_time_label">Čas (HH:MM)</string>
+    <string name="alarm_repeat_daily">Ponavljaj vsak dan</string>
+    <string name="alarm_once_label">Enkratno</string>
+    <string name="alarm_daily_label">Vsak dan</string>
+    <string name="alarm_volume_label">Glasnost budilke: %1$d %%</string>
+    <string name="alarm_gradual_volume">Postopno povečevanje glasnosti</string>
+    <string name="alarm_station_label">Postaja za bujenje: %1$s</string>
+    <string name="alarm_snooze_btn">Dremež (10 min)</string>
+    <string name="alarm_dismiss_btn">Izklopi budilko</string>
+    <string name="alarm_ringing_title">Dare World Radio — Budilka</string>
+    <string name="alarm_ringing_body">Bujenje s postajo: %1$s</string>
+    <string name="alarm_scheduled_announce">Budilka nastavljena za %1$s s postajo %2$s.</string>
+    <string name="alarm_cancelled_announce">Budilka je izklopljena.</string>
+    <string name="alarm_notification_channel">Radijska budilka</string>
+
+    <string name="eq_heading">Izenačevalnik zvoka (EQ)</string>
+    <string name="eq_enable">Vklopi izenačevalnik</string>
+    <string name="eq_preset_label">Prednastavitev</string>
+    <string name="eq_preset_normal">Običajno</string>
+    <string name="eq_preset_bass">Poudarek basov</string>
+    <string name="eq_preset_treble">Poudarek visokih tonov</string>
+    <string name="eq_preset_pop">Pop</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_jazz">Jazz</string>
+    <string name="eq_preset_classical">Klasika</string>
+    <string name="eq_preset_custom">Po meri</string>
+    <string name="eq_band_label">Pas %1$s: %2$d dB</string>
+
+    <string name="alc_heading">Samodejni nadzor glasnosti (ALC)</string>
+    <string name="alc_enable">Vklopi ALC (izenačevanje glasnosti postaj)</string>
+    <string name="alc_enable_desc">Nežno izenači glasnost med tihimi in glasnimi postajami brez popačenja</string>
+    <string name="announce_alc_on">Samodejni nadzor glasnosti ALC vklopljen</string>
+    <string name="announce_alc_off">Samodejni nadzor glasnosti ALC izklopljen</string>
+</resources>

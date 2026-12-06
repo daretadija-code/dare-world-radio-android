@@ -1,6 +1,7 @@
 package com.dareworldradio.android
 
 import android.app.Application
+import com.dareworldradio.android.alarm.RadioAlarmManager
 import com.dareworldradio.android.data.catalog.BundledCatalogInstaller
 import com.dareworldradio.android.data.catalog.CatalogDatabaseHelper
 import com.dareworldradio.android.data.catalog.SqliteStationCatalogRepository
@@ -10,6 +11,7 @@ import com.dareworldradio.android.data.update.AppUpdateManager
 import com.dareworldradio.android.data.user.UserDataDatabaseHelper
 import com.dareworldradio.android.data.user.UserDataRepository
 import com.dareworldradio.android.player.RadioPlayerController
+import com.dareworldradio.android.recording.RecordingTimerManager
 
 /**
  * Simple, transparent manual dependency container keeping build times fast
@@ -29,6 +31,8 @@ class AppContainer(application: Application) {
     val userDataRepository: UserDataRepository = UserDataRepository(userDataDbHelper)
     val settingsRepository: AppSettingsRepository = AppSettingsRepository(appContext)
     val playerController: RadioPlayerController = RadioPlayerController(appContext)
+    val recordingTimerManager: RecordingTimerManager = RecordingTimerManager(appContext)
+    val radioAlarmManager: RadioAlarmManager = RadioAlarmManager(appContext)
     val appUpdateManager: AppUpdateManager = AppUpdateManager(
         context = appContext,
         settingsRepository = settingsRepository,

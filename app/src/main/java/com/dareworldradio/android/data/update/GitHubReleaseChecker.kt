@@ -168,7 +168,7 @@ class GitHubReleaseChecker(
             "https://api.github.com/repos/$REPOSITORY_OWNER/$UNIFIED_REPOSITORY_NAME/releases?per_page=15"
         const val FALLBACK_ANDROID_RELEASES_API_URL =
             "https://api.github.com/repos/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases?per_page=15"
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.7.0"
+        private const val USER_AGENT = "DareWorldRadioAndroid/2.8.0"
         private val sha256HexRegex = Regex("^[0-9a-fA-F]{64}$")
         private val prereleaseTagSuffixRegex = Regex("-(alpha|beta|rc|dev|preview|snapshot)", RegexOption.IGNORE_CASE)
         private val nonAndroidExtensions = listOf(".exe", ".zip", ".msi", ".msix", ".dmg", ".deb", ".rpm", ".tar.gz")

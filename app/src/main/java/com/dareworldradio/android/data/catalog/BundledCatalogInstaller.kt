@@ -25,7 +25,10 @@ class BundledCatalogInstaller(private val context: Context) {
     }.getOrNull()
 
     fun installedCatalogVersion(): String =
-        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: "2.7.0"
+        prefs.getString(KEY_INSTALLED_VERSION, null) ?: readBundledManifest()?.catalogVersion ?: com.dareworldradio.android.BuildConfig.VERSION_NAME
+
+    fun installedDbSha256(): String =
+        prefs.getString(KEY_INSTALLED_DB_SHA256, "") ?: ""
 
     fun installedCuratedToken(): String =
         prefs.getString(KEY_CURATED_TOKEN, "") ?: ""

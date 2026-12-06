@@ -32,6 +32,8 @@ class MainActivity : ComponentActivity() {
                     settingsRepository = container.settingsRepository,
                     playerController = container.playerController,
                     appUpdateManager = container.appUpdateManager,
+                    recordingTimerManager = container.recordingTimerManager,
+                    radioAlarmManager = container.radioAlarmManager,
                 )
             )
             DareRadioRootScreen(viewModel = radioViewModel)

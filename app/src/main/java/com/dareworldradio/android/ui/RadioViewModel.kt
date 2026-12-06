@@ -1,10 +1,15 @@
 package com.dareworldradio.android.ui
 
+import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.dareworldradio.android.alarm.AlarmRingingState
+import com.dareworldradio.android.alarm.RadioAlarmConfig
+import com.dareworldradio.android.alarm.RadioAlarmManager
+import com.dareworldradio.android.alarm.RadioAlarmService
 import com.dareworldradio.android.data.catalog.StationCatalogRepository
 import com.dareworldradio.android.data.preferences.AppSettingsRepository
 import com.dareworldradio.android.data.update.ApkVerificationResult
@@ -20,17 +25,26 @@ import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AppThemeMode
 import com.dareworldradio.android.domain.model.BrowseFilter
 import com.dareworldradio.android.domain.model.CatalogManifest
+import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.CatalogStats
+import com.dareworldradio.android.domain.model.EqualizerPreset
 import com.dareworldradio.android.domain.model.FacetItem
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
+import com.dareworldradio.android.domain.model.RecordingMode
 import com.dareworldradio.android.domain.model.SearchScope
 import com.dareworldradio.android.domain.model.TextScaleOption
+import com.dareworldradio.android.domain.sync.FavoritesImportPreview
 import com.dareworldradio.android.domain.sync.FavoritesMergeResult
+import com.dareworldradio.android.domain.sync.FavoritesUniversalImporter
 import com.dareworldradio.android.player.RadioPlayerController
+import com.dareworldradio.android.recording.RadioRecorderService
+import com.dareworldradio.android.recording.RecordingTimerManager
+import com.dareworldradio.android.recording.RecordingUiState
+import com.dareworldradio.android.recording.ScheduledRecordingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,6 +64,27 @@ enum class AppDestination {
     SETTINGS,
 }
 
+sealed interface CatalogFolderNode {
+    data object Root : CatalogFolderNode
+    data object ExYuFolder : CatalogFolderNode
+    data object WorldContinents : CatalogFolderNode
+    data class ContinentCountries(val continentKey: String) : CatalogFolderNode
+    data class CountryFolder(
+        val countryKey: String,
+        val countryLabel: String,
+        val fromExYu: Boolean = false,
+        val fromContinent: String? = null,
+    ) : CatalogFolderNode
+    data class CityStations(
+        val countryKey: String,
+        val countryLabel: String,
+        val cityKey: String,
+        val cityLabel: String,
+    ) : CatalogFolderNode
+    data object DiasporaFolder : CatalogFolderNode
+    data object AllStationsFolder : CatalogFolderNode
+}
+
 data class RadioScreenState(
     val currentDestination: AppDestination = AppDestination.HOME,
     val isCatalogLoading: Boolean = true,
@@ -57,8 +92,11 @@ data class RadioScreenState(
     val isUpdatingCatalogOta: Boolean = false,
     val catalogStats: CatalogStats = CatalogStats(),
     val browseFilter: BrowseFilter = BrowseFilter(),
+    val folderStack: List<CatalogFolderNode> = listOf(CatalogFolderNode.Root),
+    val exYuSearchQuery: String = "",
     val continents: List<FacetItem> = emptyList(),
     val countries: List<FacetItem> = emptyList(),
+    val worldCountries: List<FacetItem> = emptyList(),
     val xyuCountries: List<FacetItem> = emptyList(),
     val cities: List<FacetItem> = emptyList(),
     val genres: List<FacetItem> = emptyList(),
@@ -69,14 +107,23 @@ data class RadioScreenState(
     val searchScope: SearchScope = SearchScope.ALL,
     val searchResults: List<RadioStation> = emptyList(),
     val focusSearchRequestCount: Int = 0,
+    val scrollToTopTick: Long = 0L,
     val showNowPlayingDialog: Boolean = false,
     val showClearHistoryDialog: Boolean = false,
     val showAddCustomStationDialog: Boolean = false,
     val showNewCategoryDialog: Boolean = false,
     val moveCategoryTargetStation: RadioStation? = null,
+    val pendingRemoveFavorite: RadioStation? = null,
+    val pendingFavoritesImport: FavoritesImportPreview? = null,
     val liveAnnouncement: String = "",
     val announcementId: Long = 0L,
-)
+) {
+    val currentFolder: CatalogFolderNode
+        get() = folderStack.lastOrNull() ?: CatalogFolderNode.Root
+
+    val canNavigateFolderBack: Boolean
+        get() = folderStack.size > 1
+}
 
 class RadioViewModel(
     private val catalogRepository: StationCatalogRepository,
@@ -84,6 +131,8 @@ class RadioViewModel(
     private val settingsRepository: AppSettingsRepository,
     private val playerController: RadioPlayerController,
     private val appUpdateManager: AppUpdateManager,
+    private val recordingTimerManager: RecordingTimerManager,
+    private val radioAlarmManager: RadioAlarmManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RadioScreenState())
@@ -97,6 +146,11 @@ class RadioViewModel(
     val customStations: StateFlow<List<RadioStation>> = userDataRepository.customStations
     val recentHistory: StateFlow<List<RecentStationEntry>> = userDataRepository.recentHistory
 
+    val recordingState: StateFlow<RecordingUiState> = RadioRecorderService.state
+    val scheduledRecordingConfig: StateFlow<ScheduledRecordingConfig> = recordingTimerManager.config
+    val alarmConfig: StateFlow<RadioAlarmConfig> = radioAlarmManager.config
+    val alarmRingingState: StateFlow<AlarmRingingState> = RadioAlarmService.ringingState
+
     val settings: StateFlow<AppSettings> = settingsRepository.settingsFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -105,6 +159,8 @@ class RadioViewModel(
 
     private var searchJob: Job? = null
     private var browseJob: Job? = null
+    private var exYuSearchJob: Job? = null
+    private var lastAppliedScope: CatalogScope? = null
 
     init {
         playerController.connect()
@@ -122,6 +178,12 @@ class RadioViewModel(
         viewModelScope.launch {
             settings.collect { currentSettings ->
                 playerController.setAutoReconnect(currentSettings.autoReconnect)
+                if (lastAppliedScope != null && lastAppliedScope != currentSettings.catalogScope) {
+                    lastAppliedScope = currentSettings.catalogScope
+                    resetCatalogToRootForScope(currentSettings.catalogScope)
+                } else {
+                    lastAppliedScope = currentSettings.catalogScope
+                }
             }
         }
     }
@@ -130,8 +192,13 @@ class RadioViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isCatalogLoading = true) }
             try {
-                catalogRepository.ensureCatalogReady()
+                // Load user favorites, custom stations, and history FIRST so they are immediately available
                 userDataRepository.loadAll()
+                catalogRepository.ensureCatalogReady()
+                val initialScope = settings.value.catalogScope
+                lastAppliedScope = initialScope
+                val rootFilter = filterForFolder(CatalogFolderNode.Root, initialScope)
+                _uiState.update { it.copy(browseFilter = rootFilter, folderStack = listOf(CatalogFolderNode.Root)) }
                 reloadFullCatalogFacetsAndStations()
             } catch (ce: CancellationException) {
                 throw ce
@@ -140,7 +207,6 @@ class RadioViewModel(
             } finally {
                 _uiState.update { it.copy(isCatalogLoading = false) }
             }
-            // Build SQLite FTS5 index asynchronously in background for instant 62k+ search
             launch {
                 try {
                     catalogRepository.ensureFts5Ready()
@@ -150,7 +216,6 @@ class RadioViewModel(
                     // LIKE fallback remains active if FTS5 indexing fails on any OEM device.
                 }
             }
-            // Non-blocking check for central GitHub curated catalog updates (shared with Windows)
             launch {
                 try {
                     val outcome = catalogRepository.syncCentralCuratedCatalog(forceApply = false).getOrNull()
@@ -165,6 +230,122 @@ class RadioViewModel(
                     // Silent when offline or unchanged.
                 }
             }
+        }
+    }
+
+    private fun filterForFolder(folder: CatalogFolderNode, scope: CatalogScope): BrowseFilter = when (folder) {
+        CatalogFolderNode.Root -> when (scope) {
+            CatalogScope.ALL -> BrowseFilter()
+            CatalogScope.DOMESTIC_ONLY -> BrowseFilter(exYuOnly = true)
+            CatalogScope.WORLD_ONLY -> BrowseFilter(worldOnly = true)
+        }
+        CatalogFolderNode.ExYuFolder -> BrowseFilter(exYuOnly = true, xyuGroupExpanded = true)
+        CatalogFolderNode.WorldContinents -> BrowseFilter(worldOnly = true)
+        is CatalogFolderNode.ContinentCountries -> BrowseFilter(
+            continent = folder.continentKey,
+            worldOnly = scope == CatalogScope.WORLD_ONLY,
+        )
+        is CatalogFolderNode.CountryFolder -> BrowseFilter(
+            country = folder.countryKey,
+            continent = folder.fromContinent,
+        )
+        is CatalogFolderNode.CityStations -> BrowseFilter(
+            country = folder.countryKey,
+            city = folder.cityKey,
+        )
+        CatalogFolderNode.DiasporaFolder -> BrowseFilter(diasporaOnly = true)
+        CatalogFolderNode.AllStationsFolder -> when (scope) {
+            CatalogScope.ALL -> BrowseFilter()
+            CatalogScope.DOMESTIC_ONLY -> BrowseFilter(exYuOnly = true)
+            CatalogScope.WORLD_ONLY -> BrowseFilter(worldOnly = true)
+        }
+    }
+
+    private fun resetCatalogToRootForScope(scope: CatalogScope) {
+        val rootFilter = filterForFolder(CatalogFolderNode.Root, scope)
+        _uiState.update {
+            it.copy(
+                folderStack = listOf(CatalogFolderNode.Root),
+                exYuSearchQuery = "",
+                browseFilter = rootFilter,
+                scrollToTopTick = it.scrollToTopTick + 1,
+            )
+        }
+        applyFilter(rootFilter)
+    }
+
+    fun openCatalogFolder(folder: CatalogFolderNode) {
+        val scope = settings.value.catalogScope
+        val filter = filterForFolder(folder, scope)
+        _uiState.update { state ->
+            val nextStack = if (folder == CatalogFolderNode.Root) {
+                listOf(CatalogFolderNode.Root)
+            } else {
+                state.folderStack + folder
+            }
+            state.copy(
+                folderStack = nextStack,
+                exYuSearchQuery = if (folder is CatalogFolderNode.ExYuFolder) state.exYuSearchQuery else "",
+                browseFilter = filter,
+                scrollToTopTick = state.scrollToTopTick + 1,
+            )
+        }
+        applyFilter(filter)
+    }
+
+    fun navigateCatalogBack(): Boolean {
+        val stack = _uiState.value.folderStack
+        if (stack.size <= 1) return false
+        val nextStack = stack.dropLast(1)
+        val target = nextStack.last()
+        val filter = filterForFolder(target, settings.value.catalogScope)
+        _uiState.update {
+            it.copy(
+                folderStack = nextStack,
+                exYuSearchQuery = "",
+                browseFilter = filter,
+                scrollToTopTick = it.scrollToTopTick + 1,
+            )
+        }
+        applyFilter(filter)
+        return true
+    }
+
+    fun onExYuSearchQueryChanged(query: String) {
+        _uiState.update { it.copy(exYuSearchQuery = query) }
+        exYuSearchJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            applyFilter(filterForFolder(CatalogFolderNode.ExYuFolder, settings.value.catalogScope))
+            return
+        }
+        exYuSearchJob = viewModelScope.launch {
+            delay(150)
+            val allHits = catalogRepository.searchStations(query = trimmed, scope = SearchScope.ALL, limit = 200)
+            val exYuCodes = setOf("RS", "HR", "BA", "ME", "SI", "MK")
+            val exYuHits = allHits.filter { station ->
+                station.countryCode.uppercase() in exYuCodes ||
+                    station.country.lowercase().let { c ->
+                        c.contains("serbia") || c.contains("srbija") ||
+                            c.contains("croatia") || c.contains("hrvatska") ||
+                            c.contains("bosnia") || c.contains("bosna") ||
+                            c.contains("montenegro") || c.contains("crna gora") ||
+                            c.contains("slovenia") || c.contains("slovenija") ||
+                            c.contains("macedonia") || c.contains("makedonija")
+                    }
+            }
+            playerController.setStationQueue(exYuHits)
+            _uiState.update { it.copy(stations = exYuHits) }
+        }
+    }
+
+    fun requestScrollToTop(announcement: String? = null) {
+        _uiState.update {
+            it.copy(
+                scrollToTopTick = it.scrollToTopTick + 1,
+                liveAnnouncement = announcement ?: it.liveAnnouncement,
+                announcementId = if (announcement != null) it.announcementId + 1 else it.announcementId,
+            )
         }
     }
 
@@ -187,6 +368,12 @@ class RadioViewModel(
         val rawCountries = catalogRepository.getCountries(
             continent = filter.continent,
             exYuOnly = false,
+            worldOnly = false,
+        )
+        val worldCountries = catalogRepository.getCountries(
+            continent = filter.continent,
+            exYuOnly = false,
+            worldOnly = true,
         )
         val (countries, xyuCountries) = organizeCountriesForUi(rawCountries, filter)
         val cities = if (!filter.country.isNullOrBlank()) {
@@ -203,6 +390,7 @@ class RadioViewModel(
                 catalogStats = stats,
                 continents = continents,
                 countries = countries,
+                worldCountries = worldCountries,
                 xyuCountries = xyuCountries,
                 cities = cities,
                 genres = genres,
@@ -219,6 +407,12 @@ class RadioViewModel(
             val rawCountries = catalogRepository.getCountries(
                 continent = newFilter.continent,
                 exYuOnly = false,
+                worldOnly = false,
+            )
+            val worldCountries = catalogRepository.getCountries(
+                continent = newFilter.continent,
+                exYuOnly = false,
+                worldOnly = newFilter.worldOnly,
             )
             val (countries, xyuCountries) = organizeCountriesForUi(rawCountries, newFilter)
             val cities = if (!newFilter.country.isNullOrBlank()) {
@@ -231,7 +425,8 @@ class RadioViewModel(
             _uiState.update {
                 it.copy(
                     countries = countries,
-                    xyuCountries = xyuCountries,
+                    worldCountries = worldCountries,
+                    xyuCountries = if (xyuCountries.isNotEmpty()) xyuCountries else it.xyuCountries,
                     cities = cities,
                     stations = stations,
                 )
@@ -239,7 +434,21 @@ class RadioViewModel(
         }
     }
 
-    fun selectDestination(destination: AppDestination, requestSearchFocus: Boolean = false) {
+    fun selectDestination(
+        destination: AppDestination,
+        requestSearchFocus: Boolean = false,
+        reTapScrollAnnouncement: String? = null,
+    ) {
+        val isRetap = _uiState.value.currentDestination == destination
+        if (isRetap && destination == AppDestination.HOME) {
+            // Re-tapping active Home tab returns to top of catalog cleanly without switching tabs
+            requestScrollToTop(reTapScrollAnnouncement)
+            return
+        }
+        if (isRetap) {
+            requestScrollToTop(reTapScrollAnnouncement)
+            return
+        }
         _uiState.update { current ->
             current.copy(
                 currentDestination = destination,
@@ -253,101 +462,25 @@ class RadioViewModel(
     }
 
     fun toggleExYuFilter() {
-        val current = _uiState.value.browseFilter
-        val nextExYu = !current.exYuOnly
-        applyFilter(
-            current.copy(
-                exYuOnly = nextExYu,
-                xyuGroupExpanded = nextExYu,
-                diasporaOnly = if (nextExYu) false else current.diasporaOnly,
-                continent = if (nextExYu) null else current.continent,
-                country = null,
-                city = null,
-            )
-        )
+        val currentFolder = _uiState.value.currentFolder
+        if (currentFolder is CatalogFolderNode.ExYuFolder) {
+            resetCatalogToRootForScope(settings.value.catalogScope)
+        } else {
+            openCatalogFolder(CatalogFolderNode.ExYuFolder)
+        }
     }
 
     fun toggleDiasporaFilter() {
-        val current = _uiState.value.browseFilter
-        val nextDiaspora = !current.diasporaOnly
-        applyFilter(
-            current.copy(
-                diasporaOnly = nextDiaspora,
-                exYuOnly = if (nextDiaspora) false else current.exYuOnly,
-                xyuGroupExpanded = if (nextDiaspora) false else current.xyuGroupExpanded,
-                country = if (nextDiaspora) null else current.country,
-                city = null,
-            )
-        )
-    }
-
-    fun toggleRecentlyAddedFilter() {
-        val current = _uiState.value.browseFilter
-        applyFilter(current.copy(recentlyAddedOnly = !current.recentlyAddedOnly))
-    }
-
-    fun selectContinent(continent: String?) {
-        val current = _uiState.value.browseFilter
-        val next = if (current.continent == continent) null else continent
-        applyFilter(
-            current.copy(
-                continent = next,
-                country = null,
-                city = null,
-                exYuOnly = false,
-                xyuGroupExpanded = false,
-            )
-        )
-    }
-
-    fun selectCountry(country: String?) {
-        val current = _uiState.value.browseFilter
-        if (XyuCountryOrganizer.isXyuGroup(country)) {
-            val nextExpanded = !current.xyuGroupExpanded
-            applyFilter(
-                current.copy(
-                    xyuGroupExpanded = nextExpanded,
-                    exYuOnly = nextExpanded,
-                    diasporaOnly = false,
-                    continent = null,
-                    country = null,
-                    city = null,
-                )
-            )
-            return
+        val currentFolder = _uiState.value.currentFolder
+        if (currentFolder is CatalogFolderNode.DiasporaFolder) {
+            resetCatalogToRootForScope(settings.value.catalogScope)
+        } else {
+            openCatalogFolder(CatalogFolderNode.DiasporaFolder)
         }
-        val next = if (current.country == country) null else country
-        val isFromXyu = next != null && _uiState.value.xyuCountries.any { it.key == next }
-        applyFilter(
-            current.copy(
-                country = next,
-                city = null,
-                xyuGroupExpanded = if (isFromXyu) true else current.xyuGroupExpanded && next == null,
-                exYuOnly = if (isFromXyu) false else current.exYuOnly && next == null,
-            )
-        )
-    }
-
-    fun selectCity(city: String?) {
-        val current = _uiState.value.browseFilter
-        val next = if (current.city == city) null else city
-        applyFilter(current.copy(city = next))
-    }
-
-    fun selectGenre(genre: String?) {
-        val current = _uiState.value.browseFilter
-        val next = if (current.genre == genre) null else genre
-        applyFilter(current.copy(genre = next))
-    }
-
-    fun selectCategory(category: String?) {
-        val current = _uiState.value.browseFilter
-        val next = if (current.category == category) null else category
-        applyFilter(current.copy(category = next))
     }
 
     fun resetBrowseFilters() {
-        applyFilter(BrowseFilter())
+        resetCatalogToRootForScope(settings.value.catalogScope)
     }
 
     fun refreshCatalogOnline(onResult: (Result<Int>) -> Unit) {
@@ -470,12 +603,41 @@ class RadioViewModel(
         playerController.stop()
     }
 
-    fun toggleFavorite(station: RadioStation, onToggled: (Boolean) -> Unit = {}) {
+    fun isStationFavorite(station: RadioStation): Boolean =
+        userDataRepository.isStationFavorite(station)
+
+    /**
+     * Adds a station immediately to favorites (default category if outside Favorites tab),
+     * or requests explicit confirmation before removing an existing favorite.
+     */
+    fun onFavoriteActionRequested(station: RadioStation, onAdded: () -> Unit) {
+        if (userDataRepository.isStationFavorite(station)) {
+            _uiState.update { it.copy(pendingRemoveFavorite = station) }
+            return
+        }
         viewModelScope.launch {
-            val targetCategory = _uiState.value.selectedFavoriteCategoryId
-                ?: FavoriteStation.DEFAULT_CATEGORY_ID
+            val targetCategory = if (_uiState.value.currentDestination == AppDestination.FAVORITES) {
+                _uiState.value.selectedFavoriteCategoryId ?: FavoriteStation.DEFAULT_CATEGORY_ID
+            } else {
+                FavoriteStation.DEFAULT_CATEGORY_ID
+            }
             val nowFav = userDataRepository.toggleFavorite(station, targetCategory)
-            onToggled(nowFav)
+            if (nowFav) {
+                onAdded()
+            }
+        }
+    }
+
+    fun dismissRemoveFavoriteDialog() {
+        _uiState.update { it.copy(pendingRemoveFavorite = null) }
+    }
+
+    fun confirmRemoveFavorite(announcement: String) {
+        val target = _uiState.value.pendingRemoveFavorite ?: return
+        _uiState.update { it.copy(pendingRemoveFavorite = null) }
+        viewModelScope.launch {
+            userDataRepository.removeFavoriteConfirmed(target)
+            postAnnouncement(announcement)
         }
     }
 
@@ -625,6 +787,13 @@ class RadioViewModel(
         }
     }
 
+    fun setCatalogScope(scope: CatalogScope, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setCatalogScope(scope)
+            postAnnouncement(announcement)
+        }
+    }
+
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
@@ -635,6 +804,13 @@ class RadioViewModel(
 
     fun setAutoReconnect(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setAutoReconnect(enabled) }
+    }
+
+    fun setAutoResumeAfterCall(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setAutoResumeAfterCall(enabled)
+            postAnnouncement(announcement)
+        }
     }
 
     fun setSaveListeningHistory(enabled: Boolean) {
@@ -657,6 +833,121 @@ class RadioViewModel(
             settingsRepository.setStopOnBluetoothDisconnect(enabled)
             postAnnouncement(announcement)
         }
+    }
+
+    fun setEqualizerEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setEqualizerEnabled(enabled) }
+    }
+
+    fun setEqualizerPreset(preset: EqualizerPreset) {
+        viewModelScope.launch { settingsRepository.setEqualizerPreset(preset) }
+    }
+
+    fun setEqualizerBandDb(bandIndex: Int, valueDb: Int) {
+        viewModelScope.launch {
+            val base = if (settings.value.equalizerPreset == EqualizerPreset.CUSTOM) {
+                settings.value.equalizerCustomBandsDb
+            } else {
+                settings.value.equalizerPreset.bandsDb
+            }
+            val updated = List(5) { idx ->
+                if (idx == bandIndex) valueDb.coerceIn(-12, 12) else (base.getOrNull(idx) ?: 0)
+            }
+            settingsRepository.setEqualizerCustomBandsDb(updated)
+        }
+    }
+
+    fun setAlcEnabled(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setAlcEnabled(enabled)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun setRecordingMode(mode: RecordingMode) {
+        viewModelScope.launch { settingsRepository.setRecordingMode(mode) }
+    }
+
+    fun setRecordingFolderUri(uri: String) {
+        viewModelScope.launch { settingsRepository.setRecordingFolderUri(uri) }
+    }
+
+    fun startRecording(context: Context, station: RadioStation) {
+        val currentSettings = settings.value
+        RadioRecorderService.startRecording(
+            context = context,
+            stationUuid = station.stationUuid,
+            stationName = station.name,
+            streamUrl = station.effectiveStreamUrl,
+            mode = currentSettings.recordingMode,
+            folderUri = currentSettings.recordingFolderUri,
+            durationMinutes = 0,
+        )
+    }
+
+    fun stopRecording(context: Context) {
+        RadioRecorderService.stopRecording(context)
+    }
+
+    fun scheduleRecordingTimer(
+        station: RadioStation,
+        startHour: Int,
+        startMinute: Int,
+        durationMinutes: Int,
+        announcement: String,
+    ) {
+        val currentSettings = settings.value
+        recordingTimerManager.scheduleRecording(
+            stationUuid = station.stationUuid,
+            stationName = station.name,
+            streamUrl = station.effectiveStreamUrl,
+            startHour = startHour,
+            startMinute = startMinute,
+            durationMinutes = durationMinutes,
+            mode = currentSettings.recordingMode,
+            folderUri = currentSettings.recordingFolderUri,
+        )
+        postAnnouncement(announcement)
+    }
+
+    fun cancelRecordingTimer(announcement: String) {
+        recordingTimerManager.cancelScheduledRecording()
+        postAnnouncement(announcement)
+    }
+
+    fun setRadioAlarm(
+        hour: Int,
+        minute: Int,
+        repeatDaily: Boolean,
+        station: RadioStation,
+        volumePercent: Int,
+        gradualVolume: Boolean,
+        announcement: String,
+    ) {
+        radioAlarmManager.setAlarm(
+            hour = hour,
+            minute = minute,
+            repeatDaily = repeatDaily,
+            stationUuid = station.stationUuid,
+            stationName = station.name,
+            streamUrl = station.effectiveStreamUrl,
+            volumePercent = volumePercent,
+            gradualVolume = gradualVolume,
+        )
+        postAnnouncement(announcement)
+    }
+
+    fun cancelRadioAlarm(announcement: String) {
+        radioAlarmManager.cancelAlarm()
+        postAnnouncement(announcement)
+    }
+
+    fun snoozeAlarm(context: Context) {
+        RadioAlarmService.snooze(context)
+    }
+
+    fun dismissAlarm(context: Context) {
+        RadioAlarmService.dismiss(context)
     }
 
     fun setOnBluetoothDisconnectStoppedAnnouncement(provider: () -> String) {
@@ -769,6 +1060,49 @@ class RadioViewModel(
         }
     }
 
+    fun exportFavoritesCsv(onReady: (Result<Pair<Int, String>>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                val count = userDataRepository.favorites.value.size
+                val csv = userDataRepository.exportFavoritesCsv()
+                count to csv
+            }
+            onReady(result)
+        }
+    }
+
+    fun previewImportFavorites(
+        content: String,
+        fileName: String,
+        onNoNewStations: (FavoritesImportPreview) -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                userDataRepository.previewImportFavorites(content, fileName)
+            }.onSuccess { preview ->
+                if (preview.newFavorites.isEmpty()) {
+                    onNoNewStations(preview)
+                } else {
+                    _uiState.update { it.copy(pendingFavoritesImport = preview) }
+                }
+            }.onFailure(onError)
+        }
+    }
+
+    fun dismissImportFavoritesDialog() {
+        _uiState.update { it.copy(pendingFavoritesImport = null) }
+    }
+
+    fun confirmImportFavorites(onDone: (Result<Int>) -> Unit) {
+        val preview = _uiState.value.pendingFavoritesImport ?: return
+        _uiState.update { it.copy(pendingFavoritesImport = null) }
+        viewModelScope.launch {
+            val result = runCatching { userDataRepository.commitImportFavorites(preview) }
+            onDone(result)
+        }
+    }
+
     fun importFavoritesJson(json: String, onDone: (Result<FavoritesMergeResult>) -> Unit) {
         viewModelScope.launch {
             val result = runCatching { userDataRepository.importFavoritesJson(json) }
@@ -792,6 +1126,8 @@ class RadioViewModel(
             settingsRepository: AppSettingsRepository,
             playerController: RadioPlayerController,
             appUpdateManager: AppUpdateManager,
+            recordingTimerManager: RecordingTimerManager,
+            radioAlarmManager: RadioAlarmManager,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -801,6 +1137,8 @@ class RadioViewModel(
                     settingsRepository = settingsRepository,
                     playerController = playerController,
                     appUpdateManager = appUpdateManager,
+                    recordingTimerManager = recordingTimerManager,
+                    radioAlarmManager = radioAlarmManager,
                 ) as T
             }
         }
