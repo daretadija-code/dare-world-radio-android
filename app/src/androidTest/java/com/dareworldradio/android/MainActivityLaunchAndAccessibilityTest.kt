@@ -346,6 +346,26 @@ class MainActivityLaunchAndAccessibilityTest {
             assertEquals("Bijeljina", bnRadio.city)
             assertEquals("https://stream.radiobn.net/;.mp3", bnRadio.effectiveStreamUrl)
 
+            val sportskoRadio = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-v27-c9f9af83df553a5f") }
+            assertTrue("Sportsko Radio 90.3 FM (Skopsko Radio) must exist in bundled catalog v2.8.2", sportskoRadio != null)
+            assertEquals("Sportsko Radio 90.3 FM (Skopsko Radio)", sportskoRadio!!.name)
+            assertEquals("MK", sportskoRadio.countryCode)
+            assertEquals("Skoplje", sportskoRadio.city)
+            assertEquals("https://streaming.zemi.mk:8080/1;", sportskoRadio.effectiveStreamUrl)
+
+            // Verify search & favorite toggle for Skopsko Radio / Sportsko Radio
+            val searchHits = runBlocking {
+                app.container.catalogRepository.searchStations("Skopsko Radio", com.dareworldradio.android.domain.model.SearchScope.ALL, 20)
+            }
+            assertTrue(
+                "Searching 'Skopsko Radio' must return Sportsko Radio 90.3 FM",
+                searchHits.any { it.stationUuid == "dwr-v27-c9f9af83df553a5f" },
+            )
+            val nowFav = runBlocking { app.container.userDataRepository.toggleFavorite(sportskoRadio) }
+            assertTrue("Sportsko Radio 90.3 FM must be addable to favorites", nowFav)
+            assertTrue(app.container.userDataRepository.isStationFavorite(sportskoRadio))
+            runBlocking { app.container.userDataRepository.removeFavoriteConfirmed(sportskoRadio) }
+
             // Verify v2.8.0 TalkBack-accessible switches (Auto-resume after call, EQ, ALC)
             composeRule.onNodeWithTag("setting_auto_resume_call_switch").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("setting_eq_enable_switch").performScrollTo().assertIsDisplayed()

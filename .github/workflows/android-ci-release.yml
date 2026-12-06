@@ -14,9 +14,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release tag (e.g. v2.8.1)'
+        description: 'Release tag (e.g. v2.8.2)'
         required: false
-        default: 'v2.8.1'
+        default: 'v2.8.2'
         type: string
 
 permissions:
@@ -262,27 +262,21 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Velika optimizacija performansi za starije i slabije Android telefone:**
-            - Zamenjen spori `SubcomposeAsyncImage` brzim `AsyncImage` sa fiksiranim dekodiranjem ikonica (96×96 px), ograničenom keš memorijom (8% RAM na slabijim uređajima, RGB_565) i isključenim animacijama tokom skrolovanja.
-            - Uklonjena nepotrebna rekompozicija kartica stanica tokom reprodukcije i odbrojavanja tajmera (`@Immutable` modeli, `StationCardLabels`, `Modifier.Node` fokus prsten bez `composed {}`, `contentType` recikliranje stavki).
-            - Dodati kompozitni SQLite indeksi za države, gradove, kontinente i Ex-YU, uska SQL projekcija bez 27-kolonskog `SELECT *`, `PRAGMA` optimizacija i in-memory LRU keširanje tako da je prelazak između kategorija, država i gradova trenutan (< 1 ms).
-            - Uvedena prava inkrementalna paginacija (prvih 50 stanica odmah + automatsko učitavanje po 60 stanica tokom skrolovanja do 2.000 stanica + pristupačno dugme *Učitaj još stanica*), pa je listanje kroz 500+ stanica jednako glatko kao kroz 20 stanica.
-            - Pojednostavljen prikaz kataloga i država (kao Radio Srbija FM): unutar svake države stanice se prikazuju odmah (*Stanice* / *Gradovi (N)* prebacivanje na 1 dodir + brza pretraga po nazivu ili gradu), bez preskakanja desetina gradova pre prve stanice.
-            - Ubrzano pokretanje aplikacije (odloženo FTS5 indeksiranje i daljinska provera kataloga) i brže pokretanje strima bez suvišnog SQLite upita; uključena R8 optimizacija i sažimanje bajtkoda u Release APK paketu.
-          - **Očuvane sve funkcionalnosti v2.8.0 i potpuna TalkBack pristupačnost:** slovenački jezik, popravljen BN Radio Bijeljina, snimač (jedan fajl / po pesmama), tajmer snimanja, radio alarm, pauziranje tokom poziva, 5-pojasni EQ, ALC, potvrda brisanja omiljenih i univerzalni JSON/CSV/M3U/PLS uvoz/izvoz.
+          - **Dodat i uživo verifikovan Sportsko Radio 90.3 FM (Skopsko Radio) — Severna Makedonija / Skoplje:**
+            - Ažuriran zvanični, uživo provereni strim sa sajta `sportskoradio903.com.mk` (`https://streaming.zemi.mk:8080/1;`, MP3 128 kbps stereo 44.1 kHz, Shoutcast DNAS v2.6.1).
+            - Stanica je smeštena u kategoriju **Severna Makedonija → Skoplje**, sa jasnim nazivom **`Sportsko Radio 90.3 FM (Skopsko Radio)`** kako bi bila trenutno dostupna pri pretrazi i za *„Skopsko Radio“* i za *„Sportsko Radio 90.3“*, uz potpunu podršku za omiljene i TalkBack.
+            - Kompozitni indeksi performansi su unapred ugrađeni u sam katalog za još brže hladno pokretanje na starijim telefonima.
+          - **Uključuje sve optimizacije performansi iz v2.8.1** (R8 optimizacija, `AsyncImage`, LRU keš, inkrementalna paginacija 500–2.000+ stanica, brz prikaz *Stanice* / *Gradovi*) i sve funkcionalnosti iz v2.8.0.
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Major Performance Optimization for Older & Low-RAM Android Devices:**
-            - Replaced `SubcomposeAsyncImage` with fast `AsyncImage` (96×96px downsampling, bounded 8–14% RAM cache, RGB_565 on low-RAM devices, zero scroll-time crossfade overhead).
-            - Eliminated list recomposition storms (`@Immutable` models, pre-resolved `StationCardLabels`, zero-allocation `Modifier.Node` focus ring, `contentType` recycling, primitive playback props).
-            - Added composite SQLite indexes for countries, cities, continents, and Ex-YU, narrow SQL projection, SQLite PRAGMA tuning, and in-memory LRU facet/page caching for instant (< 1 ms) category and back navigation.
-            - Added true incremental pagination (50 initial stations + seamless +60 infinite scroll up to 2,000 stations + TalkBack *Load more stations* button) so browsing 500+ stations stays as smooth as 20.
-            - Streamlined country & city browsing (*Stations* vs *Cities (N)* one-tap switcher + instant quick filter) so stations appear immediately without swiping past dozens of cities.
-            - Faster cold start, instant stream start, and R8 release bytecode optimization + resource shrinking.
-          - **Full TalkBack Accessibility & All v2.8.0 Features Preserved.**
+          - **Verified Sportsko Radio 90.3 FM (Skopsko Radio) — North Macedonia / Skopje:**
+            - Verified official live stream from `sportskoradio903.com.mk` (`https://streaming.zemi.mk:8080/1;`, MP3 128 kbps stereo 44.1 kHz).
+            - Placed in **North Macedonia → Skopje** as **`Sportsko Radio 90.3 FM (Skopsko Radio)`** so users find it immediately under either *Skopsko Radio* or *Sportsko Radio 90.3*, with full Favorites & TalkBack support.
+            - Pre-built composite SQLite performance indexes directly inside the bundled catalog for even faster cold starts on older devices.
+          - **Includes all v2.8.1 performance optimizations and v2.8.0 features.**
 
           ---
 
