@@ -27,6 +27,8 @@ import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inbox
@@ -1649,6 +1651,20 @@ private fun WhatsNewCategoryContent(
         VersionHistoryRepository.filterReleases(versionHistory, activeFilter)
     }
     val latestVersionKey = versionHistory.firstOrNull()?.version
+    var expandedVersions by remember(latestVersionKey) {
+        mutableStateOf(
+            if (showAllReleases) versionHistory.map { it.version }.toSet()
+            else setOfNotNull(latestVersionKey),
+        )
+    }
+
+    LaunchedEffect(showAllReleases, filtered) {
+        expandedVersions = if (showAllReleases) {
+            filtered.map { it.first.version }.toSet()
+        } else {
+            setOfNotNull(filtered.firstOrNull()?.first?.version)
+        }
+    }
 
     Text(
         text = stringResource(R.string.whats_new_filter_label),
@@ -1695,14 +1711,6 @@ private fun WhatsNewCategoryContent(
         return
     }
 
-    val firstEntry = filtered.first()
-    VersionReleaseCard(
-        release = firstEntry.first,
-        entries = firstEntry.second,
-        isLatest = firstEntry.first.version == latestVersionKey,
-        languageTag = languageTag,
-    )
-
     if (filtered.size > 1) {
         Button(
             onClick = onToggleShowAll,
@@ -1722,22 +1730,30 @@ private fun WhatsNewCategoryContent(
         }
     }
 
-    if (showAllReleases && filtered.size > 1) {
-        Text(
-            text = stringResource(R.string.whats_new_all_versions_heading),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .padding(top = 4.dp)
-                .accessibleHeading(),
+    Text(
+        text = stringResource(R.string.whats_new_all_versions_heading),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .accessibleHeading(),
+    )
+
+    filtered.forEach { (rel, relEntries) ->
+        val isExpanded = rel.version in expandedVersions
+        VersionReleaseCard(
+            release = rel,
+            entries = relEntries,
+            isLatest = rel.version == latestVersionKey,
+            isExpanded = isExpanded,
+            onToggleExpand = {
+                expandedVersions = if (isExpanded) {
+                    expandedVersions - rel.version
+                } else {
+                    expandedVersions + rel.version
+                }
+            },
+            languageTag = languageTag,
         )
-        filtered.drop(1).forEach { (rel, relEntries) ->
-            VersionReleaseCard(
-                release = rel,
-                entries = relEntries,
-                isLatest = false,
-                languageTag = languageTag,
-            )
-        }
     }
 }
 
@@ -1746,12 +1762,37 @@ private fun VersionReleaseCard(
     release: VersionReleaseRecord,
     entries: List<VersionChangeEntry>,
     isLatest: Boolean,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
     languageTag: String,
 ) {
     val platformBadge = formatReleasePlatformBadge(release.platforms)
     val latestBadge = stringResource(R.string.whats_new_badge_latest)
+    val expandedState = stringResource(R.string.whats_new_state_expanded)
+    val collapsedState = stringResource(R.string.whats_new_state_collapsed)
+    val toggleActionLabel = if (isExpanded) {
+        stringResource(R.string.whats_new_action_collapse, release.version)
+    } else {
+        stringResource(R.string.whats_new_action_expand, release.version)
+    }
     val title = VersionHistoryRepository.localizedText(release.titleSr, release.titleEn, languageTag)
     val summary = VersionHistoryRepository.localizedText(release.summarySr, release.summaryEn, languageTag)
+    val headerDescription = buildString {
+        append("Dare World Radio ")
+        append(release.version)
+        append(", ")
+        append(release.releaseDate)
+        if (isLatest) {
+            append(", ")
+            append(latestBadge)
+        }
+        append(", ")
+        append(platformBadge)
+        if (title.isNotBlank()) {
+            append(". ")
+            append(title)
+        }
+    }
 
     Card(
         colors = CardDefaults.cardColors(
@@ -1769,54 +1810,108 @@ private fun VersionReleaseCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (isLatest) {
-                Text(
-                    text = latestBadge,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.accessibleHeading(),
-                )
-            }
-            Text(
-                text = "Dare World Radio ${release.version} • ${release.releaseDate}",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.accessibleHeading(),
-            )
-            Text(
-                text = platformBadge,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            if (title.isNotBlank()) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            if (summary.isNotBlank()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("whats_new_header_${release.version}")
+                    .accessibleFocusRing()
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = toggleActionLabel,
+                        onClick = onToggleExpand,
+                    )
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = headerDescription
+                        stateDescription = if (isExpanded) expandedState else collapsedState
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    if (isLatest) {
+                        Text(
+                            text = latestBadge,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = "Dare World Radio ${release.version} • ${release.releaseDate}",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = "$platformBadge • ${if (isExpanded) expandedState else collapsedState}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    if (title.isNotBlank()) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
 
-            VersionHistoryRepository.CATEGORY_ORDER.forEach { cat ->
-                val catItems = entries.filter { it.category == cat }
-                if (catItems.isNotEmpty()) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                    Text(
-                        text = versionCategoryHeading(cat),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.accessibleHeading(),
-                    )
-                    catItems.forEach { item ->
-                        val text = VersionHistoryRepository.localizedText(item.sr, item.en, languageTag)
-                        val badge = formatItemPlatformBadge(item.platform)
+            if (isExpanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("whats_new_body_${release.version}"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (summary.isNotBlank()) {
                         Text(
-                            text = "• [$badge] $text",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = summary,
+                            style = MaterialTheme.typography.bodyMedium,
                         )
+                    }
+
+                    val platformGroups = listOf(
+                        "both" to R.string.whats_new_sec_shared,
+                        "windows" to R.string.whats_new_sec_windows,
+                        "android" to R.string.whats_new_sec_android,
+                    )
+
+                    platformGroups.forEach { (platformKey, headingRes) ->
+                        val groupEntries = entries.filter { it.platform.equals(platformKey, ignoreCase = true) }
+                        if (groupEntries.isNotEmpty()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Text(
+                                text = stringResource(headingRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.accessibleHeading(),
+                            )
+                            VersionHistoryRepository.CATEGORY_ORDER.forEach { cat ->
+                                val catItems = groupEntries.filter { it.category == cat }
+                                if (catItems.isNotEmpty()) {
+                                    Text(
+                                        text = versionCategoryHeading(cat),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.accessibleHeading(),
+                                    )
+                                    catItems.forEach { item ->
+                                        val text = VersionHistoryRepository.localizedText(item.sr, item.en, languageTag)
+                                        val badge = formatItemPlatformBadge(item.platform)
+                                        Text(
+                                            text = "• [$badge] $text",
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

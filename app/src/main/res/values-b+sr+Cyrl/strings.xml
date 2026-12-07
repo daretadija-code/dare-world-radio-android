@@ -607,9 +607,9 @@
     <string name="bulk_remove_confirm_body">Да ли сигурно желите да уклоните %1$d означених станица из омиљених? Уклоњене станице биће сачуване у историји обрисаних 30 дана.</string>
 
     <!-- v3.3.0 What's New / Version History -->
-    <string name="settings_cat_whats_new">Шта је ново / Историја верзија</string>
+    <string name="settings_cat_whats_new">Шта је ново и измењено</string>
     <string name="settings_cat_whats_new_sub">Комплетан преглед свих верзија за Windows и Android (v%1$s)</string>
-    <string name="whats_new_home_banner_title">Шта је ново у верзији %1$s (%2$s)</string>
+    <string name="whats_new_home_banner_title">Шта је ново и измењено — v%1$s (%2$s)</string>
     <string name="whats_new_badge_latest">Најновија верзија</string>
     <string name="whats_new_filter_label">Приказ измена по платформи:</string>
     <string name="whats_new_filter_all">Све платформе</string>
@@ -618,8 +618,8 @@
     <string name="whats_new_filter_shared">Заједничке функције</string>
     <string name="whats_new_view_all_short">Погледај све измене</string>
     <string name="whats_new_view_all_btn">Погледај све измене (%1$d верзија)</string>
-    <string name="whats_new_hide_older_btn">Сакриј старије верзије</string>
-    <string name="whats_new_all_versions_heading">Старије верзије</string>
+    <string name="whats_new_hide_older_btn">Скупи старије верзије</string>
+    <string name="whats_new_all_versions_heading">Историја свих верзија (додирните верзију за проширивање или скупљање)</string>
     <string name="whats_new_empty">Нема измена за изабрани филтер.</string>
     <string name="whats_new_platform_both">Windows и Android</string>
     <string name="whats_new_platform_windows_only">Само Windows</string>
@@ -630,4 +630,11 @@
     <string name="whats_new_cat_changed">Промене у раду апликације</string>
     <string name="whats_new_cat_removed">Уклоњено</string>
     <string name="whats_new_cat_optimizations">Остала побољшања и оптимизације</string>
+    <string name="whats_new_state_expanded">Проширено</string>
+    <string name="whats_new_state_collapsed">Скупљено</string>
+    <string name="whats_new_action_expand">Прошири верзију %1$s</string>
+    <string name="whats_new_action_collapse">Скупи верзију %1$s</string>
+    <string name="whats_new_sec_shared">Заједничке измене (Windows и Android)</string>
+    <string name="whats_new_sec_windows">Windows измене (Само Windows)</string>
+    <string name="whats_new_sec_android">Android измене (Само Android)</string>
 </resources>

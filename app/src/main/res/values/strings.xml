@@ -607,9 +607,9 @@
     <string name="bulk_remove_confirm_body">Remove %1$d selected stations from favorites? Removed stations are kept in Deleted History for 30 days.</string>
 
     <!-- v3.3.0 What's New / Version History -->
-    <string name="settings_cat_whats_new">What\'s New / Version History</string>
+    <string name="settings_cat_whats_new">What\'s New &amp; Changed</string>
     <string name="settings_cat_whats_new_sub">Complete changelog for Windows &amp; Android (v%1$s)</string>
-    <string name="whats_new_home_banner_title">What\'s new in v%1$s (%2$s)</string>
+    <string name="whats_new_home_banner_title">What\'s New &amp; Changed — v%1$s (%2$s)</string>
     <string name="whats_new_badge_latest">Latest release</string>
     <string name="whats_new_filter_label">Filter changes by platform:</string>
     <string name="whats_new_filter_all">All platforms</string>
@@ -618,8 +618,8 @@
     <string name="whats_new_filter_shared">Shared features</string>
     <string name="whats_new_view_all_short">View all changes</string>
     <string name="whats_new_view_all_btn">View all changes (%1$d versions)</string>
-    <string name="whats_new_hide_older_btn">Hide older versions</string>
-    <string name="whats_new_all_versions_heading">Older versions</string>
+    <string name="whats_new_hide_older_btn">Collapse older versions</string>
+    <string name="whats_new_all_versions_heading">All versions (tap any version to expand or collapse)</string>
     <string name="whats_new_empty">No changes match the selected filter.</string>
     <string name="whats_new_platform_both">Windows &amp; Android</string>
     <string name="whats_new_platform_windows_only">Windows only</string>
@@ -630,4 +630,11 @@
     <string name="whats_new_cat_changed">Changes</string>
     <string name="whats_new_cat_removed">Removed</string>
     <string name="whats_new_cat_optimizations">Other improvements &amp; optimizations</string>
+    <string name="whats_new_state_expanded">Expanded</string>
+    <string name="whats_new_state_collapsed">Collapsed</string>
+    <string name="whats_new_action_expand">Expand version %1$s</string>
+    <string name="whats_new_action_collapse">Collapse version %1$s</string>
+    <string name="whats_new_sec_shared">Shared changes (Windows &amp; Android)</string>
+    <string name="whats_new_sec_windows">Windows changes (Windows only)</string>
+    <string name="whats_new_sec_android">Android changes (Android only)</string>
 </resources>

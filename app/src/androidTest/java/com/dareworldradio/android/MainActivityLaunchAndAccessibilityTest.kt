@@ -577,8 +577,7 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("home_whats_new_banner").assertIsDisplayed()
         composeRule.onNodeWithTag("home_whats_new_btn").assertIsDisplayed().performClick()
 
-        // 2. Verify What's New opens directly with latest release (3.3.0) first & TalkBack platform filter chips
-        composeRule.onNodeWithTag("whats_new_release_3.3.0").assertIsDisplayed()
+        // 2. Verify TalkBack platform filter chips at top of What's New & Changed
         val winChip = composeRule.onNodeWithTag("whats_new_filter_windows")
         winChip.assertIsDisplayed()
         val winNode = winChip.fetchSemanticsNode()
@@ -590,12 +589,33 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Tap "Pogledaj sve izmene" button and verify older releases (e.g. 3.2.0) appear chronologically
-        val viewAllBtn = composeRule.onNodeWithTag("whats_new_view_all_btn")
-        viewAllBtn.performScrollTo().assertIsDisplayed().performClick()
-        composeRule.onNodeWithTag("whats_new_release_3.2.0").performScrollTo().assertIsDisplayed()
+        // 3. Verify latest release (3.4.0) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.4.0")
+        latestHeader.performScrollTo().assertIsDisplayed()
+        assertTrue(
+            "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
+            latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.StateDescription),
+        )
+        composeRule.onNodeWithTag("whats_new_body_3.4.0").assertExists()
 
-        // 4. Return to Settings hub via pinned top-left Back button
+        // 4. Verify older release (3.2.0) is COLLAPSED by default, expands independently on tap, and collapses again
+        val olderHeader = composeRule.onNodeWithTag("whats_new_header_3.2.0")
+        olderHeader.performScrollTo().assertIsDisplayed()
+        assertTrue(
+            "Older version header must expose TalkBack stateDescription",
+            olderHeader.fetchSemanticsNode().config.contains(SemanticsProperties.StateDescription),
+        )
+        composeRule.onNodeWithTag("whats_new_body_3.2.0").assertDoesNotExist()
+        olderHeader.performClick()
+        composeRule.onNodeWithTag("whats_new_body_3.2.0").assertExists()
+        olderHeader.performClick()
+        composeRule.onNodeWithTag("whats_new_body_3.2.0").assertDoesNotExist()
+
+        // 5. Tap "Pogledaj sve izmene" button and verify older releases expand
+        composeRule.onNodeWithTag("whats_new_view_all_btn").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("whats_new_body_3.2.0").assertExists()
+
+        // 6. Return to Settings hub via pinned top-left Back button
         composeRule.onNodeWithTag("settings_back_button").performClick()
         composeRule.onNodeWithTag("settings_cat_whats_new").performScrollTo().assertIsDisplayed()
     }

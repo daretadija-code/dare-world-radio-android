@@ -607,9 +607,9 @@
     <string name="bulk_remove_confirm_body">Ali res želite odstraniti %1$d označenih postaj iz priljubljenih? Odstranjene postaje bodo shranjene v zgodovini izbrisanih 30 dni.</string>
 
     <!-- v3.3.0 What's New / Version History -->
-    <string name="settings_cat_whats_new">Kaj je novega / Zgodovina različic</string>
+    <string name="settings_cat_whats_new">Kaj je novega in spremenjenega</string>
     <string name="settings_cat_whats_new_sub">Celoten pregled sprememb za Windows in Android (v%1$s)</string>
-    <string name="whats_new_home_banner_title">Kaj je novega v različici %1$s (%2$s)</string>
+    <string name="whats_new_home_banner_title">Kaj je novega in spremenjenega — v%1$s (%2$s)</string>
     <string name="whats_new_badge_latest">Najnovejša različica</string>
     <string name="whats_new_filter_label">Prikaz sprememb po platformi:</string>
     <string name="whats_new_filter_all">Vse platforme</string>
@@ -618,8 +618,8 @@
     <string name="whats_new_filter_shared">Skupne funkcije</string>
     <string name="whats_new_view_all_short">Poglej vse spremembe</string>
     <string name="whats_new_view_all_btn">Poglej vse spremembe (%1$d različic)</string>
-    <string name="whats_new_hide_older_btn">Skrij starejše različice</string>
-    <string name="whats_new_all_versions_heading">Starejše različice</string>
+    <string name="whats_new_hide_older_btn">Strni starejše različice</string>
+    <string name="whats_new_all_versions_heading">Vse različice (tapnite za razširitev ali strnitev)</string>
     <string name="whats_new_empty">Ni sprememb za izbrani filter.</string>
     <string name="whats_new_platform_both">Windows in Android</string>
     <string name="whats_new_platform_windows_only">Samo Windows</string>
@@ -630,4 +630,11 @@
     <string name="whats_new_cat_changed">Spremembe delovanja</string>
     <string name="whats_new_cat_removed">Odstranjeno</string>
     <string name="whats_new_cat_optimizations">Druge izboljšave in optimizacije</string>
+    <string name="whats_new_state_expanded">Razširjeno</string>
+    <string name="whats_new_state_collapsed">Strnjeno</string>
+    <string name="whats_new_action_expand">Razširi različico %1$s</string>
+    <string name="whats_new_action_collapse">Strni različico %1$s</string>
+    <string name="whats_new_sec_shared">Skupne spremembe (Windows in Android)</string>
+    <string name="whats_new_sec_windows">Windows spremembe (Samo Windows)</string>
+    <string name="whats_new_sec_android">Android spremembe (Samo Android)</string>
 </resources>

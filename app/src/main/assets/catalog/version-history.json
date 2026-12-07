@@ -1,8 +1,80 @@
 {
   "schemaVersion": 1,
-  "updatedAtUtc": "2026-12-07T22:30:00Z",
-  "latestVersion": "3.3.0",
+  "updatedAtUtc": "2026-12-08T00:00:00Z",
+  "latestVersion": "3.4.0",
   "releases": [
+    {
+      "version": "3.4.0",
+      "releaseDate": "2026-12-08",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "title": {
+        "sr": "„Šta je novo i izmenjeno“ (kartica #19, Podešavanja, skupljene verzije) i pouzdana Windows deinstalacija i izlaz",
+        "en": "What's New & Changed (Card #19, Settings tab, collapsible versions) & clean Windows uninstall/exit"
+      },
+      "summary": {
+        "sr": "Kompletno je dorađena funkcija „Šta je novo i izmenjeno“ na Windows i Android platformi sa karticom na početnom meniju (broj 19 na Windowsu), posebnom karticom u Podešavanjima, nezavisnim širenjem i skupljanjem svake verzije i jasno razdvojenim izmenama po platformama. Na Windowsu je potpuno rešen problem deinstalacije, ponovne instalacije i čistog gašenja aplikacije.",
+        "en": "Completed 'What's New & Changed' on Windows and Android with Home menu Card #19, a dedicated Settings tab, independent expand/collapse per version, and clear platform separation. On Windows, resolved uninstall/reinstall folder and background process issues with clean exit."
+      },
+      "entries": [
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Kartica „Šta je novo i izmenjeno“ na početnom meniju (redni broj 19 na Windows-u bez pomeranja postojećih stavki 1–18, kao i istaknuta kartica na početnom ekranu Android aplikacije) sa brzim pregledom najnovije verzije i dugmetom „Pogledaj sve izmene“.",
+          "en": "Dedicated 'What's New & Changed' card on the Home menu (item #19 on Windows without moving items 1–18, and prominently on Android Home) showing the latest release highlights and a 'View all changes' button."
+        },
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Posebna kartica „Šta je novo i izmenjeno“ u Podešavanjima (kartica #13 u Windows Podešavanjima i sekcija u Android Podešavanjima) sa kompletnom hronološkom istorijom svih stvarnih verzija od 3.4.0 do prvog javnog izdanja.",
+          "en": "Dedicated 'What's New & Changed' tab inside Settings (Tab #13 on Windows and dedicated category on Android) providing the full chronological history of all real releases from 3.4.0 down to the first public release."
+        },
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Nezavisno proširivanje i skupljanje svake verzije (najnovija verzija je podrazumevano proširena, a sve starije verzije su podrazumevano skupljene) uz dugmad za proširivanje svih izmena ili skupljanje starijih verzija.",
+          "en": "Independent expand/collapse per version (latest version expanded by default; all older versions collapsed by default) with one-click expand-all and collapse-older actions."
+        },
+        {
+          "category": "improved",
+          "platform": "both",
+          "sr": "Unutar svake otvorene verzije izmene su jasno i odvojeno grupisane na Zajedničke izmene (Windows i Android), Windows izmene (Samo Windows) i Android izmene (Samo Android), sa podsekcijama po vrsti izmene.",
+          "en": "Inside every expanded version, changes are cleanly separated into Shared changes (Windows & Android), Windows-only changes, and Android-only changes, organized by change category."
+        },
+        {
+          "category": "improved",
+          "platform": "windows",
+          "sr": "Svaka verzija koristi nativnu WPF Expander kontrolu tako da NVDA, JAWS i Windows Narrator automatski izgovaraju broj verzije i stanje Prošireno / Skupljeno, uz puno upravljanje tastaturom.",
+          "en": "Each version uses a native WPF Expander so NVDA, JAWS, and Windows Narrator automatically announce version number and Expanded/Collapsed state with full keyboard navigation."
+        },
+        {
+          "category": "improved",
+          "platform": "android",
+          "sr": "Svaka verzija na Androidu ima puno TalkBack navođenje (jasna stanja Prošireno / Skupljeno, zvučne oznake akcija Proširi/Skupi i 48 dp dodirne površine).",
+          "en": "Every version card on Android exposes explicit TalkBack state descriptions (Expanded/Collapsed), action labels, and 48 dp touch targets."
+        },
+        {
+          "category": "fixed",
+          "platform": "windows",
+          "sr": "Rešen problem sa deinstalacijom i ponovnom instalacijom na Windowsu (greške „mapa već postoji“ i „još neke aplikacije su otvorene“): instalater sada bezbedno gasi pokrenutu aplikaciju, potpuno uklanja stare fajlove i omogućava čistu ponovnu instalaciju ili ažuriranje bez gubitka korisničkih podešavanja i omiljenih stanica.",
+          "en": "Fixed Windows uninstall and reinstall issues ('folder already exists' and 'applications still open'): installer safely terminates running instances, removes stale application files cleanly, and supports reinstall/upgrade while preserving user data."
+        },
+        {
+          "category": "fixed",
+          "platform": "windows",
+          "sr": "Rešena blokada gašenja LibVLC plejera i zaostalih pozadinskih procesa — aplikacija se sada potpuno i pouzdano zatvara za manje od sekunde bez ikakvog procesa u pozadini.",
+          "en": "Fixed LibVLC shutdown hang and lingering background processes — the app now exits cleanly in under a second with zero background processes left behind."
+        },
+        {
+          "category": "added",
+          "platform": "windows",
+          "sr": "Dodato vidljivo dugme „Izlaz“ u glavnom meniju i pouzdano potpuno zatvaranje aplikacije prečicom Alt+F4 (čak i kada je uključeno minimizovanje u sistemsku traku).",
+          "en": "Added a visible Exit button in the main sidebar and made Alt+F4 always perform a clean full exit (even when minimize-to-tray is enabled)."
+        }
+      ]
+    },
     {
       "version": "3.3.0",
       "releaseDate": "2026-12-07",
