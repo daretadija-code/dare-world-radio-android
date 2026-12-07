@@ -590,50 +590,67 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             }
         }
 
-        // Guaranteed escaped-LIKE fallback (handles substring & older OEMs without FTS5)
-        val escaped = escapeLikePattern(normalized)
-        val likePattern = "%$escaped%"
-        val prefixPattern = "$escaped%"
+        // Guaranteed escaped-LIKE fallback (handles substring, d/dj/đ variants & older OEMs without FTS5)
+        val tokens = ftsTokenRegex.findAll(normalized)
+            .map { it.value }
+            .filter { it.isNotEmpty() }
+            .take(5)
+            .toList()
+            .ifEmpty { listOf(normalized) }
 
-        val sql = when (scope) {
-            SearchScope.NAME ->
-                "SELECT $LIST_PROJECTION FROM stations WHERE name_norm LIKE ? ESCAPE '\\' ORDER BY votes DESC, name_lower ASC LIMIT ?"
-            SearchScope.COUNTRY ->
-                "SELECT $LIST_PROJECTION FROM stations WHERE country_norm LIKE ? ESCAPE '\\' ORDER BY votes DESC, name_lower ASC LIMIT ?"
-            SearchScope.CITY ->
-                "SELECT $LIST_PROJECTION FROM stations WHERE city_norm LIKE ? ESCAPE '\\' ORDER BY votes DESC, name_lower ASC LIMIT ?"
-            SearchScope.GENRE ->
-                "SELECT $LIST_PROJECTION FROM stations WHERE tags_norm LIKE ? ESCAPE '\\' ORDER BY votes DESC, name_lower ASC LIMIT ?"
-            SearchScope.ALL ->
-                """
-                SELECT $LIST_PROJECTION FROM stations
-                WHERE name_norm LIKE ? ESCAPE '\'
-                   OR country_norm LIKE ? ESCAPE '\'
-                   OR city_norm LIKE ? ESCAPE '\'
-                   OR tags_norm LIKE ? ESCAPE '\'
-                   OR language_norm LIKE ? ESCAPE '\'
-                ORDER BY
-                    CASE WHEN name_norm LIKE ? ESCAPE '\' THEN 0 ELSE 1 END,
-                    votes DESC,
-                    name_lower ASC
-                LIMIT ?
-                """.trimIndent()
+        val whereParts = mutableListOf<String>()
+        val args = mutableListOf<String>()
+
+        for (token in tokens) {
+            val variants = TextNormalizer.expandDiacriticVariants(token)
+            val orParts = mutableListOf<String>()
+            for (v in variants) {
+                val pat = "%${escapeLikePattern(v)}%"
+                when (scope) {
+                    SearchScope.NAME -> {
+                        orParts.add("name_norm LIKE ? ESCAPE '\\'")
+                        args.add(pat)
+                    }
+                    SearchScope.COUNTRY -> {
+                        orParts.add("country_norm LIKE ? ESCAPE '\\'")
+                        args.add(pat)
+                    }
+                    SearchScope.CITY -> {
+                        orParts.add("city_norm LIKE ? ESCAPE '\\'")
+                        args.add(pat)
+                    }
+                    SearchScope.GENRE -> {
+                        orParts.add("tags_norm LIKE ? ESCAPE '\\'")
+                        args.add(pat)
+                    }
+                    SearchScope.ALL -> {
+                        orParts.add("name_norm LIKE ? ESCAPE '\\'")
+                        orParts.add("country_norm LIKE ? ESCAPE '\\'")
+                        orParts.add("city_norm LIKE ? ESCAPE '\\'")
+                        orParts.add("tags_norm LIKE ? ESCAPE '\\'")
+                        orParts.add("language_norm LIKE ? ESCAPE '\\'")
+                        args.add(pat)
+                        args.add(pat)
+                        args.add(pat)
+                        args.add(pat)
+                        args.add(pat)
+                    }
+                }
+            }
+            whereParts.add("(${orParts.joinToString(" OR ")})")
         }
 
-        val args = when (scope) {
-            SearchScope.ALL -> arrayOf(
-                likePattern,
-                likePattern,
-                likePattern,
-                likePattern,
-                likePattern,
-                prefixPattern,
-                limit.toString(),
-            )
-            else -> arrayOf(likePattern, limit.toString())
+        val prefixPattern = "${escapeLikePattern(normalized)}%"
+        val orderBy = if (scope == SearchScope.ALL) {
+            args.add(prefixPattern)
+            "ORDER BY CASE WHEN name_norm LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, votes DESC, name_lower ASC"
+        } else {
+            "ORDER BY votes DESC, name_lower ASC"
         }
+        args.add(limit.toString())
 
-        return readableDatabase.rawQuery(sql, args).use { readStationsFast(it) }
+        val sql = "SELECT $LIST_PROJECTION FROM stations WHERE ${whereParts.joinToString(" AND ")} $orderBy LIMIT ?"
+        return readableDatabase.rawQuery(sql, args.toTypedArray()).use { readStationsFast(it) }
     }
 
     private fun scalarInt(db: SQLiteDatabase, sql: String): Int =
@@ -728,7 +745,14 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 SearchScope.GENRE -> "tags_norm:"
                 SearchScope.ALL -> ""
             }
-            return tokens.joinToString(" AND ") { "$columnPrefix$it*" }
+            return tokens.joinToString(" AND ") { token ->
+                val variants = TextNormalizer.expandDiacriticVariants(token)
+                if (variants.size > 1) {
+                    variants.joinToString(" OR ", prefix = "(", postfix = ")") { "$columnPrefix$it*" }
+                } else {
+                    "$columnPrefix$token*"
+                }
+            }
         }
     }
 }

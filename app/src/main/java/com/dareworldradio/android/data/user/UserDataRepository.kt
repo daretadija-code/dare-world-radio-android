@@ -118,6 +118,21 @@ class UserDataRepository(
         }
     }
 
+    suspend fun clearAllFavorites(): Int = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            val removed = dbHelper.clearAllFavorites(Instant.now().toString())
+            refreshInMemory()
+            removed
+        }
+    }
+
+    suspend fun reorderFavorites(orderedUuids: List<String>) = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            dbHelper.reorderFavorites(orderedUuids)
+            refreshInMemory()
+        }
+    }
+
     suspend fun restoreDeletedFavorite(entryId: Long): Boolean = withContext(Dispatchers.IO) {
         writeMutex.withLock {
             val restored = dbHelper.restoreDeletedFavorite(entryId, Instant.now().toString())

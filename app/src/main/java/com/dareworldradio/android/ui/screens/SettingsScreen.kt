@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Language
@@ -84,8 +85,10 @@ import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AppThemeMode
+import com.dareworldradio.android.domain.model.AudioOutputMode
 import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.CatalogStats
+import com.dareworldradio.android.domain.model.CustomEqualizerProfile
 import com.dareworldradio.android.domain.model.EqualizerPreset
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecordingMode
@@ -104,6 +107,7 @@ enum class SettingsCategory {
     GENERAL,
     LANGUAGE,
     PLAYBACK,
+    EQUALIZER,
     ALARM,
     TIMER,
     NOTIFICATIONS,
@@ -143,9 +147,27 @@ fun SettingsScreen(
     onToggleStopOnBluetoothDisconnect: (Boolean) -> Unit,
     onSelectExitBehavior: (AppExitBehavior) -> Unit,
     onExitAppNow: () -> Unit,
+    initialCategoryToOpen: String? = null,
+    onConsumedInitialCategory: () -> Unit = {},
     onToggleEqualizer: (Boolean) -> Unit,
     onSelectEqualizerPreset: (EqualizerPreset) -> Unit,
-    onChangeEqualizerBand: (Int, Int) -> Unit,
+    onChangeEqualizerBand: (Int, Float) -> Unit,
+    onChangeEqualizerPreamp: (Float) -> Unit,
+    onChangeEqualizerBass: (Float) -> Unit,
+    onChangeEqualizerMid: (Float) -> Unit,
+    onChangeEqualizerTreble: (Float) -> Unit,
+    onToggleBassBoost: (Boolean) -> Unit,
+    onChangeBassBoostStrength: (Int) -> Unit,
+    onToggleVirtualSurround: (Boolean) -> Unit,
+    onChangeVirtualSurroundStrength: (Int) -> Unit,
+    onToggleLoudness: (Boolean) -> Unit,
+    onChangeLoudnessStrength: (Int) -> Unit,
+    onChangeAudioBalance: (Int) -> Unit,
+    onSelectAudioOutputMode: (AudioOutputMode) -> Unit,
+    onSaveCustomEqProfile: (String) -> Unit,
+    onLoadCustomEqProfile: (CustomEqualizerProfile) -> Unit,
+    onDeleteCustomEqProfile: (String) -> Unit,
+    onResetEqualizerDefaults: () -> Unit,
     onToggleAlc: (Boolean) -> Unit,
     onSelectRecordingMode: (RecordingMode) -> Unit,
     onChooseRecordingFolder: () -> Unit,
@@ -172,6 +194,12 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var activeCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(initialCategoryToOpen) {
+        if (!initialCategoryToOpen.isNullOrBlank()) {
+            activeCategoryName = initialCategoryToOpen
+            onConsumedInitialCategory()
+        }
+    }
     val activeCategory = activeCategoryName?.let { name ->
         SettingsCategory.entries.firstOrNull { it.name == name }
     }
@@ -348,13 +376,6 @@ fun SettingsScreen(
             }
 
             SettingsCategory.PLAYBACK -> {
-                val eqBandLabels = remember { listOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz") }
-                val activeEqBands = if (settings.equalizerPreset == EqualizerPreset.CUSTOM) {
-                    settings.equalizerCustomBandsDb
-                } else {
-                    settings.equalizerPreset.bandsDb
-                }
-
                 AccessibleSwitchRow(
                     title = stringResource(R.string.setting_auto_reconnect),
                     description = stringResource(R.string.setting_auto_reconnect_desc),
@@ -394,50 +415,23 @@ fun SettingsScreen(
                 SectionHeading(stringResource(R.string.eq_heading))
                 AccessibleSwitchRow(
                     title = stringResource(R.string.eq_enable),
-                    description = stringResource(R.string.eq_preset_label),
+                    description = stringResource(R.string.settings_cat_equalizer_sub),
                     checked = settings.equalizerEnabled,
                     stateOn = stateOn,
                     stateOff = stateOff,
                     onCheckedChange = onToggleEqualizer,
                     tag = "setting_eq_enable_switch",
                 )
-                if (settings.equalizerEnabled) {
-                    Column(modifier = Modifier.selectableGroup()) {
-                        listOf(
-                            EqualizerPreset.NORMAL to stringResource(R.string.eq_preset_normal),
-                            EqualizerPreset.BASS_BOOST to stringResource(R.string.eq_preset_bass),
-                            EqualizerPreset.TREBLE_BOOST to stringResource(R.string.eq_preset_treble),
-                            EqualizerPreset.POP to stringResource(R.string.eq_preset_pop),
-                            EqualizerPreset.ROCK to stringResource(R.string.eq_preset_rock),
-                            EqualizerPreset.JAZZ to stringResource(R.string.eq_preset_jazz),
-                            EqualizerPreset.CLASSICAL to stringResource(R.string.eq_preset_classical),
-                            EqualizerPreset.CUSTOM to stringResource(R.string.eq_preset_custom),
-                        ).forEach { (preset, label) ->
-                            AccessibleRadioRow(
-                                label = label,
-                                selected = settings.equalizerPreset == preset,
-                                selectedState = selectedState,
-                                notSelectedState = notSelectedState,
-                                onSelect = { onSelectEqualizerPreset(preset) },
-                            )
-                        }
-                    }
-                    eqBandLabels.forEachIndexed { idx, freqLabel ->
-                        val bandValue = activeEqBands.getOrNull(idx) ?: 0
-                        val bandText = stringResource(R.string.eq_band_label, freqLabel, bandValue)
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(text = bandText, style = MaterialTheme.typography.bodyMedium)
-                            Slider(
-                                value = bandValue.toFloat(),
-                                onValueChange = { newVal -> onChangeEqualizerBand(idx, newVal.roundToInt()) },
-                                valueRange = -12f..12f,
-                                steps = 23,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .semantics { contentDescription = bandText },
-                            )
-                        }
-                    }
+                Button(
+                    onClick = { activeCategoryName = SettingsCategory.EQUALIZER.name },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("playback_open_equalizer_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                    Text(stringResource(R.string.eq_open_advanced_btn))
                 }
 
                 HorizontalDivider()
@@ -520,6 +514,31 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.recording_choose_folder))
                 }
+            }
+
+            SettingsCategory.EQUALIZER -> {
+                EqualizerSection(
+                    settings = settings,
+                    onToggleEqualizer = onToggleEqualizer,
+                    onSelectEqualizerPreset = onSelectEqualizerPreset,
+                    onChangeEqualizerBand = onChangeEqualizerBand,
+                    onChangePreamp = onChangeEqualizerPreamp,
+                    onChangeBass = onChangeEqualizerBass,
+                    onChangeMid = onChangeEqualizerMid,
+                    onChangeTreble = onChangeEqualizerTreble,
+                    onToggleBassBoost = onToggleBassBoost,
+                    onChangeBassBoostStrength = onChangeBassBoostStrength,
+                    onToggleVirtualSurround = onToggleVirtualSurround,
+                    onChangeVirtualSurroundStrength = onChangeVirtualSurroundStrength,
+                    onToggleLoudness = onToggleLoudness,
+                    onChangeLoudnessStrength = onChangeLoudnessStrength,
+                    onChangeBalance = onChangeAudioBalance,
+                    onSelectOutputMode = onSelectAudioOutputMode,
+                    onSaveCustomProfile = onSaveCustomEqProfile,
+                    onLoadCustomProfile = onLoadCustomEqProfile,
+                    onDeleteCustomProfile = onDeleteCustomEqProfile,
+                    onResetDefaults = onResetEqualizerDefaults,
+                )
             }
 
             SettingsCategory.ALARM -> {
@@ -1192,6 +1211,7 @@ private fun SettingsHubScreen(
             Triple(SettingsCategory.GENERAL, Icons.Rounded.Tune, stringResource(R.string.settings_cat_general_sub)),
             Triple(SettingsCategory.LANGUAGE, Icons.Rounded.Language, stringResource(R.string.settings_cat_language_sub)),
             Triple(SettingsCategory.PLAYBACK, Icons.Rounded.PlayCircleOutline, stringResource(R.string.settings_cat_playback_sub)),
+            Triple(SettingsCategory.EQUALIZER, Icons.Rounded.GraphicEq, stringResource(R.string.settings_cat_equalizer_sub)),
             Triple(SettingsCategory.ALARM, Icons.Rounded.Alarm, stringResource(R.string.settings_cat_alarm_sub)),
             Triple(SettingsCategory.TIMER, Icons.Rounded.Timer, stringResource(R.string.settings_cat_timer_sub)),
             Triple(SettingsCategory.NOTIFICATIONS, Icons.Rounded.Notifications, stringResource(R.string.settings_cat_notifications_sub)),
@@ -1589,6 +1609,7 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.GENERAL -> stringResource(R.string.settings_cat_general)
     SettingsCategory.LANGUAGE -> stringResource(R.string.settings_cat_language)
     SettingsCategory.PLAYBACK -> stringResource(R.string.settings_cat_playback)
+    SettingsCategory.EQUALIZER -> stringResource(R.string.settings_cat_equalizer)
     SettingsCategory.ALARM -> stringResource(R.string.settings_cat_alarm)
     SettingsCategory.TIMER -> stringResource(R.string.settings_cat_timer)
     SettingsCategory.NOTIFICATIONS -> stringResource(R.string.settings_cat_notifications)

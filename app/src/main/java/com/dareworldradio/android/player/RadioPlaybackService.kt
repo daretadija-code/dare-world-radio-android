@@ -10,9 +10,14 @@ import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.dareworldradio.android.DareRadioApp
@@ -26,13 +31,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Background Media3 playback service supporting:
- * - Screen-off foreground playback with WAKE_MODE_NETWORK
- * - Lock-screen & notification media controls (Play/Stop, Next/Previous)
+ * - Screen-off foreground playback with WAKE_MODE_NETWORK and resilient live-stream buffering
+ * - Reliable Lock-screen, Notification & Bluetooth AVRCP controls (Next/Previous/Play/Pause)
+ *   even while the phone screen is locked or after a transient stream stall/error
  * - Explicit Android AudioFocus handling for phone calls with configurable auto-resume
- *   (privacy-friendly: uses standard AudioFocus without requiring READ_PHONE_STATE)
- * - Hardware Equalizer (8 presets + 5 manual bands) and Automatic Level Control (ALC)
+ * - Real 10-band DSP Equalizer, Preamp, Bass Boost, Virtual Surround, Loudness, ALC, plus
+ *   PCM Balance & Mono/Stereo processing that works seamlessly over Bluetooth & screen-off
  * - Configurable full shutdown on app exit ([AppExitBehavior.STOP_ON_EXIT])
- * - Optional automatic stop of playback and background service on Bluetooth headphone disconnect
+ * - Optional automatic stop on Bluetooth headphone disconnect
  */
 @OptIn(UnstableApi::class)
 class RadioPlaybackService : MediaSessionService() {
@@ -43,6 +49,7 @@ class RadioPlaybackService : MediaSessionService() {
     private var exoPlayer: ExoPlayer? = null
     private var bluetoothAudioMonitor: BluetoothAudioMonitor? = null
     private val audioEffectsController = AudioEffectsController()
+    private val radioAudioDspProcessor = RadioAudioDspProcessor()
 
     private var audioManager: AudioManager? = null
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -76,7 +83,6 @@ class RadioPlaybackService : MediaSessionService() {
                 if (pausedByTransientFocusLoss) {
                     pausedByTransientFocusLoss = false
                     if (autoResumeAfterCall && player.mediaItemCount > 0) {
-                        // Re-prepare live stream cleanly after phone call so playback never stalls on stale buffer
                         player.prepare()
                         player.playWhenReady = true
                     }
@@ -129,6 +135,84 @@ class RadioPlaybackService : MediaSessionService() {
         }
     }
 
+    /**
+     * Wraps [ExoPlayer] for [MediaSession] so Bluetooth AVRCP headphones/speakers and the Android
+     * lock-screen ALWAYS see Next/Previous/Play/Pause as enabled and reliably jump & re-prepare
+     * the target live radio stream even if the screen is locked or the current stream errored.
+     */
+    private class RadioSessionForwardingPlayer(
+        private val wrapped: ExoPlayer,
+    ) : ForwardingPlayer(wrapped) {
+
+        override fun getAvailableCommands(): Player.Commands {
+            val base = super.getAvailableCommands()
+            val builder = base.buildUpon()
+            if (wrapped.mediaItemCount > 0) {
+                builder.add(Player.COMMAND_PLAY_PAUSE)
+                builder.add(Player.COMMAND_STOP)
+            }
+            if (wrapped.mediaItemCount > 1) {
+                builder.add(Player.COMMAND_SEEK_TO_NEXT)
+                builder.add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                builder.add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                builder.add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+            }
+            return builder.build()
+        }
+
+        override fun isCommandAvailable(command: Int): Boolean {
+            return when (command) {
+                Player.COMMAND_SEEK_TO_NEXT,
+                Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS,
+                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                -> wrapped.mediaItemCount > 1 || super.isCommandAvailable(command)
+                Player.COMMAND_PLAY_PAUSE -> wrapped.mediaItemCount > 0 || super.isCommandAvailable(command)
+                else -> super.isCommandAvailable(command)
+            }
+        }
+
+        override fun hasNextMediaItem(): Boolean = wrapped.mediaItemCount > 1
+
+        override fun hasPreviousMediaItem(): Boolean = wrapped.mediaItemCount > 1
+
+        override fun seekToNext() {
+            seekWrappedToOffset(+1)
+        }
+
+        override fun seekToNextMediaItem() {
+            seekWrappedToOffset(+1)
+        }
+
+        override fun seekToPrevious() {
+            seekWrappedToOffset(-1)
+        }
+
+        override fun seekToPreviousMediaItem() {
+            seekWrappedToOffset(-1)
+        }
+
+        override fun play() {
+            if (wrapped.mediaItemCount > 0 &&
+                (wrapped.playbackState == Player.STATE_IDLE || wrapped.playbackState == Player.STATE_ENDED || wrapped.playerError != null)
+            ) {
+                wrapped.prepare()
+            }
+            wrapped.playWhenReady = true
+            super.play()
+        }
+
+        private fun seekWrappedToOffset(delta: Int) {
+            val count = wrapped.mediaItemCount
+            if (count <= 0) return
+            val current = wrapped.currentMediaItemIndex.coerceIn(0, count - 1)
+            val target = Math.floorMod(current + delta, count)
+            wrapped.seekToDefaultPosition(target)
+            wrapped.prepare()
+            wrapped.playWhenReady = true
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -138,13 +222,40 @@ class RadioPlaybackService : MediaSessionService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        // Explicit AudioFocus managed via AudioFocusRequest so phone-call auto-resume setting is honored
-        val player = ExoPlayer.Builder(this)
+        // Custom renderers factory injecting our real-time PCM Balance + Mono/Stereo processor
+        val renderersFactory = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(radioAudioDspProcessor))
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .build()
+            }
+        }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+
+        // Resilient buffering profile for live internet radio streams (fewer dropouts on mobile data/Wi-Fi)
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 15_000,
+                /* maxBufferMs = */ 45_000,
+                /* bufferForPlaybackMs = */ 2_000,
+                /* bufferForPlaybackAfterRebufferMs = */ 4_000,
+            )
+            .build()
+
+        val player = ExoPlayer.Builder(this, renderersFactory)
+            .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
+        // Wrap around queue continuously so Bluetooth Next/Previous never dead-end while locked
+        player.repeatMode = Player.REPEAT_MODE_ALL
         player.addListener(playerListener)
         exoPlayer = player
         audioEffectsController.attachToAudioSession(player.audioSessionId)
@@ -159,16 +270,40 @@ class RadioPlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        mediaSession = MediaSession.Builder(this, player)
+        val forwardingPlayer = RadioSessionForwardingPlayer(player)
+        val sessionCallback = object : MediaSession.Callback {
+            override fun onConnect(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+            ): MediaSession.ConnectionResult {
+                val base = super.onConnect(session, controller)
+                val playerCommands = base.availablePlayerCommands.buildUpon()
+                    .add(Player.COMMAND_PLAY_PAUSE)
+                    .add(Player.COMMAND_STOP)
+                    .add(Player.COMMAND_SEEK_TO_NEXT)
+                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .build()
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(base.availableSessionCommands)
+                    .setAvailablePlayerCommands(playerCommands)
+                    .build()
+            }
+        }
+
+        mediaSession = MediaSession.Builder(this, forwardingPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
+            .setCallback(sessionCallback)
             .build()
 
         bluetoothAudioMonitor = BluetoothAudioMonitor(
             context = this,
             isPlaybackActive = { isPlayerActive() },
             onResumeAfterTransientDrop = {
-                val p = mediaSession?.player
+                val p = exoPlayer
                 if (p != null && p.mediaItemCount > 0 && !p.playWhenReady) {
+                    p.prepare()
                     p.play()
                 }
             },
@@ -197,7 +332,7 @@ class RadioPlaybackService : MediaSessionService() {
             stopPlaybackAndService(fromBluetoothDisconnect = false)
             return
         }
-        val player = mediaSession?.player
+        val player = exoPlayer
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
             stopSelf()
         }
@@ -209,11 +344,11 @@ class RadioPlaybackService : MediaSessionService() {
         bluetoothAudioMonitor?.stop()
         bluetoothAudioMonitor = null
         serviceScope.cancel()
-        mediaSession?.run {
-            player.removeListener(playerListener)
-            player.release()
+        mediaSession?.release()
+        mediaSession = null
+        exoPlayer?.run {
+            removeListener(playerListener)
             release()
-            mediaSession = null
         }
         exoPlayer = null
         super.onDestroy()
@@ -252,24 +387,24 @@ class RadioPlaybackService : MediaSessionService() {
                 currentExitBehavior = settings.exitBehavior
                 autoResumeAfterCall = settings.autoResumeAfterCall
                 bluetoothAudioMonitor?.setEnabled(settings.stopOnBluetoothDisconnect)
-                audioEffectsController.updateSettings(
+                radioAudioDspProcessor.updateSettings(
                     equalizerEnabled = settings.equalizerEnabled,
-                    preset = settings.equalizerPreset,
-                    customBandsDb = settings.equalizerCustomBandsDb,
-                    alcEnabled = settings.alcEnabled,
+                    balance = settings.audioBalance,
+                    outputMode = settings.audioOutputMode,
                 )
+                audioEffectsController.updateSettings(settings)
             }
         }
     }
 
     private fun isPlayerActive(): Boolean {
-        val player = mediaSession?.player ?: return false
+        val player = exoPlayer ?: return false
         return player.playWhenReady &&
             (player.isPlaying || player.playbackState == Player.STATE_BUFFERING)
     }
 
     private fun notifyMonitorPlaybackState() {
-        val player = mediaSession?.player
+        val player = exoPlayer
         if (player == null || player.mediaItemCount == 0) {
             bluetoothAudioMonitor?.notifyExplicitUserStop()
             return
@@ -281,7 +416,7 @@ class RadioPlaybackService : MediaSessionService() {
         pausedByTransientFocusLoss = false
         abandonAudioFocus()
         bluetoothAudioMonitor?.notifyExplicitUserStop()
-        mediaSession?.player?.let { player ->
+        exoPlayer?.let { player ->
             player.playWhenReady = false
             player.stop()
             player.clearMediaItems()

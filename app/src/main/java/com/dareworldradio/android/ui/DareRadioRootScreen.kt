@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -113,6 +115,7 @@ import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.DeletedFavoriteEntry
 import com.dareworldradio.android.domain.model.FavoriteCategory
+import com.dareworldradio.android.domain.model.FavoriteSortMode
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.PlaybackStatus
 import com.dareworldradio.android.domain.model.RadioStation
@@ -210,9 +213,10 @@ private fun DareRadioScaffoldContent(
         }
     }
 
-    val filteredFavorites = remember(favorites, uiState.selectedFavoriteCategoryId) {
+    val filteredFavorites = remember(favorites, uiState.selectedFavoriteCategoryId, settings.favoriteSortMode) {
         val catId = uiState.selectedFavoriteCategoryId
-        if (catId == null) favorites else favorites.filter { it.categoryId == catId }
+        val scoped = if (catId == null) favorites else favorites.filter { it.categoryId == catId }
+        TextNormalizer.sortFavorites(scoped, settings.favoriteSortMode)
     }
     val favoriteStations = remember(filteredFavorites) { filteredFavorites.map { it.toRadioStation() } }
     val recentStations = remember(recentHistory) { recentHistory.map { it.toRadioStation() } }
@@ -596,6 +600,18 @@ private fun DareRadioScaffoldContent(
                 },
                 actions = {
                     IconButton(
+                        onClick = viewModel::openEqualizerScreen,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("topbar_equalizer_button")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = stringResource(R.string.eq_heading),
+                        )
+                    }
+                    IconButton(
                         onClick = {
                             ensureNotificationPermissionIfNeeded()
                             viewModel.playRandomStation()
@@ -807,6 +823,7 @@ private fun DareRadioScaffoldContent(
                 AppDestination.FAVORITES -> FavoritesAndCustomSection(
                     categories = favoriteCategories,
                     selectedCategoryId = uiState.selectedFavoriteCategoryId,
+                    favoriteSortMode = settings.favoriteSortMode,
                     favorites = favoriteStations,
                     customStations = customStations,
                     deletedFavorites = deletedFavorites,
@@ -818,6 +835,21 @@ private fun DareRadioScaffoldContent(
                     talkBackVerbose = settings.talkBackVerbose,
                     labels = stationCardLabels,
                     onSelectCategory = viewModel::selectFavoriteCategoryFilter,
+                    onSelectFavoriteSortMode = { mode, label ->
+                        viewModel.setFavoriteSortMode(
+                            mode,
+                            context.getString(R.string.favorites_sort_changed_announce, label),
+                        )
+                    },
+                    onMoveFavoriteOrder = { station, delta ->
+                        val announceRes = if (delta < 0) R.string.favorites_moved_up_announce else R.string.favorites_moved_down_announce
+                        viewModel.moveFavoriteOrder(
+                            station.stationUuid,
+                            delta,
+                            context.getString(announceRes, station.name),
+                        )
+                    },
+                    onRequestClearAllFavorites = viewModel::requestClearAllFavoritesDialog,
                     onOpenNewCategory = viewModel::openNewCategoryDialog,
                     onDeleteCategory = { cat ->
                         viewModel.deleteFavoriteCategory(
@@ -944,9 +976,44 @@ private fun DareRadioScaffoldContent(
                         viewModel.setExitBehavior(behavior, context.getString(resId))
                     },
                     onExitAppNow = ::exitAppCompletelyNow,
+                    initialCategoryToOpen = uiState.pendingSettingsCategory,
+                    onConsumedInitialCategory = viewModel::consumePendingSettingsCategory,
                     onToggleEqualizer = viewModel::setEqualizerEnabled,
                     onSelectEqualizerPreset = viewModel::setEqualizerPreset,
                     onChangeEqualizerBand = viewModel::setEqualizerBandDb,
+                    onChangeEqualizerPreamp = viewModel::setEqualizerPreampDb,
+                    onChangeEqualizerBass = viewModel::setEqualizerBassDb,
+                    onChangeEqualizerMid = viewModel::setEqualizerMidDb,
+                    onChangeEqualizerTreble = viewModel::setEqualizerTrebleDb,
+                    onToggleBassBoost = viewModel::setBassBoostEnabled,
+                    onChangeBassBoostStrength = viewModel::setBassBoostStrength,
+                    onToggleVirtualSurround = viewModel::setVirtualSurroundEnabled,
+                    onChangeVirtualSurroundStrength = viewModel::setVirtualSurroundStrength,
+                    onToggleLoudness = viewModel::setLoudnessEnabled,
+                    onChangeLoudnessStrength = viewModel::setLoudnessStrength,
+                    onChangeAudioBalance = viewModel::setAudioBalance,
+                    onSelectAudioOutputMode = viewModel::setAudioOutputMode,
+                    onSaveCustomEqProfile = { name ->
+                        viewModel.saveCustomEqProfile(
+                            name,
+                            context.getString(R.string.eq_profile_saved_announce, name),
+                        )
+                    },
+                    onLoadCustomEqProfile = { profile ->
+                        viewModel.loadCustomEqProfile(
+                            profile,
+                            context.getString(R.string.eq_profile_loaded_announce, profile.name),
+                        )
+                    },
+                    onDeleteCustomEqProfile = { name ->
+                        viewModel.deleteCustomEqProfile(
+                            name,
+                            context.getString(R.string.eq_profile_deleted_announce, name),
+                        )
+                    },
+                    onResetEqualizerDefaults = {
+                        viewModel.resetEqualizerDefaults(context.getString(R.string.eq_reset_done_announce))
+                    },
                     onToggleAlc = { enabled ->
                         val resId = if (enabled) R.string.announce_alc_on else R.string.announce_alc_off
                         viewModel.setAlcEnabled(enabled, context.getString(resId))
@@ -1256,6 +1323,44 @@ private fun DareRadioScaffoldContent(
             dismissButton = {
                 TextButton(
                     onClick = viewModel::dismissImportFavoritesDialog,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
+        )
+    }
+
+    if (uiState.showClearAllFavoritesDialog) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissClearAllFavoritesDialog,
+            title = {
+                Text(
+                    text = stringResource(R.string.dialog_clear_all_favorites_title),
+                    modifier = Modifier.accessibleHeading(),
+                )
+            },
+            text = { Text(stringResource(R.string.dialog_clear_all_favorites_body, favorites.size)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.confirmClearAllFavorites { count ->
+                            context.getString(R.string.announce_all_favorites_cleared, count)
+                        }
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("confirm_clear_all_favorites_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissClearAllFavoritesDialog,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .accessibleFocusRing(),
@@ -2353,6 +2458,7 @@ private fun SearchSection(
 private fun FavoritesAndCustomSection(
     categories: List<FavoriteCategory>,
     selectedCategoryId: String?,
+    favoriteSortMode: FavoriteSortMode,
     favorites: List<RadioStation>,
     customStations: List<RadioStation>,
     deletedFavorites: List<DeletedFavoriteEntry>,
@@ -2364,6 +2470,9 @@ private fun FavoritesAndCustomSection(
     talkBackVerbose: Boolean,
     labels: StationCardLabels,
     onSelectCategory: (String?) -> Unit,
+    onSelectFavoriteSortMode: (FavoriteSortMode, String) -> Unit,
+    onMoveFavoriteOrder: (RadioStation, Int) -> Unit,
+    onRequestClearAllFavorites: () -> Unit,
     onOpenNewCategory: () -> Unit,
     onDeleteCategory: (FavoriteCategory) -> Unit,
     onOpenMoveCategory: (RadioStation) -> Unit,
@@ -2463,6 +2572,68 @@ private fun FavoritesAndCustomSection(
             ) {
                 Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text(stringResource(R.string.favorites_deleted_history_btn, deletedFavorites.size))
+            }
+
+            if (favorites.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = onRequestClearAllFavorites,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .heightIn(min = 48.dp)
+                        .testTag("favorites_clear_all_button")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        Icons.Rounded.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.favorites_clear_all_btn),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.favorites_sort_heading),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .padding(bottom = 4.dp)
+                    .accessibleHeading(),
+            )
+            val sortOptions = remember {
+                listOf(
+                    FavoriteSortMode.ADDED_NEWEST_FIRST to R.string.favorites_sort_newest,
+                    FavoriteSortMode.ADDED_OLDEST_FIRST to R.string.favorites_sort_oldest,
+                    FavoriteSortMode.NAME_ASC to R.string.favorites_sort_az,
+                    FavoriteSortMode.NAME_DESC to R.string.favorites_sort_za,
+                    FavoriteSortMode.MANUAL to R.string.favorites_sort_manual,
+                )
+            }
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(sortOptions, key = { it.first.name }) { (mode, labelRes) ->
+                    val label = stringResource(labelRes)
+                    FilterChip(
+                        selected = favoriteSortMode == mode,
+                        onClick = { onSelectFavoriteSortMode(mode, label) },
+                        label = { Text(label) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("fav_sort_${mode.name.lowercase()}")
+                            .accessibleFocusRing()
+                            .semantics {
+                                stateDescription = if (favoriteSortMode == mode) selectedDesc else notSelectedDesc
+                            },
+                    )
+                }
             }
 
             LazyRow(
@@ -2601,11 +2772,12 @@ private fun FavoritesAndCustomSection(
                 )
             }
         } else {
-            items(
+            val isManualSort = favoriteSortMode == FavoriteSortMode.MANUAL && selectedCategoryId == null
+            itemsIndexed(
                 items = favorites,
-                key = { "fav_${it.stationUuid}" },
-                contentType = { "station" },
-            ) { station ->
+                key = { _, it -> "fav_${it.stationUuid}" },
+                contentType = { _, _ -> "station" },
+            ) { idx, station ->
                 val isCurrent = currentPlayingUuid == station.stationUuid
                 StationCard(
                     station = station,
@@ -2619,6 +2791,12 @@ private fun FavoritesAndCustomSection(
                     onToggleFavorite = onToggleFavorite,
                     onCopyStreamUrl = onCopyStreamUrl,
                     onMoveCategory = if (categories.size > 1) onOpenMoveCategory else null,
+                    onMoveUp = if (isManualSort && idx > 0) {
+                        { onMoveFavoriteOrder(station, -1) }
+                    } else null,
+                    onMoveDown = if (isManualSort && idx < favorites.lastIndex) {
+                        { onMoveFavoriteOrder(station, +1) }
+                    } else null,
                 )
             }
         }

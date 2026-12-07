@@ -318,6 +318,55 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Archives all favorites into the 30-day deleted history and removes all rows from favorites. */
+    fun clearAllFavorites(deletedAtUtc: String): Int {
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.rawQuery("SELECT * FROM favorites", null).use { cursor ->
+                val favIdx = cursor.getColumnIndex("snapshot_favicon")
+                while (cursor.moveToNext()) {
+                    val archive = ContentValues().apply {
+                        put("station_uuid", cursor.getString(cursor.getColumnIndexOrThrow("station_uuid")))
+                        put("category_id", cursor.getString(cursor.getColumnIndexOrThrow("category_id")))
+                        put("snapshot_name", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_name")))
+                        put("snapshot_url", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_url")))
+                        put("snapshot_country", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_country")))
+                        put("snapshot_city", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_city")))
+                        put("snapshot_tags", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_tags")))
+                        put("snapshot_language", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_language")))
+                        put("snapshot_codec", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_codec")))
+                        put("snapshot_bitrate", cursor.getInt(cursor.getColumnIndexOrThrow("snapshot_bitrate")))
+                        put("snapshot_favicon", if (favIdx >= 0 && !cursor.isNull(favIdx)) cursor.getString(favIdx) else "")
+                        put("deleted_at_utc", deletedAtUtc)
+                    }
+                    db.insert("deleted_favorites_history", null, archive)
+                }
+            }
+            val deleted = db.delete("favorites", null, null)
+            db.setTransactionSuccessful()
+            deleted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Persists the exact manual sort_order for all provided favorite UUIDs. */
+    fun reorderFavorites(orderedUuids: List<String>) {
+        if (orderedUuids.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            orderedUuids.forEachIndexed { index, uuid ->
+                val values = ContentValues().apply { put("sort_order", index) }
+                db.update("favorites", values, "station_uuid = ?", arrayOf(uuid))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun purgeExpiredDeletedFavorites(cutoffUtc: String): Int =
         writableDatabase.delete("deleted_favorites_history", "deleted_at_utc < ?", arrayOf(cutoffUtc))
 

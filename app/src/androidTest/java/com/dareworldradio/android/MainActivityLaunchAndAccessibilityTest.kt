@@ -446,12 +446,27 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.onNodeWithTag("submit_station_dialog").assertIsDisplayed()
             composeRule.onNodeWithTag("submit_station_dismiss_btn").performClick()
             composeRule.onNodeWithTag("settings_back_button").performClick()
+
+            // 7. Verify v3.1.0 Equalizer category, 18 presets, custom profile persistence & Back navigation
+            composeRule.onNodeWithTag("settings_cat_equalizer").performScrollTo().performClick()
+            composeRule.onNodeWithTag("eq_master_enable_switch").performScrollTo().performClick()
+            composeRule.onNodeWithTag("eq_preset_rock").performScrollTo().performClick()
+            composeRule.onNodeWithTag("eq_custom_profile_name_input").performScrollTo().performTextInput("Moj radio")
+            composeRule.onNodeWithTag("eq_save_profile_btn").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runBlocking { repo.settingsFlow.first().customEqProfiles.any { it.name == "Moj radio" } }
+            }
+            composeRule.onNodeWithTag("eq_reset_defaults_btn").performScrollTo().performClick()
+            composeRule.onNodeWithTag("settings_back_button").performClick()
+            composeRule.onNodeWithTag("settings_cat_equalizer").assertIsDisplayed()
         } finally {
             // Restore clean defaults for subsequent tests
             runBlocking {
                 repo.setExitBehavior(AppExitBehavior.CONTINUE_IN_BACKGROUND)
                 repo.setStopOnBluetoothDisconnect(false)
                 repo.setAutoUpdateCheckEnabled(true)
+                repo.deleteCustomEqProfile("Moj radio")
+                repo.resetEqualizerDefaults()
             }
         }
     }

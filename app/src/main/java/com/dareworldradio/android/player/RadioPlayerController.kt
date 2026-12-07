@@ -89,7 +89,9 @@ class RadioPlayerController(private val context: Context) {
                 )
             }
 
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+            ) {
                 onStationStartedCallback?.invoke(matched)
             }
         }
@@ -255,6 +257,8 @@ class RadioPlayerController(private val context: Context) {
                     mediaItems.add(buildMediaItem(item, url))
                 }
 
+                // Strictly stop previous stream before starting the newly selected station to prevent overlapping audio
+                controller.stop()
                 controller.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
                 controller.prepare()
                 controller.play()
@@ -564,6 +568,6 @@ class RadioPlayerController(private val context: Context) {
 
     companion object {
         private const val MAX_RECONNECT_ATTEMPTS = 3
-        private const val MAX_LOCKSCREEN_QUEUE_SIZE = 25
+        private const val MAX_LOCKSCREEN_QUEUE_SIZE = 500
     }
 }

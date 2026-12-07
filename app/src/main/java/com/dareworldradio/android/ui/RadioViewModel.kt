@@ -27,15 +27,19 @@ import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AppThemeMode
+import com.dareworldradio.android.domain.model.AudioOutputMode
 import com.dareworldradio.android.domain.model.BrowseFilter
 import com.dareworldradio.android.domain.model.CatalogManifest
 import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.CatalogStats
+import com.dareworldradio.android.domain.model.CustomEqualizerProfile
 import com.dareworldradio.android.domain.model.DeletedFavoriteEntry
 import com.dareworldradio.android.domain.model.EqualizerPreset
 import com.dareworldradio.android.domain.model.FacetItem
 import com.dareworldradio.android.domain.model.FavoriteCategory
+import com.dareworldradio.android.domain.model.FavoriteSortMode
 import com.dareworldradio.android.domain.model.FavoriteStation
+import com.dareworldradio.android.domain.search.TextNormalizer
 import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
@@ -122,6 +126,8 @@ data class RadioScreenState(
     val scrollToTopTick: Long = 0L,
     val showNowPlayingDialog: Boolean = false,
     val showClearHistoryDialog: Boolean = false,
+    val showClearAllFavoritesDialog: Boolean = false,
+    val pendingSettingsCategory: String? = null,
     val showAddCustomStationDialog: Boolean = false,
     val showSubmitStationDialog: Boolean = false,
     val showDeletedFavoritesHistory: Boolean = false,
@@ -1063,17 +1069,150 @@ class RadioViewModel(
         viewModelScope.launch { settingsRepository.setEqualizerPreset(preset) }
     }
 
-    fun setEqualizerBandDb(bandIndex: Int, valueDb: Int) {
+    fun setEqualizerBandDb(bandIndex: Int, valueDb: Float) {
         viewModelScope.launch {
             val base = if (settings.value.equalizerPreset == EqualizerPreset.CUSTOM) {
-                settings.value.equalizerCustomBandsDb
+                CustomEqualizerProfile.ensureTenBands(settings.value.equalizerCustomBandsDb)
             } else {
                 settings.value.equalizerPreset.bandsDb
             }
-            val updated = List(5) { idx ->
-                if (idx == bandIndex) valueDb.coerceIn(-12, 12) else (base.getOrNull(idx) ?: 0)
+            val updated = List(EqualizerPreset.BAND_COUNT) { idx ->
+                if (idx == bandIndex) valueDb.coerceIn(-12f, 12f) else base.getOrElse(idx) { 0f }
             }
-            settingsRepository.setEqualizerCustomBandsDb(updated)
+            settingsRepository.setEqualizerTenBandsDb(updated)
+        }
+    }
+
+    fun setEqualizerPreampDb(db: Float) {
+        viewModelScope.launch { settingsRepository.setEqualizerTone(preampDb = db) }
+    }
+
+    fun setEqualizerBassDb(db: Float) {
+        viewModelScope.launch { settingsRepository.setEqualizerTone(bassDb = db) }
+    }
+
+    fun setEqualizerMidDb(db: Float) {
+        viewModelScope.launch { settingsRepository.setEqualizerTone(midDb = db) }
+    }
+
+    fun setEqualizerTrebleDb(db: Float) {
+        viewModelScope.launch { settingsRepository.setEqualizerTone(trebleDb = db) }
+    }
+
+    fun setBassBoostEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBassBoost(enabled = enabled) }
+    }
+
+    fun setBassBoostStrength(strength: Int) {
+        viewModelScope.launch { settingsRepository.setBassBoost(strength = strength) }
+    }
+
+    fun setVirtualSurroundEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setVirtualSurround(enabled = enabled) }
+    }
+
+    fun setVirtualSurroundStrength(strength: Int) {
+        viewModelScope.launch { settingsRepository.setVirtualSurround(strength = strength) }
+    }
+
+    fun setLoudnessEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setLoudness(enabled = enabled) }
+    }
+
+    fun setLoudnessStrength(strength: Int) {
+        viewModelScope.launch { settingsRepository.setLoudness(strength = strength) }
+    }
+
+    fun setAudioBalance(balance: Int) {
+        viewModelScope.launch { settingsRepository.setAudioBalance(balance) }
+    }
+
+    fun setAudioOutputMode(mode: AudioOutputMode) {
+        viewModelScope.launch { settingsRepository.setAudioOutputMode(mode) }
+    }
+
+    fun saveCustomEqProfile(name: String, announcement: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            val profile = settings.value.toCustomEqualizerProfile(clean)
+            settingsRepository.saveCustomEqProfile(profile)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun loadCustomEqProfile(profile: CustomEqualizerProfile, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.applyCustomEqProfile(profile)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun deleteCustomEqProfile(name: String, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.deleteCustomEqProfile(name)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun resetEqualizerDefaults(announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.resetEqualizerDefaults()
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun openEqualizerScreen() {
+        _uiState.update {
+            it.copy(
+                currentDestination = AppDestination.SETTINGS,
+                pendingSettingsCategory = "EQUALIZER",
+            )
+        }
+    }
+
+    fun consumePendingSettingsCategory() {
+        _uiState.update { it.copy(pendingSettingsCategory = null) }
+    }
+
+    fun setFavoriteSortMode(mode: FavoriteSortMode, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setFavoriteSortMode(mode)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun requestClearAllFavoritesDialog() {
+        _uiState.update { it.copy(showClearAllFavoritesDialog = true) }
+    }
+
+    fun dismissClearAllFavoritesDialog() {
+        _uiState.update { it.copy(showClearAllFavoritesDialog = false) }
+    }
+
+    fun confirmClearAllFavorites(announcementProvider: (Int) -> String) {
+        _uiState.update { it.copy(showClearAllFavoritesDialog = false) }
+        viewModelScope.launch {
+            val removed = userDataRepository.clearAllFavorites()
+            postAnnouncement(announcementProvider(removed))
+        }
+    }
+
+    fun moveFavoriteOrder(stationUuid: String, delta: Int, announcement: String) {
+        viewModelScope.launch {
+            val currentOrdered = TextNormalizer.sortFavorites(
+                userDataRepository.favorites.value,
+                FavoriteSortMode.MANUAL,
+            )
+            val idx = currentOrdered.indexOfFirst { it.stationUuid == stationUuid }
+            val targetIdx = idx + delta
+            if (idx < 0 || targetIdx !in currentOrdered.indices) return@launch
+            val mutable = currentOrdered.map { it.stationUuid }.toMutableList()
+            val moved = mutable.removeAt(idx)
+            mutable.add(targetIdx, moved)
+            settingsRepository.setFavoriteSortMode(FavoriteSortMode.MANUAL)
+            userDataRepository.reorderFavorites(mutable)
+            postAnnouncement(announcement)
         }
     }
 

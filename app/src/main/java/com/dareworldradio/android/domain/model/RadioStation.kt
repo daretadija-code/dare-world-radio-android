@@ -161,21 +161,168 @@ enum class RecordingMode {
     }
 }
 
-enum class EqualizerPreset(val bandsDb: List<Int>) {
-    NORMAL(listOf(0, 0, 0, 0, 0)),
-    BASS_BOOST(listOf(6, 4, 0, 0, 0)),
-    TREBLE_BOOST(listOf(0, 0, 1, 4, 6)),
-    POP(listOf(-1, 2, 4, 2, -1)),
-    ROCK(listOf(4, 2, -1, 2, 4)),
-    JAZZ(listOf(3, 1, -1, 2, 3)),
-    CLASSICAL(listOf(3, 2, 0, 2, 3)),
-    CUSTOM(listOf(0, 0, 0, 0, 0));
+enum class FavoriteSortMode {
+    ADDED_NEWEST_FIRST,
+    ADDED_OLDEST_FIRST,
+    NAME_ASC,
+    NAME_DESC,
+    MANUAL;
 
     companion object {
+        fun fromName(name: String?): FavoriteSortMode =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: ADDED_NEWEST_FIRST
+    }
+}
+
+enum class AudioOutputMode {
+    STEREO,
+    MONO;
+
+    companion object {
+        fun fromName(name: String?): AudioOutputMode =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: STEREO
+    }
+}
+
+/**
+ * 18 built-in 10-band equalizer presets (31 Hz .. 16 kHz) matching Windows Dare World Radio 3.1.0,
+ * plus [CUSTOM] for manual adjustments or user-named saved profiles.
+ */
+enum class EqualizerPreset(
+    val bandsDb: List<Float>,
+    val preampDb: Float = 0f,
+) {
+    NORMAL(listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), 0f),
+    POP(listOf(-1f, 1f, 3f, 4f, 3f, 0f, -1f, 1f, 2f, 3f), 0f),
+    ROCK(listOf(4f, 3f, 2f, 0f, -1f, 0f, 2f, 3f, 4f, 4f), 0f),
+    JAZZ(listOf(3f, 2f, 1f, 2f, -1f, -1f, 0f, 1f, 2f, 3f), 0f),
+    CLASSICAL(listOf(3f, 2f, 1f, 0f, 0f, 0f, 1f, 2f, 3f, 4f), 0f),
+    DANCE(listOf(5f, 4f, 2f, 0f, 0f, 1f, 3f, 3f, 2f, 1f), 0f),
+    ELECTRONIC(listOf(5f, 4f, 1f, 0f, -2f, 1f, 2f, 3f, 4f, 4f), 0f),
+    HIP_HOP(listOf(6f, 5f, 3f, 1f, -1f, -1f, 1f, 1f, 2f, 3f), 0f),
+    BASS_BOOST(listOf(7f, 6f, 4f, 2f, 0f, 0f, 0f, 0f, 0f, 0f), -1f),
+    DEEP_BASS(listOf(9f, 7f, 5f, 2f, 0f, -1f, -1f, 0f, 0f, 1f), -2f),
+    VOCAL(listOf(-2f, -2f, -1f, 2f, 4f, 4f, 3f, 1f, 0f, -1f), 1f),
+    TREBLE_BOOST(listOf(0f, 0f, 0f, 0f, 0f, 1f, 3f, 5f, 7f, 8f), -1f),
+    ACOUSTIC(listOf(3f, 2f, 1f, 1f, 2f, 1f, 2f, 3f, 2f, 1f), 0f),
+    PODCAST(listOf(-3f, -2f, 0f, 2f, 4f, 4f, 3f, 2f, 0f, -2f), 1f),
+    SPEECH(listOf(-4f, -3f, -1f, 2f, 5f, 5f, 4f, 2f, -1f, -3f), 2f),
+    RADIO(listOf(-1f, 1f, 2f, 2f, 1f, 1f, 2f, 2f, 1f, 0f), 0f),
+    SOFT(listOf(2f, 1f, 0f, -1f, 0f, 1f, 2f, 1f, 0f, -1f), 0f),
+    LOUDNESS(listOf(5f, 4f, 1f, 0f, -1f, 0f, 1f, 3f, 5f, 4f), 1f),
+    CUSTOM(listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), 0f);
+
+    companion object {
+        const val BAND_COUNT: Int = 10
+        val BAND_LABELS: List<String> = listOf(
+            "31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz",
+            "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz",
+        )
+        val BAND_FREQUENCIES_HZ: FloatArray = floatArrayOf(
+            31f, 62f, 125f, 250f, 500f,
+            1000f, 2000f, 4000f, 8000f, 16000f,
+        )
+        val BUILT_IN: List<EqualizerPreset> = entries.filter { it != CUSTOM }
+
         fun fromName(name: String?): EqualizerPreset =
             entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: NORMAL
     }
 }
+
+@Immutable
+data class CustomEqualizerProfile(
+    val name: String,
+    val bandsDb: List<Float> = List(EqualizerPreset.BAND_COUNT) { 0f },
+    val preampDb: Float = 0f,
+    val bassDb: Float = 0f,
+    val midDb: Float = 0f,
+    val trebleDb: Float = 0f,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Int = 40,
+    val virtualSurroundEnabled: Boolean = false,
+    val virtualSurroundStrength: Int = 40,
+    val loudnessEnabled: Boolean = false,
+    val loudnessStrength: Int = 35,
+    val balance: Int = 0,
+    val outputMode: AudioOutputMode = AudioOutputMode.STEREO,
+) {
+    companion object {
+        fun ensureTenBands(source: List<Float>): List<Float> =
+            List(EqualizerPreset.BAND_COUNT) { idx ->
+                (source.getOrNull(idx) ?: 0f).coerceIn(-12f, 12f)
+            }
+
+        fun encodeListToJson(profiles: List<CustomEqualizerProfile>): String {
+            val arr = org.json.JSONArray()
+            profiles.forEach { p ->
+                val obj = org.json.JSONObject()
+                obj.put("name", p.name)
+                val bandsArr = org.json.JSONArray()
+                ensureTenBands(p.bandsDb).forEach { bandsArr.put(it.toDouble()) }
+                obj.put("bandsDb", bandsArr)
+                obj.put("preampDb", p.preampDb.toDouble())
+                obj.put("bassDb", p.bassDb.toDouble())
+                obj.put("midDb", p.midDb.toDouble())
+                obj.put("trebleDb", p.trebleDb.toDouble())
+                obj.put("bassBoostEnabled", p.bassBoostEnabled)
+                obj.put("bassBoostStrength", p.bassBoostStrength)
+                obj.put("virtualSurroundEnabled", p.virtualSurroundEnabled)
+                obj.put("virtualSurroundStrength", p.virtualSurroundStrength)
+                obj.put("loudnessEnabled", p.loudnessEnabled)
+                obj.put("loudnessStrength", p.loudnessStrength)
+                obj.put("balance", p.balance)
+                obj.put("outputMode", p.outputMode.name)
+                arr.put(obj)
+            }
+            return arr.toString()
+        }
+
+        fun decodeListFromJson(json: String?): List<CustomEqualizerProfile> {
+            if (json.isNullOrBlank()) return emptyList()
+            return runCatching {
+                val arr = org.json.JSONArray(json)
+                buildList(arr.length()) {
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.optJSONObject(i) ?: continue
+                        val name = obj.optString("name", "").trim()
+                        if (name.isEmpty()) continue
+                        val bandsArr = obj.optJSONArray("bandsDb")
+                        val bands = List(EqualizerPreset.BAND_COUNT) { idx ->
+                            (bandsArr?.optDouble(idx, 0.0) ?: 0.0).toFloat().coerceIn(-12f, 12f)
+                        }
+                        add(
+                            CustomEqualizerProfile(
+                                name = name,
+                                bandsDb = bands,
+                                preampDb = obj.optDouble("preampDb", 0.0).toFloat().coerceIn(-12f, 12f),
+                                bassDb = obj.optDouble("bassDb", 0.0).toFloat().coerceIn(-12f, 12f),
+                                midDb = obj.optDouble("midDb", 0.0).toFloat().coerceIn(-12f, 12f),
+                                trebleDb = obj.optDouble("trebleDb", 0.0).toFloat().coerceIn(-12f, 12f),
+                                bassBoostEnabled = obj.optBoolean("bassBoostEnabled", false),
+                                bassBoostStrength = obj.optInt("bassBoostStrength", 40).coerceIn(0, 100),
+                                virtualSurroundEnabled = obj.optBoolean("virtualSurroundEnabled", false),
+                                virtualSurroundStrength = obj.optInt("virtualSurroundStrength", 40).coerceIn(0, 100),
+                                loudnessEnabled = obj.optBoolean("loudnessEnabled", false),
+                                loudnessStrength = obj.optInt("loudnessStrength", 35).coerceIn(0, 100),
+                                balance = obj.optInt("balance", 0).coerceIn(-100, 100),
+                                outputMode = AudioOutputMode.fromName(obj.optString("outputMode", "STEREO")),
+                            )
+                        )
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
+    }
+}
+
+@Immutable
+data class AudioEffectCapabilities(
+    val supportsTenBandEq: Boolean = true,
+    val supportsBassBoost: Boolean = true,
+    val supportsVirtualSurround: Boolean = true,
+    val supportsLoudness: Boolean = true,
+    val backendName: String = "DynamicsProcessing",
+)
 
 enum class SearchScope {
     ALL,
@@ -393,6 +540,7 @@ data class AppSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val textScale: TextScaleOption = TextScaleOption.NORMAL,
     val catalogScope: CatalogScope = CatalogScope.ALL,
+    val favoriteSortMode: FavoriteSortMode = FavoriteSortMode.ADDED_NEWEST_FIRST,
     val autoReconnect: Boolean = true,
     val autoResumeAfterCall: Boolean = true,
     val saveListeningHistory: Boolean = true,
@@ -401,7 +549,21 @@ data class AppSettings(
     val stopOnBluetoothDisconnect: Boolean = false,
     val equalizerEnabled: Boolean = false,
     val equalizerPreset: EqualizerPreset = EqualizerPreset.NORMAL,
-    val equalizerCustomBandsDb: List<Int> = listOf(0, 0, 0, 0, 0),
+    val equalizerCustomBandsDb: List<Float> = List(EqualizerPreset.BAND_COUNT) { 0f },
+    val equalizerPreampDb: Float = 0f,
+    val equalizerBassDb: Float = 0f,
+    val equalizerMidDb: Float = 0f,
+    val equalizerTrebleDb: Float = 0f,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Int = 40,
+    val virtualSurroundEnabled: Boolean = false,
+    val virtualSurroundStrength: Int = 40,
+    val loudnessEnabled: Boolean = false,
+    val loudnessStrength: Int = 35,
+    val audioBalance: Int = 0,
+    val audioOutputMode: AudioOutputMode = AudioOutputMode.STEREO,
+    val activeCustomEqProfileName: String = "",
+    val customEqProfiles: List<CustomEqualizerProfile> = emptyList(),
     val alcEnabled: Boolean = false,
     val recordingMode: RecordingMode = RecordingMode.SINGLE_FILE,
     val recordingFolderUri: String = "",
@@ -415,4 +577,55 @@ data class AppSettings(
     val lastAvailableReleaseJson: String = "",
     val snoozedUpdateVersion: String = "",
     val snoozedUntilEpochMs: Long = 0L,
-)
+) {
+    /**
+     * Effective 10-band EQ gains combining active preset/custom bands, Bass/Mid/Treble tone
+     * controls, Bass Boost contour, and Loudness equal-loudness contour.
+     */
+    fun computeEffective10Bands(): FloatArray {
+        val baseBands = if (equalizerPreset == EqualizerPreset.CUSTOM) {
+            CustomEqualizerProfile.ensureTenBands(equalizerCustomBandsDb)
+        } else {
+            equalizerPreset.bandsDb
+        }
+        val bbScale = if (bassBoostEnabled) bassBoostStrength.coerceIn(0, 100) / 100f else 0f
+        val bbCurve = floatArrayOf(6.0f, 5.0f, 3.0f, 1.0f, 0f, 0f, 0f, 0f, 0f, 0f)
+        val loudScale = if (loudnessEnabled) loudnessStrength.coerceIn(0, 100) / 100f else 0f
+        val loudCurve = floatArrayOf(4.5f, 3.5f, 2.0f, 0.5f, 0f, 0.5f, 1.5f, 3.0f, 4.0f, 3.0f)
+
+        return FloatArray(EqualizerPreset.BAND_COUNT) { i ->
+            val tone = when (i) {
+                0, 1, 2 -> equalizerBassDb
+                3, 4, 5, 6 -> equalizerMidDb
+                else -> equalizerTrebleDb
+            }
+            (baseBands[i] + tone + (bbCurve[i] * bbScale) + (loudCurve[i] * loudScale))
+                .coerceIn(-15f, 15f)
+        }
+    }
+
+    fun computeEffectivePreampDb(): Float {
+        val basePreamp = if (equalizerPreset == EqualizerPreset.CUSTOM) equalizerPreampDb else equalizerPreset.preampDb + equalizerPreampDb
+        val loudMakeup = if (loudnessEnabled) (loudnessStrength.coerceIn(0, 100) / 100f) * 3.0f else 0f
+        return (basePreamp + loudMakeup).coerceIn(-12f, 12f)
+    }
+
+    fun toCustomEqualizerProfile(profileName: String): CustomEqualizerProfile = CustomEqualizerProfile(
+        name = profileName.trim(),
+        bandsDb = CustomEqualizerProfile.ensureTenBands(
+            if (equalizerPreset == EqualizerPreset.CUSTOM) equalizerCustomBandsDb else equalizerPreset.bandsDb
+        ),
+        preampDb = equalizerPreampDb,
+        bassDb = equalizerBassDb,
+        midDb = equalizerMidDb,
+        trebleDb = equalizerTrebleDb,
+        bassBoostEnabled = bassBoostEnabled,
+        bassBoostStrength = bassBoostStrength,
+        virtualSurroundEnabled = virtualSurroundEnabled,
+        virtualSurroundStrength = virtualSurroundStrength,
+        loudnessEnabled = loudnessEnabled,
+        loudnessStrength = loudnessStrength,
+        balance = audioBalance,
+        outputMode = audioOutputMode,
+    )
+}

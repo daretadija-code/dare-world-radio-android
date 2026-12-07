@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -13,8 +15,11 @@ import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AppThemeMode
+import com.dareworldradio.android.domain.model.AudioOutputMode
 import com.dareworldradio.android.domain.model.CatalogScope
+import com.dareworldradio.android.domain.model.CustomEqualizerProfile
 import com.dareworldradio.android.domain.model.EqualizerPreset
+import com.dareworldradio.android.domain.model.FavoriteSortMode
 import com.dareworldradio.android.domain.model.RecordingMode
 import com.dareworldradio.android.domain.model.TextScaleOption
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +42,7 @@ class AppSettingsRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val TEXT_SCALE = stringPreferencesKey("text_scale")
         val CATALOG_SCOPE = stringPreferencesKey("catalog_scope")
+        val FAVORITE_SORT_MODE = stringPreferencesKey("favorite_sort_mode")
         val AUTO_RECONNECT = booleanPreferencesKey("auto_reconnect")
         val AUTO_RESUME_AFTER_CALL = booleanPreferencesKey("auto_resume_after_call")
         val SAVE_HISTORY = booleanPreferencesKey("save_listening_history")
@@ -46,6 +52,21 @@ class AppSettingsRepository(private val context: Context) {
         val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
         val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
         val EQUALIZER_CUSTOM_BANDS = stringPreferencesKey("equalizer_custom_bands_db")
+        val EQUALIZER_10_BANDS = stringPreferencesKey("equalizer_10_bands_db")
+        val EQUALIZER_PREAMP_DB = floatPreferencesKey("equalizer_preamp_db")
+        val EQUALIZER_BASS_DB = floatPreferencesKey("equalizer_bass_db")
+        val EQUALIZER_MID_DB = floatPreferencesKey("equalizer_mid_db")
+        val EQUALIZER_TREBLE_DB = floatPreferencesKey("equalizer_treble_db")
+        val BASS_BOOST_ENABLED = booleanPreferencesKey("eq_bass_boost_enabled")
+        val BASS_BOOST_STRENGTH = intPreferencesKey("eq_bass_boost_strength")
+        val VIRTUAL_SURROUND_ENABLED = booleanPreferencesKey("eq_virtual_surround_enabled")
+        val VIRTUAL_SURROUND_STRENGTH = intPreferencesKey("eq_virtual_surround_strength")
+        val LOUDNESS_ENABLED = booleanPreferencesKey("eq_loudness_enabled")
+        val LOUDNESS_STRENGTH = intPreferencesKey("eq_loudness_strength")
+        val AUDIO_BALANCE = intPreferencesKey("eq_audio_balance")
+        val AUDIO_OUTPUT_MODE = stringPreferencesKey("eq_audio_output_mode")
+        val ACTIVE_CUSTOM_EQ_PROFILE_NAME = stringPreferencesKey("eq_active_custom_profile_name")
+        val CUSTOM_EQ_PROFILES_JSON = stringPreferencesKey("eq_custom_profiles_json")
         val ALC_ENABLED = booleanPreferencesKey("alc_enabled")
         val RECORDING_MODE = stringPreferencesKey("recording_mode")
         val RECORDING_FOLDER_URI = stringPreferencesKey("recording_folder_uri")
@@ -70,47 +91,81 @@ class AppSettingsRepository(private val context: Context) {
             }
         }
         .map { prefs ->
-        val exitBehavior = AppExitBehavior.fromName(prefs[Keys.EXIT_BEHAVIOR])
-        latestExitBehavior = exitBehavior
-        val customBands = prefs[Keys.EQUALIZER_CUSTOM_BANDS]
+            val exitBehavior = AppExitBehavior.fromName(prefs[Keys.EXIT_BEHAVIOR])
+            latestExitBehavior = exitBehavior
+            val tenBands = parseTenBands(prefs[Keys.EQUALIZER_10_BANDS], prefs[Keys.EQUALIZER_CUSTOM_BANDS])
+            val profiles = CustomEqualizerProfile.decodeListFromJson(prefs[Keys.CUSTOM_EQ_PROFILES_JSON])
+            AppSettings(
+                language = AppLanguage.fromTag(prefs[Keys.LANGUAGE]),
+                themeMode = prefs[Keys.THEME_MODE]
+                    ?.let { name -> AppThemeMode.entries.firstOrNull { it.name == name } }
+                    ?: AppThemeMode.SYSTEM,
+                textScale = TextScaleOption.fromName(prefs[Keys.TEXT_SCALE]),
+                catalogScope = CatalogScope.fromName(prefs[Keys.CATALOG_SCOPE]),
+                favoriteSortMode = FavoriteSortMode.fromName(prefs[Keys.FAVORITE_SORT_MODE]),
+                autoReconnect = prefs[Keys.AUTO_RECONNECT] ?: true,
+                autoResumeAfterCall = prefs[Keys.AUTO_RESUME_AFTER_CALL] ?: true,
+                saveListeningHistory = prefs[Keys.SAVE_HISTORY] ?: true,
+                talkBackVerbose = prefs[Keys.TALKBACK_VERBOSE] ?: true,
+                exitBehavior = exitBehavior,
+                stopOnBluetoothDisconnect = prefs[Keys.STOP_ON_BLUETOOTH_DISCONNECT] ?: false,
+                equalizerEnabled = prefs[Keys.EQUALIZER_ENABLED] ?: false,
+                equalizerPreset = EqualizerPreset.fromName(prefs[Keys.EQUALIZER_PRESET]),
+                equalizerCustomBandsDb = tenBands,
+                equalizerPreampDb = (prefs[Keys.EQUALIZER_PREAMP_DB] ?: 0f).coerceIn(-12f, 12f),
+                equalizerBassDb = (prefs[Keys.EQUALIZER_BASS_DB] ?: 0f).coerceIn(-12f, 12f),
+                equalizerMidDb = (prefs[Keys.EQUALIZER_MID_DB] ?: 0f).coerceIn(-12f, 12f),
+                equalizerTrebleDb = (prefs[Keys.EQUALIZER_TREBLE_DB] ?: 0f).coerceIn(-12f, 12f),
+                bassBoostEnabled = prefs[Keys.BASS_BOOST_ENABLED] ?: false,
+                bassBoostStrength = (prefs[Keys.BASS_BOOST_STRENGTH] ?: 40).coerceIn(0, 100),
+                virtualSurroundEnabled = prefs[Keys.VIRTUAL_SURROUND_ENABLED] ?: false,
+                virtualSurroundStrength = (prefs[Keys.VIRTUAL_SURROUND_STRENGTH] ?: 40).coerceIn(0, 100),
+                loudnessEnabled = prefs[Keys.LOUDNESS_ENABLED] ?: false,
+                loudnessStrength = (prefs[Keys.LOUDNESS_STRENGTH] ?: 35).coerceIn(0, 100),
+                audioBalance = (prefs[Keys.AUDIO_BALANCE] ?: 0).coerceIn(-100, 100),
+                audioOutputMode = AudioOutputMode.fromName(prefs[Keys.AUDIO_OUTPUT_MODE]),
+                activeCustomEqProfileName = prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] ?: "",
+                customEqProfiles = profiles,
+                alcEnabled = prefs[Keys.ALC_ENABLED] ?: false,
+                recordingMode = RecordingMode.fromName(prefs[Keys.RECORDING_MODE]),
+                recordingFolderUri = prefs[Keys.RECORDING_FOLDER_URI] ?: "",
+                autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+                autoCatalogUpdateEnabled = prefs[Keys.AUTO_CATALOG_UPDATE] ?: true,
+                showSongMetadata = prefs[Keys.SHOW_SONG_METADATA] ?: true,
+                lastCatalogSyncUtc = prefs[Keys.LAST_CATALOG_SYNC_UTC] ?: "",
+                lastUpdateCheckUtc = prefs[Keys.LAST_UPDATE_CHECK_UTC] ?: "",
+                lastUpdateStatus = prefs[Keys.LAST_UPDATE_STATUS] ?: "",
+                lastAvailableVersion = prefs[Keys.LAST_AVAILABLE_VERSION] ?: "",
+                lastAvailableReleaseJson = prefs[Keys.LAST_AVAILABLE_RELEASE_JSON] ?: "",
+                snoozedUpdateVersion = prefs[Keys.SNOOZED_UPDATE_VERSION] ?: "",
+                snoozedUntilEpochMs = prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] ?: 0L,
+            )
+        }
+
+    private fun parseTenBands(tenBandRaw: String?, legacyFiveBandRaw: String?): List<Float> {
+        val ten = tenBandRaw
             ?.split(',')
-            ?.mapNotNull { it.trim().toIntOrNull()?.coerceIn(-12, 12) }
+            ?.mapNotNull { it.trim().toFloatOrNull()?.coerceIn(-12f, 12f) }
+            ?.takeIf { it.size == EqualizerPreset.BAND_COUNT }
+        if (ten != null) return ten
+
+        // Migrate legacy 5-band values cleanly to 10 bands
+        val five = legacyFiveBandRaw
+            ?.split(',')
+            ?.mapNotNull { it.trim().toFloatOrNull()?.coerceIn(-12f, 12f) }
             ?.takeIf { it.size == 5 }
-            ?: listOf(0, 0, 0, 0, 0)
-        AppSettings(
-            language = AppLanguage.fromTag(prefs[Keys.LANGUAGE]),
-            themeMode = prefs[Keys.THEME_MODE]
-                ?.let { name -> AppThemeMode.entries.firstOrNull { it.name == name } }
-                ?: AppThemeMode.SYSTEM,
-            textScale = TextScaleOption.fromName(prefs[Keys.TEXT_SCALE]),
-            catalogScope = CatalogScope.fromName(prefs[Keys.CATALOG_SCOPE]),
-            autoReconnect = prefs[Keys.AUTO_RECONNECT] ?: true,
-            autoResumeAfterCall = prefs[Keys.AUTO_RESUME_AFTER_CALL] ?: true,
-            saveListeningHistory = prefs[Keys.SAVE_HISTORY] ?: true,
-            talkBackVerbose = prefs[Keys.TALKBACK_VERBOSE] ?: true,
-            exitBehavior = exitBehavior,
-            stopOnBluetoothDisconnect = prefs[Keys.STOP_ON_BLUETOOTH_DISCONNECT] ?: false,
-            equalizerEnabled = prefs[Keys.EQUALIZER_ENABLED] ?: false,
-            equalizerPreset = EqualizerPreset.fromName(prefs[Keys.EQUALIZER_PRESET]),
-            equalizerCustomBandsDb = customBands,
-            alcEnabled = prefs[Keys.ALC_ENABLED] ?: false,
-            recordingMode = RecordingMode.fromName(prefs[Keys.RECORDING_MODE]),
-            recordingFolderUri = prefs[Keys.RECORDING_FOLDER_URI] ?: "",
-            autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
-            autoCatalogUpdateEnabled = prefs[Keys.AUTO_CATALOG_UPDATE] ?: true,
-            showSongMetadata = prefs[Keys.SHOW_SONG_METADATA] ?: true,
-            lastCatalogSyncUtc = prefs[Keys.LAST_CATALOG_SYNC_UTC] ?: "",
-            lastUpdateCheckUtc = prefs[Keys.LAST_UPDATE_CHECK_UTC] ?: "",
-            lastUpdateStatus = prefs[Keys.LAST_UPDATE_STATUS] ?: "",
-            lastAvailableVersion = prefs[Keys.LAST_AVAILABLE_VERSION] ?: "",
-            lastAvailableReleaseJson = prefs[Keys.LAST_AVAILABLE_RELEASE_JSON] ?: "",
-            snoozedUpdateVersion = prefs[Keys.SNOOZED_UPDATE_VERSION] ?: "",
-            snoozedUntilEpochMs = prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] ?: 0L,
-        )
+        if (five != null) {
+            return List(EqualizerPreset.BAND_COUNT) { idx -> five[idx / 2] }
+        }
+        return List(EqualizerPreset.BAND_COUNT) { 0f }
     }
 
     suspend fun setCatalogScope(scope: CatalogScope) {
         context.settingsDataStore.edit { it[Keys.CATALOG_SCOPE] = scope.name }
+    }
+
+    suspend fun setFavoriteSortMode(mode: FavoriteSortMode) {
+        context.settingsDataStore.edit { it[Keys.FAVORITE_SORT_MODE] = mode.name }
     }
 
     suspend fun setAutoResumeAfterCall(enabled: Boolean) {
@@ -122,14 +177,139 @@ class AppSettingsRepository(private val context: Context) {
     }
 
     suspend fun setEqualizerPreset(preset: EqualizerPreset) {
-        context.settingsDataStore.edit { it[Keys.EQUALIZER_PRESET] = preset.name }
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.EQUALIZER_ENABLED] = true
+            prefs[Keys.EQUALIZER_PRESET] = preset.name
+            if (preset != EqualizerPreset.CUSTOM) {
+                prefs[Keys.EQUALIZER_10_BANDS] = preset.bandsDb.joinToString(",")
+                prefs[Keys.EQUALIZER_PREAMP_DB] = 0f
+                prefs[Keys.EQUALIZER_BASS_DB] = 0f
+                prefs[Keys.EQUALIZER_MID_DB] = 0f
+                prefs[Keys.EQUALIZER_TREBLE_DB] = 0f
+                prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = ""
+            }
+        }
     }
 
-    suspend fun setEqualizerCustomBandsDb(bandsDb: List<Int>) {
-        val clean = List(5) { idx -> (bandsDb.getOrNull(idx) ?: 0).coerceIn(-12, 12) }
+    suspend fun setEqualizerTenBandsDb(bandsDb: List<Float>) {
+        val clean = CustomEqualizerProfile.ensureTenBands(bandsDb)
         context.settingsDataStore.edit {
-            it[Keys.EQUALIZER_CUSTOM_BANDS] = clean.joinToString(",")
+            it[Keys.EQUALIZER_10_BANDS] = clean.joinToString(",")
             it[Keys.EQUALIZER_PRESET] = EqualizerPreset.CUSTOM.name
+            it[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = ""
+        }
+    }
+
+    suspend fun setEqualizerTone(
+        preampDb: Float? = null,
+        bassDb: Float? = null,
+        midDb: Float? = null,
+        trebleDb: Float? = null,
+    ) {
+        context.settingsDataStore.edit { prefs ->
+            preampDb?.let { prefs[Keys.EQUALIZER_PREAMP_DB] = it.coerceIn(-12f, 12f) }
+            bassDb?.let { prefs[Keys.EQUALIZER_BASS_DB] = it.coerceIn(-12f, 12f) }
+            midDb?.let { prefs[Keys.EQUALIZER_MID_DB] = it.coerceIn(-12f, 12f) }
+            trebleDb?.let { prefs[Keys.EQUALIZER_TREBLE_DB] = it.coerceIn(-12f, 12f) }
+        }
+    }
+
+    suspend fun setBassBoost(enabled: Boolean? = null, strength: Int? = null) {
+        context.settingsDataStore.edit { prefs ->
+            enabled?.let { prefs[Keys.BASS_BOOST_ENABLED] = it }
+            strength?.let { prefs[Keys.BASS_BOOST_STRENGTH] = it.coerceIn(0, 100) }
+        }
+    }
+
+    suspend fun setVirtualSurround(enabled: Boolean? = null, strength: Int? = null) {
+        context.settingsDataStore.edit { prefs ->
+            enabled?.let { prefs[Keys.VIRTUAL_SURROUND_ENABLED] = it }
+            strength?.let { prefs[Keys.VIRTUAL_SURROUND_STRENGTH] = it.coerceIn(0, 100) }
+        }
+    }
+
+    suspend fun setLoudness(enabled: Boolean? = null, strength: Int? = null) {
+        context.settingsDataStore.edit { prefs ->
+            enabled?.let { prefs[Keys.LOUDNESS_ENABLED] = it }
+            strength?.let { prefs[Keys.LOUDNESS_STRENGTH] = it.coerceIn(0, 100) }
+        }
+    }
+
+    suspend fun setAudioBalance(balance: Int) {
+        context.settingsDataStore.edit { it[Keys.AUDIO_BALANCE] = balance.coerceIn(-100, 100) }
+    }
+
+    suspend fun setAudioOutputMode(mode: AudioOutputMode) {
+        context.settingsDataStore.edit { it[Keys.AUDIO_OUTPUT_MODE] = mode.name }
+    }
+
+    suspend fun saveCustomEqProfile(profile: CustomEqualizerProfile) {
+        val cleanName = profile.name.trim()
+        if (cleanName.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val existing = CustomEqualizerProfile.decodeListFromJson(prefs[Keys.CUSTOM_EQ_PROFILES_JSON])
+                .filterNot { it.name.equals(cleanName, ignoreCase = true) }
+            val updated = existing + profile.copy(
+                name = cleanName,
+                bandsDb = CustomEqualizerProfile.ensureTenBands(profile.bandsDb),
+            )
+            prefs[Keys.CUSTOM_EQ_PROFILES_JSON] = CustomEqualizerProfile.encodeListToJson(updated)
+            prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = cleanName
+            prefs[Keys.EQUALIZER_PRESET] = EqualizerPreset.CUSTOM.name
+            prefs[Keys.EQUALIZER_10_BANDS] = CustomEqualizerProfile.ensureTenBands(profile.bandsDb).joinToString(",")
+        }
+    }
+
+    suspend fun applyCustomEqProfile(profile: CustomEqualizerProfile) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.EQUALIZER_ENABLED] = true
+            prefs[Keys.EQUALIZER_PRESET] = EqualizerPreset.CUSTOM.name
+            prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = profile.name
+            prefs[Keys.EQUALIZER_10_BANDS] = CustomEqualizerProfile.ensureTenBands(profile.bandsDb).joinToString(",")
+            prefs[Keys.EQUALIZER_PREAMP_DB] = profile.preampDb.coerceIn(-12f, 12f)
+            prefs[Keys.EQUALIZER_BASS_DB] = profile.bassDb.coerceIn(-12f, 12f)
+            prefs[Keys.EQUALIZER_MID_DB] = profile.midDb.coerceIn(-12f, 12f)
+            prefs[Keys.EQUALIZER_TREBLE_DB] = profile.trebleDb.coerceIn(-12f, 12f)
+            prefs[Keys.BASS_BOOST_ENABLED] = profile.bassBoostEnabled
+            prefs[Keys.BASS_BOOST_STRENGTH] = profile.bassBoostStrength.coerceIn(0, 100)
+            prefs[Keys.VIRTUAL_SURROUND_ENABLED] = profile.virtualSurroundEnabled
+            prefs[Keys.VIRTUAL_SURROUND_STRENGTH] = profile.virtualSurroundStrength.coerceIn(0, 100)
+            prefs[Keys.LOUDNESS_ENABLED] = profile.loudnessEnabled
+            prefs[Keys.LOUDNESS_STRENGTH] = profile.loudnessStrength.coerceIn(0, 100)
+            prefs[Keys.AUDIO_BALANCE] = profile.balance.coerceIn(-100, 100)
+            prefs[Keys.AUDIO_OUTPUT_MODE] = profile.outputMode.name
+        }
+    }
+
+    suspend fun deleteCustomEqProfile(profileName: String) {
+        context.settingsDataStore.edit { prefs ->
+            val updated = CustomEqualizerProfile.decodeListFromJson(prefs[Keys.CUSTOM_EQ_PROFILES_JSON])
+                .filterNot { it.name.equals(profileName, ignoreCase = true) }
+            prefs[Keys.CUSTOM_EQ_PROFILES_JSON] = CustomEqualizerProfile.encodeListToJson(updated)
+            if (prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME].equals(profileName, ignoreCase = true)) {
+                prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = ""
+            }
+        }
+    }
+
+    suspend fun resetEqualizerDefaults() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.EQUALIZER_ENABLED] = false
+            prefs[Keys.EQUALIZER_PRESET] = EqualizerPreset.NORMAL.name
+            prefs[Keys.EQUALIZER_10_BANDS] = List(EqualizerPreset.BAND_COUNT) { 0f }.joinToString(",")
+            prefs[Keys.EQUALIZER_PREAMP_DB] = 0f
+            prefs[Keys.EQUALIZER_BASS_DB] = 0f
+            prefs[Keys.EQUALIZER_MID_DB] = 0f
+            prefs[Keys.EQUALIZER_TREBLE_DB] = 0f
+            prefs[Keys.BASS_BOOST_ENABLED] = false
+            prefs[Keys.BASS_BOOST_STRENGTH] = 40
+            prefs[Keys.VIRTUAL_SURROUND_ENABLED] = false
+            prefs[Keys.VIRTUAL_SURROUND_STRENGTH] = 40
+            prefs[Keys.LOUDNESS_ENABLED] = false
+            prefs[Keys.LOUDNESS_STRENGTH] = 35
+            prefs[Keys.AUDIO_BALANCE] = 0
+            prefs[Keys.AUDIO_OUTPUT_MODE] = AudioOutputMode.STEREO.name
+            prefs[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = ""
         }
     }
 

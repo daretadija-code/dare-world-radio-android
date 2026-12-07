@@ -15,6 +15,8 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -122,6 +124,8 @@ fun StationCard(
     onCopyStreamUrl: (RadioStation) -> Unit,
     onMoveCategory: ((RadioStation) -> Unit)? = null,
     onDeleteCustom: ((RadioStation) -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
@@ -142,6 +146,8 @@ fun StationCard(
     } else {
         ""
     }
+    val moveUpLabel = if (onMoveUp != null) stringResource(R.string.favorites_move_up_desc, station.name) else ""
+    val moveDownLabel = if (onMoveDown != null) stringResource(R.string.favorites_move_down_desc, station.name) else ""
 
     val combinedState = remember(station.name, isPlaying, isConnecting, isFavorite, labels) {
         when {
@@ -234,6 +240,22 @@ fun StationCard(
                                 }
                             )
                         }
+                        if (onMoveUp != null) {
+                            actions.add(
+                                CustomAccessibilityAction(moveUpLabel) {
+                                    onMoveUp()
+                                    true
+                                }
+                            )
+                        }
+                        if (onMoveDown != null) {
+                            actions.add(
+                                CustomAccessibilityAction(moveDownLabel) {
+                                    onMoveDown()
+                                    true
+                                }
+                            )
+                        }
                         customActions = actions
                     }
                     .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -261,6 +283,34 @@ fun StationCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                }
+            }
+
+            if (onMoveUp != null) {
+                IconButton(
+                    onClick = onMoveUp,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = moveUpLabel,
+                    )
+                }
+            }
+
+            if (onMoveDown != null) {
+                IconButton(
+                    onClick = onMoveDown,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = moveDownLabel,
+                    )
                 }
             }
 
