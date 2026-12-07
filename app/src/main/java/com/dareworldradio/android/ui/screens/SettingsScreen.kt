@@ -198,14 +198,13 @@ fun SettingsScreen(
     val stateOff = stringResource(R.string.state_off)
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
     ) {
-        // Consistent top-left "Nazad" button + section title on EVERY Android Settings sub-page
+        // Consistent pinned top-left "Nazad" button + section title on EVERY Android Settings sub-page
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -232,6 +231,15 @@ fun SettingsScreen(
             )
         }
         HorizontalDivider()
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
 
         when (activeCategory) {
             SettingsCategory.GENERAL -> {
@@ -1157,6 +1165,7 @@ fun SettingsScreen(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 }
 
