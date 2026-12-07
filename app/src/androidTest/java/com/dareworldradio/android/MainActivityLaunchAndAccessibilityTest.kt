@@ -444,7 +444,7 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.onNodeWithTag("settings_cat_submit_stations").performScrollTo().performClick()
             composeRule.onNodeWithTag("settings_submit_station_btn").performScrollTo().performClick()
             composeRule.onNodeWithTag("submit_station_dialog").assertIsDisplayed()
-            composeRule.onNodeWithText("Otkaži").performClick()
+            composeRule.onNodeWithTag("submit_station_dismiss_btn").performClick()
             composeRule.onNodeWithTag("settings_back_button").performClick()
         } finally {
             // Restore clean defaults for subsequent tests

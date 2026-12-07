@@ -287,6 +287,7 @@ fun SubmitStationDialog(
                     },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .testTag("submit_station_dismiss_btn")
                         .accessibleFocusRing(),
                 ) {
                     Text(
