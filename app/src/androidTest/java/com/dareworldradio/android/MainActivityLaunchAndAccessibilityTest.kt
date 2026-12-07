@@ -577,28 +577,25 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("home_whats_new_banner").assertIsDisplayed()
         composeRule.onNodeWithTag("home_whats_new_btn").assertIsDisplayed().performClick()
 
-        // 2. Verify What's New opens directly with latest release (3.3.0) first & "Pogledaj sve izmene" button
+        // 2. Verify What's New opens directly with latest release (3.3.0) first & TalkBack platform filter chips
         composeRule.onNodeWithTag("whats_new_release_3.3.0").assertIsDisplayed()
-        val viewAllBtn = composeRule.onNodeWithTag("whats_new_view_all_btn")
-        viewAllBtn.performScrollTo().assertIsDisplayed().performClick()
-
-        // 3. Older releases (e.g. 3.2.0) appear after expanding "Pogledaj sve izmene"
-        composeRule.onNodeWithTag("whats_new_release_3.2.0").performScrollTo().assertIsDisplayed()
-
-        // 4. Verify platform filter chips expose TalkBack stateDescription & filter cleanly
         val winChip = composeRule.onNodeWithTag("whats_new_filter_windows")
-        winChip.performScrollTo().assertIsDisplayed()
+        winChip.assertIsDisplayed()
         val winNode = winChip.fetchSemanticsNode()
         assertTrue(
             "Platform filter chip must expose TalkBack stateDescription",
             winNode.config.contains(SemanticsProperties.StateDescription),
         )
         winChip.performClick()
-        composeRule.onNodeWithTag("whats_new_filter_android").performScrollTo().performClick()
-        composeRule.onNodeWithTag("whats_new_filter_shared").performScrollTo().performClick()
-        composeRule.onNodeWithTag("whats_new_filter_all").performScrollTo().performClick()
+        composeRule.onNodeWithTag("whats_new_filter_android").performClick()
+        composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 5. Return to Settings hub via pinned top-left Back button
+        // 3. Tap "Pogledaj sve izmene" button and verify older releases (e.g. 3.2.0) appear chronologically
+        val viewAllBtn = composeRule.onNodeWithTag("whats_new_view_all_btn")
+        viewAllBtn.performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("whats_new_release_3.2.0").performScrollTo().assertIsDisplayed()
+
+        // 4. Return to Settings hub via pinned top-left Back button
         composeRule.onNodeWithTag("settings_back_button").performClick()
         composeRule.onNodeWithTag("settings_cat_whats_new").performScrollTo().assertIsDisplayed()
     }
