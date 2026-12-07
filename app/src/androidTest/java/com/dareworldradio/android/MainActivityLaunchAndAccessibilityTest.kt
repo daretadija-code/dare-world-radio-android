@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -479,6 +480,8 @@ class MainActivityLaunchAndAccessibilityTest {
         val playerController = app.container.playerController
 
         // 1. Verify bulk selection bar & Select All -> Add to Favorites -> Clear Selection in UI
+        composeRule.onNodeWithTag("home_catalog_list")
+            .performScrollToNode(hasTestTag("bulk_select_all_btn"))
         composeRule.onNodeWithTag("bulk_select_all_btn").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("bulk_selected_count_text").assertIsDisplayed()
         composeRule.onNodeWithTag("bulk_add_favorites_btn").assertIsDisplayed()

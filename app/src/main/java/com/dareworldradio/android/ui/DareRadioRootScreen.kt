@@ -106,6 +106,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -820,9 +821,7 @@ private fun DareRadioScaffoldContent(
                 )
             }
 
-            if (uiState.currentDestination != AppDestination.SETTINGS &&
-                (visibleStationsForCurrentTab.isNotEmpty() || checkedUuids.isNotEmpty())
-            ) {
+            if (uiState.currentDestination != AppDestination.SETTINGS && checkedUuids.isNotEmpty()) {
                 BulkSelectionBar(
                     checkedCount = checkedUuids.size,
                     canSelectAll = visibleStationsForCurrentTab.isNotEmpty(),
@@ -861,6 +860,7 @@ private fun DareRadioScaffoldContent(
                         }
                     },
                     onStationActivated = onActivateHomeStation,
+                    onSelectAllVisible = onSelectAllVisible,
                     onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
@@ -891,6 +891,7 @@ private fun DareRadioScaffoldContent(
                         }
                     },
                     onStationActivated = onActivateSearchStation,
+                    onSelectAllVisible = onSelectAllVisible,
                     onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
@@ -972,6 +973,7 @@ private fun DareRadioScaffoldContent(
                     },
                     onFavoriteActivated = onActivateFavoriteStation,
                     onStationActivated = { station, queue -> activateStation(station, queue) },
+                    onSelectAllVisible = onSelectAllVisible,
                     onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
@@ -989,6 +991,7 @@ private fun DareRadioScaffoldContent(
                     talkBackVerbose = settings.talkBackVerbose,
                     labels = stationCardLabels,
                     onStationActivated = onActivateRecentStation,
+                    onSelectAllVisible = onSelectAllVisible,
                     onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
@@ -1693,13 +1696,10 @@ private fun BulkSelectionBar(
     onRemoveFromFavorites: () -> Unit,
 ) {
     val barDesc = stringResource(R.string.bulk_bar_desc)
+    val compactBtnPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (checkedCount > 0) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -1713,26 +1713,24 @@ private fun BulkSelectionBar(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            Text(
+                text = stringResource(R.string.bulk_selected_count, checkedCount),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("bulk_selected_count_text")
+                    .politeLiveRegion(),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (checkedCount > 0) {
-                    Text(
-                        text = stringResource(R.string.bulk_selected_count, checkedCount),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("bulk_selected_count_text")
-                            .politeLiveRegion(),
-                    )
-                }
                 OutlinedButton(
                     onClick = onSelectAll,
                     enabled = canSelectAll,
+                    contentPadding = compactBtnPadding,
                     modifier = Modifier
-                        .let { if (checkedCount == 0) it.weight(1f) else it }
+                        .weight(1f)
                         .heightIn(min = 48.dp)
                         .testTag("bulk_select_all_btn")
                         .accessibleFocusRing(),
@@ -1742,67 +1740,103 @@ private fun BulkSelectionBar(
                         contentDescription = null,
                         modifier = Modifier.padding(end = 4.dp),
                     )
-                    Text(stringResource(R.string.bulk_select_all))
+                    Text(
+                        text = stringResource(R.string.bulk_select_all),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                if (checkedCount > 0) {
-                    OutlinedButton(
-                        onClick = onClearSelection,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("bulk_clear_selection_btn")
-                            .accessibleFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckBoxOutlineBlank,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 4.dp),
-                        )
-                        Text(stringResource(R.string.bulk_clear_selection))
-                    }
+                OutlinedButton(
+                    onClick = onClearSelection,
+                    contentPadding = compactBtnPadding,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("bulk_clear_selection_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckBoxOutlineBlank,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.bulk_clear_selection),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            if (checkedCount > 0) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = onAddToFavorites,
+                    contentPadding = compactBtnPadding,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("bulk_add_favorites_btn")
+                        .accessibleFocusRing(),
                 ) {
-                    Button(
-                        onClick = onAddToFavorites,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("bulk_add_favorites_btn")
-                            .accessibleFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Favorite,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 4.dp),
-                        )
-                        Text(stringResource(R.string.bulk_add_to_favorites))
-                    }
-                    OutlinedButton(
-                        onClick = onRemoveFromFavorites,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("bulk_remove_favorites_btn")
-                            .accessibleFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(end = 4.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.bulk_remove_from_favorites),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.bulk_add_to_favorites),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onRemoveFromFavorites,
+                    contentPadding = compactBtnPadding,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("bulk_remove_favorites_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.bulk_remove_from_favorites),
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SelectAllInlineButton(
+    onSelectAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onSelectAll,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("bulk_select_all_btn")
+            .accessibleFocusRing(),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.CheckBox,
+            contentDescription = null,
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        Text(stringResource(R.string.bulk_select_all))
     }
 }
 
@@ -1829,6 +1863,7 @@ private fun HomeCatalogSection(
     onLoadMoreStations: () -> Unit,
     onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
+    onSelectAllVisible: () -> Unit,
     onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
@@ -1882,6 +1917,38 @@ private fun HomeCatalogSection(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        if (uiState.canNavigateFolderBack) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onNavigateBack,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("catalog_folder_back_button")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
+                    Text(stringResource(R.string.catalog_folder_back))
+                }
+                Text(
+                    text = folderDisplayTitle(currentFolder),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .accessibleHeading(),
+                )
+            }
+        }
+
         if (showScrollTop) {
             OutlinedButton(
                 onClick = onScrollToTop,
@@ -1928,37 +1995,7 @@ private fun HomeCatalogSection(
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                     )
 
-                    if (uiState.canNavigateFolderBack) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            OutlinedButton(
-                                onClick = onNavigateBack,
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("catalog_folder_back_button")
-                                    .accessibleFocusRing(),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 4.dp),
-                                )
-                                Text(stringResource(R.string.catalog_folder_back))
-                            }
-                            Text(
-                                text = folderDisplayTitle(currentFolder),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .accessibleHeading(),
-                            )
-                        }
-                    } else {
+                    if (!uiState.canNavigateFolderBack) {
                         LazyRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2282,6 +2319,12 @@ private fun HomeCatalogSection(
                                     )
                                 }
                             }
+                            if (checkedUuids.isEmpty() && uiState.stations.isNotEmpty()) {
+                                SelectAllInlineButton(
+                                    onSelectAll = onSelectAllVisible,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -2518,6 +2561,7 @@ private fun SearchSection(
     onScopeChanged: (SearchScope) -> Unit,
     onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
+    onSelectAllVisible: () -> Unit,
     onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
@@ -2675,6 +2719,12 @@ private fun SearchSection(
                     .padding(bottom = 8.dp)
                     .politeLiveRegion(),
             )
+            if (checkedUuids.isEmpty() && results.isNotEmpty()) {
+                SelectAllInlineButton(
+                    onSelectAll = onSelectAllVisible,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -2738,6 +2788,7 @@ private fun FavoritesAndCustomSection(
     onDeleteCustom: (RadioStation) -> Unit,
     onFavoriteActivated: (RadioStation) -> Unit,
     onStationActivated: (RadioStation, List<RadioStation>) -> Unit,
+    onSelectAllVisible: () -> Unit,
     onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
@@ -2831,6 +2882,12 @@ private fun FavoritesAndCustomSection(
             }
 
             if (favorites.isNotEmpty()) {
+                if (checkedUuids.isEmpty()) {
+                    SelectAllInlineButton(
+                        onSelectAll = onSelectAllVisible,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
                 OutlinedButton(
                     onClick = onRequestClearAllFavorites,
                     modifier = Modifier
@@ -3107,6 +3164,7 @@ private fun RecentSection(
     talkBackVerbose: Boolean,
     labels: StationCardLabels,
     onStationActivated: (RadioStation) -> Unit,
+    onSelectAllVisible: () -> Unit,
     onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
@@ -3160,6 +3218,12 @@ private fun RecentSection(
             style = MaterialTheme.typography.bodyLarge,
         )
     } else {
+        if (checkedUuids.isEmpty()) {
+            SelectAllInlineButton(
+                onSelectAll = onSelectAllVisible,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
