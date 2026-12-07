@@ -64,7 +64,7 @@ object TextNormalizer {
             if (withoutJ !in variants) variants.add(withoutJ)
         }
 
-        if (normalizedToken.contains('d') && variants.size < 4) {
+        if (normalizedToken != "radio" && normalizedToken.contains('d') && variants.size < 4) {
             val sb = StringBuilder(normalizedToken.length + 4)
             var changed = false
             for (i in normalizedToken.indices) {

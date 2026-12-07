@@ -124,9 +124,9 @@ class Version280AndroidTests {
         assertEquals(CatalogScope.WORLD_ONLY, CatalogScope.fromName("world_only"))
         assertEquals(RecordingMode.SPLIT_BY_TRACK, RecordingMode.fromName("SPLIT_BY_TRACK"))
 
-        assertEquals(8, EqualizerPreset.entries.size)
+        assertEquals(19, EqualizerPreset.entries.size)
         EqualizerPreset.entries.forEach { preset ->
-            assertEquals("Preset ${preset.name} must have 5 bands", 5, preset.bandsDb.size)
+            assertEquals("Preset ${preset.name} must have 10 bands", 10, preset.bandsDb.size)
         }
     }
 }
