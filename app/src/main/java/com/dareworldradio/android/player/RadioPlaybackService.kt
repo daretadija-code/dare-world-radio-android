@@ -136,12 +136,15 @@ class RadioPlaybackService : MediaSessionService() {
     }
 
     /**
-     * Wraps [ExoPlayer] for [MediaSession] so Bluetooth AVRCP headphones/speakers and the Android
-     * lock-screen ALWAYS see Next/Previous/Play/Pause as enabled and reliably jump & re-prepare
-     * the target live radio stream even if the screen is locked or the current stream errored.
+     * Wraps [ExoPlayer] for [MediaSession] so Bluetooth AVRCP headphones/speakers, car multimedia
+     * systems, and the Android lock-screen ALWAYS see Next/Previous/Play/Pause as enabled and
+     * delegate directly to [RadioPlayerController]'s unlimited unified queue (zero 50/100/500 cap!).
      */
     private class RadioSessionForwardingPlayer(
         private val wrapped: ExoPlayer,
+        private val hasMultipleStations: () -> Boolean,
+        private val onSeekNextStation: () -> Unit,
+        private val onSeekPreviousStation: () -> Unit,
     ) : ForwardingPlayer(wrapped) {
 
         override fun getAvailableCommands(): Player.Commands {
@@ -151,7 +154,7 @@ class RadioPlaybackService : MediaSessionService() {
                 builder.add(Player.COMMAND_PLAY_PAUSE)
                 builder.add(Player.COMMAND_STOP)
             }
-            if (wrapped.mediaItemCount > 1) {
+            if (hasMultipleStations() || wrapped.mediaItemCount > 1) {
                 builder.add(Player.COMMAND_SEEK_TO_NEXT)
                 builder.add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                 builder.add(Player.COMMAND_SEEK_TO_PREVIOUS)
@@ -166,30 +169,46 @@ class RadioPlaybackService : MediaSessionService() {
                 Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
                 Player.COMMAND_SEEK_TO_PREVIOUS,
                 Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-                -> wrapped.mediaItemCount > 1 || super.isCommandAvailable(command)
+                -> hasMultipleStations() || wrapped.mediaItemCount > 1 || super.isCommandAvailable(command)
                 Player.COMMAND_PLAY_PAUSE -> wrapped.mediaItemCount > 0 || super.isCommandAvailable(command)
                 else -> super.isCommandAvailable(command)
             }
         }
 
-        override fun hasNextMediaItem(): Boolean = wrapped.mediaItemCount > 1
+        override fun hasNextMediaItem(): Boolean = hasMultipleStations() || wrapped.mediaItemCount > 1
 
-        override fun hasPreviousMediaItem(): Boolean = wrapped.mediaItemCount > 1
+        override fun hasPreviousMediaItem(): Boolean = hasMultipleStations() || wrapped.mediaItemCount > 1
 
         override fun seekToNext() {
-            seekWrappedToOffset(+1)
+            if (hasMultipleStations()) {
+                onSeekNextStation()
+            } else {
+                seekWrappedToOffset(+1)
+            }
         }
 
         override fun seekToNextMediaItem() {
-            seekWrappedToOffset(+1)
+            if (hasMultipleStations()) {
+                onSeekNextStation()
+            } else {
+                seekWrappedToOffset(+1)
+            }
         }
 
         override fun seekToPrevious() {
-            seekWrappedToOffset(-1)
+            if (hasMultipleStations()) {
+                onSeekPreviousStation()
+            } else {
+                seekWrappedToOffset(-1)
+            }
         }
 
         override fun seekToPreviousMediaItem() {
-            seekWrappedToOffset(-1)
+            if (hasMultipleStations()) {
+                onSeekPreviousStation()
+            } else {
+                seekWrappedToOffset(-1)
+            }
         }
 
         override fun play() {
@@ -270,7 +289,22 @@ class RadioPlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        val forwardingPlayer = RadioSessionForwardingPlayer(player)
+        val forwardingPlayer = RadioSessionForwardingPlayer(
+            wrapped = player,
+            hasMultipleStations = {
+                (application as? DareRadioApp)?.container?.playerController?.hasMultipleInQueue() == true
+            },
+            onSeekNextStation = {
+                serviceScope.launch {
+                    (application as? DareRadioApp)?.container?.playerController?.playNextStation()
+                }
+            },
+            onSeekPreviousStation = {
+                serviceScope.launch {
+                    (application as? DareRadioApp)?.container?.playerController?.playPreviousStation()
+                }
+            },
+        )
         val sessionCallback = object : MediaSession.Callback {
             override fun onConnect(
                 session: MediaSession,

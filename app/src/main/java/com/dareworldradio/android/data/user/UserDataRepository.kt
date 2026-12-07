@@ -133,6 +133,72 @@ class UserDataRepository(
         }
     }
 
+    /** Bulk-adds multiple stations to favorites atomically, deduplicating by UUID & normalized URL. */
+    suspend fun bulkAddFavorites(
+        stations: List<RadioStation>,
+        categoryId: String = FavoriteStation.DEFAULT_CATEGORY_ID,
+    ): Int = withContext(Dispatchers.IO) {
+        if (stations.isEmpty()) return@withContext 0
+        writeMutex.withLock {
+            val currentFavs = dbHelper.getFavorites()
+            val existingUuids = currentFavs.map { it.stationUuid.lowercase() }.toMutableSet()
+            val existingUrlKeys = currentFavs
+                .map { FavoritesUniversalImporter.normalizeStreamUrlKey(it.snapshotUrl) }
+                .filter { it.isNotEmpty() }
+                .toMutableSet()
+
+            val cleanCat = categoryId.ifBlank { FavoriteStation.DEFAULT_CATEGORY_ID }
+            val baseInstant = Instant.now()
+            val toInsert = ArrayList<FavoriteStation>(stations.size)
+            stations.forEachIndexed { idx, st ->
+                val uuidLower = st.stationUuid.lowercase()
+                if (uuidLower.isBlank() || uuidLower in existingUuids) return@forEachIndexed
+                val urlKey = FavoritesUniversalImporter.normalizeStreamUrlKey(st.effectiveStreamUrl)
+                if (urlKey.isNotEmpty() && urlKey in existingUrlKeys) return@forEachIndexed
+
+                existingUuids.add(uuidLower)
+                if (urlKey.isNotEmpty()) existingUrlKeys.add(urlKey)
+                val ts = baseInstant.plusMillis((stations.size - idx).toLong()).toString()
+                toInsert.add(
+                    FavoriteStation.fromStation(
+                        station = st,
+                        addedAtUtc = ts,
+                        categoryId = cleanCat,
+                        sortOrder = idx,
+                    )
+                )
+            }
+            if (toInsert.isEmpty()) return@withContext 0
+            val added = dbHelper.insertFavoritesBulkAtTop(toInsert)
+            refreshInMemory()
+            added
+        }
+    }
+
+    /** Bulk-removes multiple stations from favorites atomically (archiving all into 30-day history). */
+    suspend fun bulkRemoveFavorites(stations: List<RadioStation>): Int = withContext(Dispatchers.IO) {
+        if (stations.isEmpty()) return@withContext 0
+        writeMutex.withLock {
+            val targetUuids = stations.map { it.stationUuid.lowercase() }.toSet()
+            val targetUrlKeys = stations
+                .map { FavoritesUniversalImporter.normalizeStreamUrlKey(it.effectiveStreamUrl) }
+                .filter { it.isNotEmpty() }
+                .toSet()
+
+            val matchedUuids = dbHelper.getFavorites()
+                .filter { fav ->
+                    fav.stationUuid.lowercase() in targetUuids ||
+                        (FavoritesUniversalImporter.normalizeStreamUrlKey(fav.snapshotUrl).let { it.isNotEmpty() && it in targetUrlKeys })
+                }
+                .map { it.stationUuid }
+
+            if (matchedUuids.isEmpty()) return@withContext 0
+            val removed = dbHelper.removeFavoritesBulk(matchedUuids, Instant.now().toString())
+            refreshInMemory()
+            removed
+        }
+    }
+
     suspend fun restoreDeletedFavorite(entryId: Long): Boolean = withContext(Dispatchers.IO) {
         writeMutex.withLock {
             val restored = dbHelper.restoreDeletedFavorite(entryId, Instant.now().toString())

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -42,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +73,10 @@ data class StationCardLabels(
     val playingStateTemplate: String,
     val connectingStateTemplate: String,
     val favoriteState: String,
+    val checkStationTemplate: String,
+    val uncheckStationTemplate: String,
+    val checkedState: String,
+    val uncheckedState: String,
 )
 
 @Composable
@@ -84,8 +91,13 @@ fun rememberStationCardLabels(): StationCardLabels {
     val playingT = stringResource(R.string.state_playing, "%s")
     val connectingT = stringResource(R.string.state_connecting, "%s")
     val favState = stringResource(R.string.state_favorite)
+    val checkT = stringResource(R.string.bulk_check_station_desc, "%s")
+    val uncheckT = stringResource(R.string.bulk_uncheck_station_desc, "%s")
+    val checkedSt = stringResource(R.string.bulk_state_checked)
+    val uncheckedSt = stringResource(R.string.bulk_state_unchecked)
     return remember(
         playT, stopT, addFavT, removeFavT, copyUrlT, moveCat, delCustomT, playingT, connectingT, favState,
+        checkT, uncheckT, checkedSt, uncheckedSt,
     ) {
         StationCardLabels(
             playTemplate = playT,
@@ -98,6 +110,10 @@ fun rememberStationCardLabels(): StationCardLabels {
             playingStateTemplate = playingT,
             connectingStateTemplate = connectingT,
             favoriteState = favState,
+            checkStationTemplate = checkT,
+            uncheckStationTemplate = uncheckT,
+            checkedState = checkedSt,
+            uncheckedState = uncheckedSt,
         )
     }
 }
@@ -122,6 +138,8 @@ fun StationCard(
     onPlayOrStop: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
+    isChecked: Boolean = false,
+    onToggleChecked: ((RadioStation) -> Unit)? = null,
     onMoveCategory: ((RadioStation) -> Unit)? = null,
     onDeleteCustom: ((RadioStation) -> Unit)? = null,
     onMoveUp: (() -> Unit)? = null,
@@ -138,6 +156,10 @@ fun StationCard(
         val template = if (isFavorite) labels.removeFavTemplate else labels.addFavTemplate
         template.replace("%s", station.name)
     }
+    val checkActionLabel = remember(station.name, isChecked, labels) {
+        val template = if (isChecked) labels.uncheckStationTemplate else labels.checkStationTemplate
+        template.replace("%s", station.name)
+    }
     val copyUrlActionLabel = remember(station.name, labels) {
         labels.copyUrlTemplate.replace("%s", station.name)
     }
@@ -149,28 +171,29 @@ fun StationCard(
     val moveUpLabel = if (onMoveUp != null) stringResource(R.string.favorites_move_up_desc, station.name) else ""
     val moveDownLabel = if (onMoveDown != null) stringResource(R.string.favorites_move_down_desc, station.name) else ""
 
-    val combinedState = remember(station.name, isPlaying, isConnecting, isFavorite, labels) {
+    val combinedState = remember(station.name, isPlaying, isConnecting, isFavorite, isChecked, labels) {
+        val parts = ArrayList<String>(3)
+        if (isChecked) parts.add(labels.checkedState)
         when {
-            isPlaying && isFavorite -> "${labels.playingStateTemplate.replace("%s", station.name)}, ${labels.favoriteState}"
-            isPlaying -> labels.playingStateTemplate.replace("%s", station.name)
-            isConnecting && isFavorite -> "${labels.connectingStateTemplate.replace("%s", station.name)}, ${labels.favoriteState}"
-            isConnecting -> labels.connectingStateTemplate.replace("%s", station.name)
-            isFavorite -> labels.favoriteState
-            else -> ""
+            isPlaying -> parts.add(labels.playingStateTemplate.replace("%s", station.name))
+            isConnecting -> parts.add(labels.connectingStateTemplate.replace("%s", station.name))
         }
+        if (isFavorite) parts.add(labels.favoriteState)
+        parts.joinToString(", ")
     }
 
     val cardBorder = when {
-        isCurrent && isHighContrast -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+        (isCurrent || isChecked) && isHighContrast -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
         isHighContrast -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
         isCurrent -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        isChecked -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
         else -> null
     }
 
-    val containerColor = if (isCurrent) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isHighContrast) 1f else 0.45f)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
+    val containerColor = when {
+        isCurrent -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isHighContrast) 1f else 0.45f)
+        isChecked -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (isHighContrast) 0.85f else 0.35f)
+        else -> MaterialTheme.colorScheme.surfaceVariant
     }
 
     Card(
@@ -182,9 +205,23 @@ fun StationCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 60.dp)
-                .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = if (onToggleChecked != null) 4.dp else 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onToggleChecked != null) {
+                Checkbox(
+                    checked = isChecked,
+                    onCheckedChange = { onToggleChecked(station) },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("station_checkbox_${station.stationUuid}")
+                        .accessibleFocusRing()
+                        .semantics {
+                            contentDescription = checkActionLabel
+                            stateDescription = if (isChecked) labels.checkedState else labels.uncheckedState
+                        },
+                )
+            }
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -205,13 +242,21 @@ fun StationCard(
                             onPlayOrStop(station)
                             true
                         }
-                        val actions = ArrayList<CustomAccessibilityAction>(5)
+                        val actions = ArrayList<CustomAccessibilityAction>(6)
                         actions.add(
                             CustomAccessibilityAction(playActionLabel) {
                                 onPlayOrStop(station)
                                 true
                             }
                         )
+                        if (onToggleChecked != null) {
+                            actions.add(
+                                CustomAccessibilityAction(checkActionLabel) {
+                                    onToggleChecked(station)
+                                    true
+                                }
+                            )
+                        }
                         actions.add(
                             CustomAccessibilityAction(favoriteActionLabel) {
                                 onToggleFavorite(station)

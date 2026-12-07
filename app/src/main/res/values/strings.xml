@@ -583,4 +583,26 @@
     <string name="dialog_clear_all_favorites_title">Clear all favorites?</string>
     <string name="dialog_clear_all_favorites_body">Are you sure you want to remove all %1$d favorite stations? You can restore them within 30 days from Deleted Favorites History.</string>
     <string name="announce_all_favorites_cleared">Removed all %1$d favorite stations.</string>
+
+    <!-- v3.2.0 Bulk station selection -->
+    <string name="bulk_bar_desc">Bulk station selection actions</string>
+    <string name="bulk_select_all">Select all</string>
+    <string name="bulk_clear_selection">Clear selection</string>
+    <string name="bulk_add_to_favorites">Add to favorites</string>
+    <string name="bulk_remove_from_favorites">Remove from favorites</string>
+    <string name="bulk_selected_count">Selected: %1$d</string>
+    <string name="bulk_check_station_desc">Select %1$s</string>
+    <string name="bulk_uncheck_station_desc">Deselect %1$s</string>
+    <string name="bulk_state_checked">Selected</string>
+    <string name="bulk_state_unchecked">Not selected</string>
+    <string name="bulk_announce_checked">%1$s selected. Total selected: %2$d.</string>
+    <string name="bulk_announce_unchecked">%1$s deselected. Total selected: %2$d.</string>
+    <string name="bulk_announce_selected_all">All visible stations selected. Total selected: %1$d.</string>
+    <string name="bulk_announce_cleared">Selection cleared.</string>
+    <string name="bulk_announce_added">Added %1$d selected stations to favorites.</string>
+    <string name="bulk_announce_added_with_existing">Added %1$d stations to favorites (%2$d already in favorites).</string>
+    <string name="bulk_announce_removed">Removed %1$d selected stations from favorites.</string>
+    <string name="bulk_announce_none_in_favorites">None of the selected stations are in favorites.</string>
+    <string name="bulk_remove_confirm_title">Remove selected favorites?</string>
+    <string name="bulk_remove_confirm_body">Remove %1$d selected stations from favorites? Removed stations are kept in Deleted History for 30 days.</string>
 </resources>

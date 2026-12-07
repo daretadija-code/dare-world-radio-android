@@ -262,30 +262,23 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Napredni stvarni 10-opsežni ekvilajzer i zvučni efekti (31 Hz – 16 kHz):**
-            - Prava DSP obrada zvuka u realnom vremenu (`DynamicsProcessing` 10-band PreEq na Android 9+ + prilagođeni `RadioAudioDspProcessor` za balans i Mono/Stereo na svim Android 8–15 uređajima).
-            - **18 gotovih profila zvuka** (*Normal, Pop, Rock, Jazz, Classical, Dance, Electronic, Hip-Hop, Bass Boost, Deep Bass, Vocal, Treble Boost, Acoustic, Podcast, Speech, Radio, Soft, Loudness*).
-            - **Više ličnih imenovanih profila** (*Moj radio*, *Jak bas*, *Čist govor*...) sa čuvanjem, učitavanjem i brisanjem + pamćenje aktivnog profila.
-            - Pretpojačanje (Preamp), Bas/Srednji/Visoki tonovi, Bass Boost, Virtual Surround (sa jasnim obaveštenjem ako uređaj ne podržava hardverski efekat), Loudness, Balans (Levo/Desno), Mono/Stereo i vraćanje na fabrička podešavanja.
-            - Potpuna **TalkBack pristupačnost** sa `-1 dB` / `+1 dB` dugmićima za precizno podešavanje bez muke i rad preko Bluetooth slušalica/zvučnika i sa zaključanim ekranom.
-          - **Ispravljena Bluetooth kontrola sa zaključanog ekrana:**
-            - Registrovan `MediaButtonReceiver`, dodat `RadioSessionForwardingPlayer` sa `REPEAT_MODE_ALL`, red proširen na **500 stanica** (umesto 25) — prelazak na sledeću/prethodnu stanicu i Play/Pause sada rade pouzdano sa Bluetooth zvučnika i slušalica bez otključavanja telefona.
-          - **Napredno sortiranje i lakše upravljanje omiljenim stanicama:**
-            - 5 režima sortiranja (*Poslednja dodata prvo, Prva dodata prvo, A–Š, Š–A, Ručni redosled* sa pomeranjem nagore/nadole) uz automatsko pamćenje izbora.
-            - Opcija **„Obriši sve omiljene stanice“** sa obaveznom potvrdom i 30-dnevnom arhivom za oporavak.
-          - **Pametnija pretraga bez dijakritika:** prepoznavanje `č, ć, š, ž, đ` uključujući `d` ↔ `dj` ↔ `đ` i ćirilicu/latinicu (npr. `dorde` pronalazi *Radio Đorđe Balašević*).
-          - **Stabilniji audio motor:** unapređeni baferi (`DefaultLoadControl`), manje prekida i strogo zaustavljanje prethodnog strima pre pokretanja novog.
-          - **Ažuriran zajednički katalog (63.247 stanica):** dodate nove srpske stanice (*Radio 014 Valjevo, Radio 4 Bajina Bašta, Radio Đorđe Balašević, Radio 12 Kruševac, Radio Bum 018 Niš, Focus Radio Beograd, Focus Folk Radio Beograd, Radio AS Šabac*).
+          - **Grupno označavanje radio stanica (checkbox pored svake stanice):**
+            - Označite jednu, više ili neograničen broj radio-stanica jednim dodirom u katalogu, pretrazi, omiljenim i nedavno slušanim stanicama.
+            - Brze grupne akcije: **„Označi sve“**, **„Poništi označavanje“**, **„Dodaj u omiljene“** i **„Ukloni iz omiljenih“** (sa obaveznom potvrdom i 30-dnevnom arhivom obrisanih).
+            - Potpuna **TalkBack pristupačnost** sa jasnim nazivima, stanjima (*Označeno / Nije označeno*), 48 dp poljima, prilagođenim TalkBack akcijama i živim obaveštenjima.
+          - **Neograničena Bluetooth Next / Previous navigacija kroz sve omiljene stanice:**
+            - Uklonjeno ograničenje broja stanica u Bluetooth/zaključanom redu reprodukcije (nema više zastoja posle 50 ili 100 stanica — radi sa 100, 500 ili hiljadama omiljenih!).
+            - Sve omiljene stanice iz svih država, kategorija i foldera sada čine **jednu jedinstvenu neograničenu listu za reprodukciju** — nije potrebno ručno otvarati EX-YU ili druge foldere.
+            - Radi pouzdano preko Bluetooth zvučnika, slušalica, auto multimedije, zaključanog ekrana, obaveštenja i kontrola u aplikaciji, uz dinamičko razrešavanje `.pls`/`.m3u` strimova pri svakom prebacivanju.
+          - **Očuvane sve funkcije iz 3.1.0:** stvarni 10-opsežni ekvilajzer (18 profila + lični profili), svih 5 režima sortiranja omiljenih, pametnija pretraga bez dijakritika i zajednički katalog (63.247 stanica).
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Real 10-Band Equalizer & Audio Effects (31 Hz – 16 kHz):** True real-time DSP audio processing (`DynamicsProcessing` 10-band PreEq + custom PCM `RadioAudioDspProcessor` for Balance & Mono/Stereo), **18 built-in presets**, **multiple user-named custom profiles**, Preamp, Bass/Mid/Treble, Bass Boost, Virtual Surround, Loudness, Balance, Mono/Stereo, Reset to factory defaults, and full TalkBack `-1 dB` / `+1 dB` stepper accessibility — works over Bluetooth & while screen is locked.
-          - **Fixed Bluetooth Lock-Screen Controls:** Registered `MediaButtonReceiver`, added `RadioSessionForwardingPlayer` with `REPEAT_MODE_ALL`, and expanded lock-screen queue from 25 to 500 stations for reliable Next/Previous/Play/Pause without unlocking the phone.
-          - **5-Mode Favorites Sorting & Clear All Favorites:** Last added first, First added first, true Serbian A–Š / Š–A, Manual reorder (Up/Down), persisted across restarts, plus Clear All Favorites with confirmation & 30-day recovery archive.
-          - **Smarter Diacritic-Insensitive Search:** Full `č, ć, š, ž, đ` (`d` ↔ `dj` ↔ `đ`) and Cyrillic/Latin matching across name, country, city, and genre.
-          - **Enhanced Audio Engine Stability:** Larger live stream buffer, fewer dropouts, and strict previous-stream stop before starting a new station.
+          - **Bulk Multi-Selection of Radio Stations:** Checkbox beside every station across Home, Search, Favorites, and Recent tabs with **Select all**, **Clear selection**, **Add to favorites**, and **Remove from favorites** (with confirmation & 30-day deleted archive), fully accessible with Android TalkBack.
+          - **Unlimited Bluetooth Next / Previous Across All Favorites:** Removed queue caps and background browse-queue overwrites — ALL favorites across every country, folder, and category play as one unified unlimited playlist via Bluetooth speakers, headphones, car multimedia, lock screen, and notification controls without ever needing to open EX-YU or other folders.
+          - **Preserves All 3.1.0 Features:** Real 10-band EQ (18 presets + custom profiles), 5-mode favorites sorting, diacritic-insensitive search, and unified 63,247-station catalog.
 
           ---
 

@@ -470,4 +470,97 @@ class MainActivityLaunchAndAccessibilityTest {
             }
         }
     }
+
+    @Test
+    fun bulkSelectionCheckboxesAndUnlimited130FavoritesBluetoothQueueWorkEndToEnd() {
+        waitForFullCatalogLoaded()
+        val app = composeRule.activity.application as DareRadioApp
+        val userRepo = app.container.userDataRepository
+        val playerController = app.container.playerController
+
+        // 1. Verify bulk selection bar & Select All -> Add to Favorites -> Clear Selection in UI
+        composeRule.onNodeWithTag("bulk_select_all_btn").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("bulk_selected_count_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("bulk_add_favorites_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("bulk_remove_favorites_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("bulk_clear_selection_btn").assertIsDisplayed().performClick()
+
+        // 2. Verify bulk add/remove & unlimited 130+ favorites unified Bluetooth queue (no 50/100 cap!)
+        val synthetic130 = (1..130).map { i ->
+            val country = when {
+                i <= 50 -> "Serbia"
+                i <= 80 -> "Croatia"
+                i <= 105 -> "Bosnia and Herzegovina"
+                else -> "Germany"
+            }
+            val code = when {
+                i <= 50 -> "RS"
+                i <= 80 -> "HR"
+                i <= 105 -> "BA"
+                else -> "DE"
+            }
+            com.dareworldradio.android.domain.model.RadioStation(
+                stationUuid = "v320-test-fav-%03d".format(i),
+                name = "Test Fav %03d".format(i),
+                streamUrl = "https://stream.example.invalid/v320-fav-$i.mp3",
+                country = country,
+                countryCode = code,
+                city = "City $i",
+            )
+        }
+
+        try {
+            val added = runBlocking { userRepo.bulkAddFavorites(synthetic130) }
+            assertEquals(130, added)
+            assertTrue("Favorites must hold >= 130 items", userRepo.favorites.value.size >= 130)
+
+            val allSorted = com.dareworldradio.android.domain.search.TextNormalizer.sortFavorites(
+                userRepo.favorites.value,
+                com.dareworldradio.android.domain.model.FavoriteSortMode.NAME_ASC,
+            ).map { it.toRadioStation() }
+            assertTrue(allSorted.size >= 130)
+
+            // Start playback on station #1 with unified unlimited Favorites queue
+            composeRule.runOnUiThread {
+                playerController.playStation(allSorted.first(), allSorted, isFavoritesQueue = true)
+            }
+            assertTrue("Favorites queue must be marked active", playerController.isPlayingFavoritesQueue())
+            assertEquals(allSorted.size, playerController.currentQueueSize())
+            assertTrue("Bluetooth Next/Prev must advertise multiple stations", playerController.hasMultipleInQueue())
+
+            // Simulate background catalog page load (50 items) — MUST NOT overwrite active Favorites queue!
+            val catalogPage50 = synthetic130.take(50)
+            playerController.setStationQueue(catalogPage50)
+            assertEquals(allSorted.size, playerController.currentQueueSize())
+
+            // Step Next past station 50 and station 100 all the way to station 120 without hitting any limit
+            composeRule.runOnUiThread {
+                repeat(115) {
+                    val next = playerController.playNextStation()
+                    assertTrue("Next station must never be null", next != null)
+                }
+            }
+            val atIndex115 = playerController.playbackState.value.currentStation
+            assertEquals(allSorted[115].stationUuid, atIndex115?.stationUuid)
+
+            // Step Previous back 1 -> index 114
+            composeRule.runOnUiThread {
+                val prev = playerController.playPreviousStation()
+                assertEquals(allSorted[114].stationUuid, prev?.stationUuid)
+            }
+            composeRule.runOnUiThread { playerController.stop() }
+
+            // Bulk remove all 130 synthetic test favorites cleanly
+            val removed = runBlocking { userRepo.bulkRemoveFavorites(synthetic130) }
+            assertEquals(130, removed)
+        } finally {
+            composeRule.runOnUiThread { playerController.stop() }
+            runBlocking {
+                userRepo.bulkRemoveFavorites(synthetic130)
+                userRepo.deletedFavorites.value
+                    .filter { it.stationUuid.startsWith("v320-test-fav-") }
+                    .forEach { userRepo.permanentlyDeleteFavoriteHistory(it.id) }
+            }
+        }
+    }
 }

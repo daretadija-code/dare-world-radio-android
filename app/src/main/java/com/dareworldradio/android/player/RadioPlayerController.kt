@@ -48,7 +48,11 @@ class RadioPlayerController(private val context: Context) {
     private var reconnectJob: Job? = null
     private var sleepTimerJob: Job? = null
 
+    @Volatile
     private var activeQueue: List<RadioStation> = emptyList()
+
+    @Volatile
+    private var isFavoritesQueueActive: Boolean = false
     private var autoReconnectEnabled: Boolean = true
     private var showSongMetadataEnabled: Boolean = true
     private var reconnectAttempts: Int = 0
@@ -156,9 +160,31 @@ class RadioPlayerController(private val context: Context) {
         onBluetoothDisconnectStoppedCallback?.invoke()
     }
 
+    fun hasMultipleInQueue(): Boolean = activeQueue.size > 1
+
+    fun currentQueueSize(): Int = activeQueue.size
+
+    fun isPlayingFavoritesQueue(): Boolean = isFavoritesQueueActive
+
+    /**
+     * Sets a fallback browse queue ONLY when no favorites playback queue is active and
+     * playback is idle/empty, so background catalog refreshes or folder switches NEVER
+     * overwrite an active Favorites playlist.
+     */
     fun setStationQueue(stations: List<RadioStation>) {
-        if (stations.isNotEmpty()) {
-            activeQueue = stations
+        if (stations.isEmpty()) return
+        if (isFavoritesQueueActive) return
+        if (_playbackState.value.isActive && activeQueue.size > 1) return
+        activeQueue = stations
+    }
+
+    /**
+     * Live-synchronizes the unlimited unified Favorites playback queue whenever favorites
+     * are added, removed, reordered, or re-sorted (zero numeric cap).
+     */
+    fun updateFavoritesQueue(allSortedFavorites: List<RadioStation>) {
+        if (isFavoritesQueueActive) {
+            activeQueue = allSortedFavorites
         }
     }
 
@@ -208,12 +234,18 @@ class RadioPlayerController(private val context: Context) {
         }
     }
 
-    fun playStation(station: RadioStation, queueContext: List<RadioStation>? = null) {
+    fun playStation(
+        station: RadioStation,
+        queueContext: List<RadioStation>? = null,
+        isFavoritesQueue: Boolean = false,
+    ) {
         if (station.effectiveStreamUrl.isBlank()) return
         if (!queueContext.isNullOrEmpty()) {
             activeQueue = queueContext
+            isFavoritesQueueActive = isFavoritesQueue
         } else if (activeQueue.none { it.stationUuid == station.stationUuid }) {
             activeQueue = listOf(station)
+            isFavoritesQueueActive = isFavoritesQueue
         }
 
         reconnectJob?.cancel()
@@ -249,19 +281,17 @@ class RadioPlayerController(private val context: Context) {
                 } else {
                     rawUrl
                 }
-                val queue = buildCenteredQueueWindow(activeQueue, station, MAX_LOCKSCREEN_QUEUE_SIZE)
-                val startIndex = queue.indexOfFirst { it.stationUuid == station.stationUuid }.coerceAtLeast(0)
-                val mediaItems = ArrayList<MediaItem>(queue.size)
-                for (item in queue) {
-                    val url = if (item.stationUuid == station.stationUuid) directUrl else item.effectiveStreamUrl
-                    mediaItems.add(buildMediaItem(item, url))
-                }
+                val activeItem = buildMediaItem(station, directUrl)
 
-                // Strictly stop previous stream before starting the newly selected station to prevent overlapping audio
+                // Send only the single resolved MediaItem to ExoPlayer (zero Binder IPC size cap
+                // even with 5,000+ favorites!). Next/Previous from Bluetooth, car audio, lock screen,
+                // notification, and in-app controls all route through playNextStation/playPreviousStation
+                // over the full unlimited activeQueue.
                 controller.stop()
-                controller.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
+                controller.setMediaItem(activeItem)
                 controller.prepare()
                 controller.play()
+                onStationStartedCallback?.invoke(station)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (throwable: Throwable) {
@@ -285,7 +315,7 @@ class RadioPlayerController(private val context: Context) {
         } else {
             list[currentIndex + 1]
         }
-        playStation(nextStation)
+        playStation(nextStation, queueContext = list, isFavoritesQueue = isFavoritesQueueActive)
         return nextStation
     }
 
@@ -299,7 +329,7 @@ class RadioPlayerController(private val context: Context) {
         } else {
             list[currentIndex - 1]
         }
-        playStation(prevStation)
+        playStation(prevStation, queueContext = list, isFavoritesQueue = isFavoritesQueueActive)
         return prevStation
     }
 

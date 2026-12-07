@@ -583,4 +583,26 @@
     <string name="dialog_clear_all_favorites_title">Obrisati sve omiljene stanice?</string>
     <string name="dialog_clear_all_favorites_body">Da li ste sigurni da želite da obrišete sve omiljene radio-stanice (%1$d)? Možete ih vratiti u roku od 30 dana iz istorije obrisanih omiljenih.</string>
     <string name="announce_all_favorites_cleared">Obrisane su sve omiljene radio-stanice (%1$d).</string>
+
+    <!-- v3.2.0 Bulk station selection -->
+    <string name="bulk_bar_desc">Grupno označavanje radio stanica</string>
+    <string name="bulk_select_all">Označi sve</string>
+    <string name="bulk_clear_selection">Poništi označavanje</string>
+    <string name="bulk_add_to_favorites">Dodaj u omiljene</string>
+    <string name="bulk_remove_from_favorites">Ukloni iz omiljenih</string>
+    <string name="bulk_selected_count">Označeno: %1$d</string>
+    <string name="bulk_check_station_desc">Označi stanicu %1$s</string>
+    <string name="bulk_uncheck_station_desc">Poništi označavanje stanice %1$s</string>
+    <string name="bulk_state_checked">Označeno</string>
+    <string name="bulk_state_unchecked">Nije označeno</string>
+    <string name="bulk_announce_checked">Stanica %1$s je označena. Ukupno označeno: %2$d.</string>
+    <string name="bulk_announce_unchecked">Poništeno označavanje za %1$s. Ukupno označeno: %2$d.</string>
+    <string name="bulk_announce_selected_all">Označene su sve prikazane stanice. Ukupno označeno: %1$d.</string>
+    <string name="bulk_announce_cleared">Označavanje je poništeno.</string>
+    <string name="bulk_announce_added">Dodato u omiljene: %1$d označenih stanica.</string>
+    <string name="bulk_announce_added_with_existing">Dodato u omiljene: %1$d stanica (%2$d je već bilo u omiljenim).</string>
+    <string name="bulk_announce_removed">Uklonjeno iz omiljenih: %1$d označenih stanica.</string>
+    <string name="bulk_announce_none_in_favorites">Nijedna označena stanica se ne nalazi u omiljenim.</string>
+    <string name="bulk_remove_confirm_title">Ukloniti označene iz omiljenih?</string>
+    <string name="bulk_remove_confirm_body">Da li sigurno želite da uklonite %1$d označenih stanica iz omiljenih? Uklonjene stanice biće sačuvane u istoriji obrisanih 30 dana.</string>
 </resources>

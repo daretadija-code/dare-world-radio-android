@@ -583,4 +583,26 @@
     <string name="dialog_clear_all_favorites_title">Izbrisati vse priljubljene postaje?</string>
     <string name="dialog_clear_all_favorites_body">Ali ste prepričani, da želite izbrisati vse priljubljene postaje (%1$d)? Obnovite jih lahko v 30 dneh.</string>
     <string name="announce_all_favorites_cleared">Izbrisanih je bilo vseh %1$d priljubljenih postaj.</string>
+
+    <!-- v3.2.0 Bulk station selection -->
+    <string name="bulk_bar_desc">Skupinsko označevanje radijskih postaj</string>
+    <string name="bulk_select_all">Označi vse</string>
+    <string name="bulk_clear_selection">Počisti izbiro</string>
+    <string name="bulk_add_to_favorites">Dodaj med priljubljene</string>
+    <string name="bulk_remove_from_favorites">Odstrani iz priljubljenih</string>
+    <string name="bulk_selected_count">Označeno: %1$d</string>
+    <string name="bulk_check_station_desc">Označi postajo %1$s</string>
+    <string name="bulk_uncheck_station_desc">Odznači postajo %1$s</string>
+    <string name="bulk_state_checked">Označeno</string>
+    <string name="bulk_state_unchecked">Ni označeno</string>
+    <string name="bulk_announce_checked">Postaja %1$s je označena. Skupaj označeno: %2$d.</string>
+    <string name="bulk_announce_unchecked">Oznaka za %1$s je odstranjena. Skupaj označeno: %2$d.</string>
+    <string name="bulk_announce_selected_all">Označene so vse prikazane postaje. Skupaj označeno: %1$d.</string>
+    <string name="bulk_announce_cleared">Izbira je počiščena.</string>
+    <string name="bulk_announce_added">Dodano med priljubljene: %1$d označenih postaj.</string>
+    <string name="bulk_announce_added_with_existing">Dodano med priljubljene: %1$d postaj (%2$d je že bilo med priljubljenimi).</string>
+    <string name="bulk_announce_removed">Odstranjeno iz priljubljenih: %1$d označenih postaj.</string>
+    <string name="bulk_announce_none_in_favorites">Nobena označena postaja ni med priljubljenimi.</string>
+    <string name="bulk_remove_confirm_title">Odstranim označene iz priljubljenih?</string>
+    <string name="bulk_remove_confirm_body">Ali res želite odstraniti %1$d označenih postaj iz priljubljenih? Odstranjene postaje bodo shranjene v zgodovini izbrisanih 30 dni.</string>
 </resources>

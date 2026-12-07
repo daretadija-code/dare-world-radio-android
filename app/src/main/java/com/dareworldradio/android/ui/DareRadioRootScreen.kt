@@ -40,6 +40,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
@@ -451,6 +453,63 @@ private fun DareRadioScaffoldContent(
     val onActivateRecentStation: (RadioStation) -> Unit = remember(recentStations) {
         { station: RadioStation -> activateStation(station, recentStations) }
     }
+    val onActivateFavoriteStation: (RadioStation) -> Unit = remember(viewModel) {
+        { station: RadioStation ->
+            ensureNotificationPermissionIfNeeded()
+            viewModel.onFavoriteStationActivated(station)
+        }
+    }
+
+    val checkedUuids = remember(uiState.checkedStations) { uiState.checkedStations.keys }
+    val onToggleStationChecked: (RadioStation) -> Unit = remember(context, viewModel) {
+        { station: RadioStation ->
+            viewModel.toggleStationChecked(station) { isChecked, total ->
+                val resId = if (isChecked) {
+                    R.string.bulk_announce_checked
+                } else {
+                    R.string.bulk_announce_unchecked
+                }
+                context.getString(resId, station.name, total)
+            }
+        }
+    }
+    val visibleStationsForCurrentTab: List<RadioStation> = when (uiState.currentDestination) {
+        AppDestination.HOME -> uiState.stations
+        AppDestination.SEARCH -> uiState.searchResults
+        AppDestination.FAVORITES -> favoriteStations + customStations
+        AppDestination.RECENT -> recentStations
+        AppDestination.SETTINGS -> emptyList()
+    }
+    val onSelectAllVisible: () -> Unit = remember(visibleStationsForCurrentTab, context, viewModel) {
+        {
+            viewModel.selectAllStations(visibleStationsForCurrentTab) { total ->
+                context.getString(R.string.bulk_announce_selected_all, total)
+            }
+        }
+    }
+    val onClearStationSelection: () -> Unit = remember(context, viewModel) {
+        {
+            viewModel.clearStationSelection(context.getString(R.string.bulk_announce_cleared))
+        }
+    }
+    val onBulkAddCheckedToFavorites: () -> Unit = remember(context, viewModel) {
+        {
+            viewModel.bulkAddCheckedToFavorites { added, alreadyExisted ->
+                if (alreadyExisted > 0) {
+                    context.getString(R.string.bulk_announce_added_with_existing, added, alreadyExisted)
+                } else {
+                    context.getString(R.string.bulk_announce_added, added)
+                }
+            }
+        }
+    }
+    val onBulkRemoveCheckedFromFavorites: () -> Unit = remember(context, viewModel) {
+        {
+            viewModel.requestBulkRemoveFavoritesDialog(
+                context.getString(R.string.bulk_announce_none_in_favorites)
+            )
+        }
+    }
 
     fun toggleRecordingForStation(station: RadioStation?) {
         if (recordingState.isRecording) {
@@ -761,6 +820,19 @@ private fun DareRadioScaffoldContent(
                 )
             }
 
+            if (uiState.currentDestination != AppDestination.SETTINGS &&
+                (visibleStationsForCurrentTab.isNotEmpty() || checkedUuids.isNotEmpty())
+            ) {
+                BulkSelectionBar(
+                    checkedCount = checkedUuids.size,
+                    canSelectAll = visibleStationsForCurrentTab.isNotEmpty(),
+                    onSelectAll = onSelectAllVisible,
+                    onClearSelection = onClearStationSelection,
+                    onAddToFavorites = onBulkAddCheckedToFavorites,
+                    onRemoveFromFavorites = onBulkRemoveCheckedFromFavorites,
+                )
+            }
+
             when (uiState.currentDestination) {
                 AppDestination.HOME -> HomeCatalogSection(
                     uiState = uiState,
@@ -769,6 +841,7 @@ private fun DareRadioScaffoldContent(
                     currentPlaybackStatus = currentPlaybackStatus,
                     listState = homeListState,
                     isStationFavorite = isStationFav,
+                    checkedUuids = checkedUuids,
                     talkBackVerbose = settings.talkBackVerbose,
                     labels = stationCardLabels,
                     onOpenFolder = viewModel::openCatalogFolder,
@@ -788,6 +861,7 @@ private fun DareRadioScaffoldContent(
                         }
                     },
                     onStationActivated = onActivateHomeStation,
+                    onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
                 )
@@ -801,6 +875,7 @@ private fun DareRadioScaffoldContent(
                     currentPlaybackStatus = currentPlaybackStatus,
                     listState = searchListState,
                     isStationFavorite = isStationFav,
+                    checkedUuids = checkedUuids,
                     talkBackVerbose = settings.talkBackVerbose,
                     labels = stationCardLabels,
                     focusRequester = searchFocusRequester,
@@ -816,6 +891,7 @@ private fun DareRadioScaffoldContent(
                         }
                     },
                     onStationActivated = onActivateSearchStation,
+                    onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
                 )
@@ -832,6 +908,7 @@ private fun DareRadioScaffoldContent(
                     currentPlaybackStatus = currentPlaybackStatus,
                     listState = favoritesListState,
                     isStationFavorite = isStationFav,
+                    checkedUuids = checkedUuids,
                     talkBackVerbose = settings.talkBackVerbose,
                     labels = stationCardLabels,
                     onSelectCategory = viewModel::selectFavoriteCategoryFilter,
@@ -893,7 +970,9 @@ private fun DareRadioScaffoldContent(
                             context.getString(R.string.announce_custom_deleted, st.name),
                         )
                     },
+                    onFavoriteActivated = onActivateFavoriteStation,
                     onStationActivated = { station, queue -> activateStation(station, queue) },
+                    onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
                 )
@@ -906,9 +985,11 @@ private fun DareRadioScaffoldContent(
                     currentPlaybackStatus = currentPlaybackStatus,
                     listState = recentListState,
                     isStationFavorite = isStationFav,
+                    checkedUuids = checkedUuids,
                     talkBackVerbose = settings.talkBackVerbose,
                     labels = stationCardLabels,
                     onStationActivated = onActivateRecentStation,
+                    onToggleChecked = onToggleStationChecked,
                     onToggleFavorite = requestFavoriteToggle,
                     onCopyStreamUrl = copyStationUrl,
                     onRequestClearHistory = viewModel::requestClearHistoryDialog,
@@ -1371,6 +1452,47 @@ private fun DareRadioScaffoldContent(
         )
     }
 
+    if (uiState.showBulkRemoveFavoritesDialog) {
+        val checkedFavCount = uiState.checkedStations.values.count { isStationFav(it) }
+        AlertDialog(
+            onDismissRequest = viewModel::dismissBulkRemoveFavoritesDialog,
+            title = {
+                Text(
+                    text = stringResource(R.string.bulk_remove_confirm_title),
+                    modifier = Modifier.accessibleHeading(),
+                )
+            },
+            text = {
+                Text(stringResource(R.string.bulk_remove_confirm_body, checkedFavCount))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.confirmBulkRemoveCheckedFromFavorites { removed ->
+                            context.getString(R.string.bulk_announce_removed, removed)
+                        }
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("confirm_bulk_remove_favorites_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissBulkRemoveFavoritesDialog,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
+        )
+    }
+
     if (uiState.showClearHistoryDialog) {
         AlertDialog(
             onDismissRequest = viewModel::dismissClearHistoryDialog,
@@ -1562,6 +1684,129 @@ private fun createLocalizedContextFor(context: Context, language: AppLanguage): 
 }
 
 @Composable
+private fun BulkSelectionBar(
+    checkedCount: Int,
+    canSelectAll: Boolean,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onAddToFavorites: () -> Unit,
+    onRemoveFromFavorites: () -> Unit,
+) {
+    val barDesc = stringResource(R.string.bulk_bar_desc)
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (checkedCount > 0) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .testTag("bulk_selection_bar")
+            .semantics { contentDescription = barDesc },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (checkedCount > 0) {
+                    Text(
+                        text = stringResource(R.string.bulk_selected_count, checkedCount),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("bulk_selected_count_text")
+                            .politeLiveRegion(),
+                    )
+                }
+                OutlinedButton(
+                    onClick = onSelectAll,
+                    enabled = canSelectAll,
+                    modifier = Modifier
+                        .let { if (checkedCount == 0) it.weight(1f) else it }
+                        .heightIn(min = 48.dp)
+                        .testTag("bulk_select_all_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckBox,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
+                    Text(stringResource(R.string.bulk_select_all))
+                }
+                if (checkedCount > 0) {
+                    OutlinedButton(
+                        onClick = onClearSelection,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("bulk_clear_selection_btn")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckBoxOutlineBlank,
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                        Text(stringResource(R.string.bulk_clear_selection))
+                    }
+                }
+            }
+            if (checkedCount > 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = onAddToFavorites,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("bulk_add_favorites_btn")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Favorite,
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                        Text(stringResource(R.string.bulk_add_to_favorites))
+                    }
+                    OutlinedButton(
+                        onClick = onRemoveFromFavorites,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("bulk_remove_favorites_btn")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.bulk_remove_from_favorites),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun HomeCatalogSection(
     uiState: RadioScreenState,
     catalogScope: CatalogScope,
@@ -1569,6 +1814,7 @@ private fun HomeCatalogSection(
     currentPlaybackStatus: PlaybackStatus,
     listState: LazyListState,
     isStationFavorite: (RadioStation) -> Boolean,
+    checkedUuids: Set<String>,
     talkBackVerbose: Boolean,
     labels: StationCardLabels,
     onOpenFolder: (CatalogFolderNode) -> Unit,
@@ -1583,6 +1829,7 @@ private fun HomeCatalogSection(
     onLoadMoreStations: () -> Unit,
     onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
+    onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
 ) {
@@ -2087,6 +2334,8 @@ private fun HomeCatalogSection(
                                 isPlaying = isCurrent && currentPlaybackStatus == PlaybackStatus.PLAYING,
                                 isConnecting = isCurrent && currentPlaybackStatus == PlaybackStatus.CONNECTING,
                                 isFavorite = isStationFavorite(station),
+                                isChecked = checkedUuids.contains(station.stationUuid),
+                                onToggleChecked = onToggleChecked,
                                 talkBackVerbose = talkBackVerbose,
                                 labels = labels,
                                 onPlayOrStop = onStationActivated,
@@ -2260,6 +2509,7 @@ private fun SearchSection(
     currentPlaybackStatus: PlaybackStatus,
     listState: LazyListState,
     isStationFavorite: (RadioStation) -> Boolean,
+    checkedUuids: Set<String>,
     talkBackVerbose: Boolean,
     labels: StationCardLabels,
     focusRequester: FocusRequester,
@@ -2268,6 +2518,7 @@ private fun SearchSection(
     onScopeChanged: (SearchScope) -> Unit,
     onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
+    onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
 ) {
@@ -2442,6 +2693,8 @@ private fun SearchSection(
                         isPlaying = isCurrent && currentPlaybackStatus == PlaybackStatus.PLAYING,
                         isConnecting = isCurrent && currentPlaybackStatus == PlaybackStatus.CONNECTING,
                         isFavorite = isStationFavorite(station),
+                        isChecked = checkedUuids.contains(station.stationUuid),
+                        onToggleChecked = onToggleChecked,
                         talkBackVerbose = talkBackVerbose,
                         labels = labels,
                         onPlayOrStop = onStationActivated,
@@ -2467,6 +2720,7 @@ private fun FavoritesAndCustomSection(
     currentPlaybackStatus: PlaybackStatus,
     listState: LazyListState,
     isStationFavorite: (RadioStation) -> Boolean,
+    checkedUuids: Set<String>,
     talkBackVerbose: Boolean,
     labels: StationCardLabels,
     onSelectCategory: (String?) -> Unit,
@@ -2482,7 +2736,9 @@ private fun FavoritesAndCustomSection(
     onPermanentlyDeleteHistory: (DeletedFavoriteEntry) -> Unit,
     onImportStationFile: () -> Unit,
     onDeleteCustom: (RadioStation) -> Unit,
+    onFavoriteActivated: (RadioStation) -> Unit,
     onStationActivated: (RadioStation, List<RadioStation>) -> Unit,
+    onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
 ) {
@@ -2490,8 +2746,8 @@ private fun FavoritesAndCustomSection(
     val notSelectedDesc = stringResource(R.string.state_not_selected)
     val newCatDesc = stringResource(R.string.favorites_new_category_desc)
     val addCustomDesc = stringResource(R.string.action_add_custom_station_desc)
-    val onActivateFav: (RadioStation) -> Unit = remember(favorites, onStationActivated) {
-        { st: RadioStation -> onStationActivated(st, favorites) }
+    val onActivateFav: (RadioStation) -> Unit = remember(onFavoriteActivated) {
+        { st: RadioStation -> onFavoriteActivated(st) }
     }
     val onActivateCustom: (RadioStation) -> Unit = remember(customStations, onStationActivated) {
         { st: RadioStation -> onStationActivated(st, customStations) }
@@ -2785,6 +3041,8 @@ private fun FavoritesAndCustomSection(
                     isPlaying = isCurrent && currentPlaybackStatus == PlaybackStatus.PLAYING,
                     isConnecting = isCurrent && currentPlaybackStatus == PlaybackStatus.CONNECTING,
                     isFavorite = true,
+                    isChecked = checkedUuids.contains(station.stationUuid),
+                    onToggleChecked = onToggleChecked,
                     talkBackVerbose = talkBackVerbose,
                     labels = labels,
                     onPlayOrStop = onActivateFav,
@@ -2822,6 +3080,8 @@ private fun FavoritesAndCustomSection(
                     isPlaying = isCurrent && currentPlaybackStatus == PlaybackStatus.PLAYING,
                     isConnecting = isCurrent && currentPlaybackStatus == PlaybackStatus.CONNECTING,
                     isFavorite = isStationFavorite(station),
+                    isChecked = checkedUuids.contains(station.stationUuid),
+                    onToggleChecked = onToggleChecked,
                     talkBackVerbose = talkBackVerbose,
                     labels = labels,
                     onPlayOrStop = onActivateCustom,
@@ -2843,9 +3103,11 @@ private fun RecentSection(
     currentPlaybackStatus: PlaybackStatus,
     listState: LazyListState,
     isStationFavorite: (RadioStation) -> Boolean,
+    checkedUuids: Set<String>,
     talkBackVerbose: Boolean,
     labels: StationCardLabels,
     onStationActivated: (RadioStation) -> Unit,
+    onToggleChecked: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
     onRequestClearHistory: () -> Unit,
@@ -2916,6 +3178,8 @@ private fun RecentSection(
                     isPlaying = isCurrent && currentPlaybackStatus == PlaybackStatus.PLAYING,
                     isConnecting = isCurrent && currentPlaybackStatus == PlaybackStatus.CONNECTING,
                     isFavorite = isStationFavorite(station),
+                    isChecked = checkedUuids.contains(station.stationUuid),
+                    onToggleChecked = onToggleChecked,
                     talkBackVerbose = talkBackVerbose,
                     labels = labels,
                     onPlayOrStop = onStationActivated,

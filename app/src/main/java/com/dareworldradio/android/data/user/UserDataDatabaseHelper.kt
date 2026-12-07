@@ -367,6 +367,78 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Inserts multiple new favorites cleanly at the top in a single atomic transaction. */
+    fun insertFavoritesBulkAtTop(favoritesToInsert: List<FavoriteStation>): Int {
+        if (favoritesToInsert.isEmpty()) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.execSQL("UPDATE favorites SET sort_order = sort_order + ${favoritesToInsert.size}")
+            var added = 0
+            favoritesToInsert.forEachIndexed { idx, fav ->
+                val values = ContentValues().apply {
+                    put("station_uuid", fav.stationUuid)
+                    put("category_id", fav.categoryId)
+                    put("sort_order", idx)
+                    put("added_at_utc", fav.addedAtUtc)
+                    put("updated_at_utc", fav.updatedAtUtc)
+                    put("snapshot_name", fav.snapshotName)
+                    put("snapshot_url", fav.snapshotUrl)
+                    put("snapshot_country", fav.snapshotCountry)
+                    put("snapshot_city", fav.snapshotCity)
+                    put("snapshot_tags", fav.snapshotTags)
+                    put("snapshot_language", fav.snapshotLanguage)
+                    put("snapshot_codec", fav.snapshotCodec)
+                    put("snapshot_bitrate", fav.snapshotBitrate)
+                    put("snapshot_favicon", fav.snapshotFavicon)
+                }
+                val rowId = db.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+                if (rowId != -1L) added++
+            }
+            db.setTransactionSuccessful()
+            added
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Archives and deletes multiple favorites by UUID in a single atomic transaction. */
+    fun removeFavoritesBulk(stationUuids: Collection<String>, deletedAtUtc: String): Int {
+        if (stationUuids.isEmpty()) return 0
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            var removed = 0
+            for (uuid in stationUuids) {
+                db.rawQuery("SELECT * FROM favorites WHERE station_uuid = ? LIMIT 1", arrayOf(uuid)).use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val favIdx = cursor.getColumnIndex("snapshot_favicon")
+                        val archive = ContentValues().apply {
+                            put("station_uuid", cursor.getString(cursor.getColumnIndexOrThrow("station_uuid")))
+                            put("category_id", cursor.getString(cursor.getColumnIndexOrThrow("category_id")))
+                            put("snapshot_name", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_name")))
+                            put("snapshot_url", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_url")))
+                            put("snapshot_country", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_country")))
+                            put("snapshot_city", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_city")))
+                            put("snapshot_tags", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_tags")))
+                            put("snapshot_language", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_language")))
+                            put("snapshot_codec", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_codec")))
+                            put("snapshot_bitrate", cursor.getInt(cursor.getColumnIndexOrThrow("snapshot_bitrate")))
+                            put("snapshot_favicon", if (favIdx >= 0 && !cursor.isNull(favIdx)) cursor.getString(favIdx) else "")
+                            put("deleted_at_utc", deletedAtUtc)
+                        }
+                        db.insert("deleted_favorites_history", null, archive)
+                    }
+                }
+                removed += db.delete("favorites", "station_uuid = ?", arrayOf(uuid))
+            }
+            db.setTransactionSuccessful()
+            removed
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun purgeExpiredDeletedFavorites(cutoffUtc: String): Int =
         writableDatabase.delete("deleted_favorites_history", "deleted_at_utc < ?", arrayOf(cutoffUtc))
 
