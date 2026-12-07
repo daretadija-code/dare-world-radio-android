@@ -441,7 +441,7 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.onNodeWithTag("settings_back_button").performClick()
 
             // 6. Verify Station Submission category & dialog open cleanly
-            composeRule.onNodeWithTag("settings_cat_submit").performScrollTo().performClick()
+            composeRule.onNodeWithTag("settings_cat_submit_stations").performScrollTo().performClick()
             composeRule.onNodeWithTag("settings_submit_station_btn").performScrollTo().performClick()
             composeRule.onNodeWithTag("submit_station_dialog").assertIsDisplayed()
             composeRule.onNodeWithText("Otkaži").performClick()
