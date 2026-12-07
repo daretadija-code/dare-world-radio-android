@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircleOutline
@@ -75,6 +76,10 @@ import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.BuildConfig
 import com.dareworldradio.android.R
 import com.dareworldradio.android.alarm.RadioAlarmConfig
+import com.dareworldradio.android.data.history.VersionChangeEntry
+import com.dareworldradio.android.data.history.VersionHistoryRepository
+import com.dareworldradio.android.data.history.VersionPlatformFilter
+import com.dareworldradio.android.data.history.VersionReleaseRecord
 import com.dareworldradio.android.data.remote.GitHubStationSubmission
 import com.dareworldradio.android.data.remote.StreamProbeResult
 import com.dareworldradio.android.data.remote.SubmissionStatus
@@ -115,6 +120,7 @@ enum class SettingsCategory {
     CATALOG_SYNC,
     SUBMIT_STATIONS,
     ADMIN_PROPOSALS,
+    WHATS_NEW,
     ABOUT_APP,
     ABOUT_AUTHOR,
 }
@@ -148,6 +154,8 @@ fun SettingsScreen(
     onSelectExitBehavior: (AppExitBehavior) -> Unit,
     onExitAppNow: () -> Unit,
     initialCategoryToOpen: String? = null,
+    initialWhatsNewExpandAll: Boolean = false,
+    versionHistory: List<VersionReleaseRecord> = emptyList(),
     onConsumedInitialCategory: () -> Unit = {},
     onToggleEqualizer: (Boolean) -> Unit,
     onSelectEqualizerPreset: (EqualizerPreset) -> Unit,
@@ -194,9 +202,13 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var activeCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(initialCategoryToOpen) {
+    var whatsNewShowAll by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(initialCategoryToOpen, initialWhatsNewExpandAll) {
         if (!initialCategoryToOpen.isNullOrBlank()) {
             activeCategoryName = initialCategoryToOpen
+            if (initialCategoryToOpen == SettingsCategory.WHATS_NEW.name) {
+                whatsNewShowAll = initialWhatsNewExpandAll
+            }
             onConsumedInitialCategory()
         }
     }
@@ -1155,6 +1167,17 @@ fun SettingsScreen(
                 }
             }
 
+            SettingsCategory.WHATS_NEW -> {
+                WhatsNewCategoryContent(
+                    versionHistory = versionHistory,
+                    languageTag = settings.language.tag,
+                    showAllReleases = whatsNewShowAll,
+                    onToggleShowAll = { whatsNewShowAll = !whatsNewShowAll },
+                    selectedState = selectedState,
+                    notSelectedState = notSelectedState,
+                )
+            }
+
             SettingsCategory.ABOUT_AUTHOR -> {
                 Text(
                     text = stringResource(R.string.app_author),
@@ -1226,6 +1249,11 @@ private fun SettingsHubScreen(
                 } else {
                     stringResource(R.string.settings_cat_admin_proposals_sub)
                 },
+            ),
+            Triple(
+                SettingsCategory.WHATS_NEW,
+                Icons.Rounded.NewReleases,
+                stringResource(R.string.settings_cat_whats_new_sub, BuildConfig.VERSION_NAME),
             ),
             Triple(SettingsCategory.ABOUT_APP, Icons.Rounded.Info, stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)),
             Triple(SettingsCategory.ABOUT_AUTHOR, Icons.Rounded.Person, stringResource(R.string.app_author)),
@@ -1605,6 +1633,228 @@ private fun statusLabelFor(status: SubmissionStatus): String = when (status) {
 }
 
 @Composable
+private fun WhatsNewCategoryContent(
+    versionHistory: List<VersionReleaseRecord>,
+    languageTag: String,
+    showAllReleases: Boolean,
+    onToggleShowAll: () -> Unit,
+    selectedState: String,
+    notSelectedState: String,
+) {
+    var platformFilterName by rememberSaveable { mutableStateOf(VersionPlatformFilter.ALL.name) }
+    val activeFilter = VersionPlatformFilter.entries.firstOrNull { it.name == platformFilterName }
+        ?: VersionPlatformFilter.ALL
+
+    val filtered = remember(versionHistory, activeFilter) {
+        VersionHistoryRepository.filterReleases(versionHistory, activeFilter)
+    }
+    val latestVersionKey = versionHistory.firstOrNull()?.version
+
+    Text(
+        text = stringResource(R.string.whats_new_filter_label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.accessibleHeading(),
+    )
+
+    val filterOptions = listOf(
+        VersionPlatformFilter.ALL to R.string.whats_new_filter_all,
+        VersionPlatformFilter.WINDOWS to R.string.whats_new_filter_windows,
+        VersionPlatformFilter.ANDROID to R.string.whats_new_filter_android,
+        VersionPlatformFilter.SHARED to R.string.whats_new_filter_shared,
+    )
+
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        filterOptions.forEach { (filter, labelRes) ->
+            item(key = filter.name) {
+                val selected = activeFilter == filter
+                FilterChip(
+                    selected = selected,
+                    onClick = { platformFilterName = filter.name },
+                    label = { Text(stringResource(labelRes)) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("whats_new_filter_${filter.name.lowercase()}")
+                        .accessibleFocusRing()
+                        .semantics {
+                            stateDescription = if (selected) selectedState else notSelectedState
+                        },
+                )
+            }
+        }
+    }
+
+    if (filtered.isEmpty()) {
+        Text(
+            text = stringResource(R.string.whats_new_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+
+    val firstEntry = filtered.first()
+    VersionReleaseCard(
+        release = firstEntry.first,
+        entries = firstEntry.second,
+        isLatest = firstEntry.first.version == latestVersionKey,
+        languageTag = languageTag,
+    )
+
+    if (filtered.size > 1) {
+        Button(
+            onClick = onToggleShowAll,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("whats_new_view_all_btn")
+                .accessibleFocusRing(),
+        ) {
+            Text(
+                if (showAllReleases) {
+                    stringResource(R.string.whats_new_hide_older_btn)
+                } else {
+                    stringResource(R.string.whats_new_view_all_btn, filtered.size)
+                }
+            )
+        }
+    }
+
+    if (showAllReleases && filtered.size > 1) {
+        Text(
+            text = stringResource(R.string.whats_new_all_versions_heading),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .accessibleHeading(),
+        )
+        filtered.drop(1).forEach { (rel, relEntries) ->
+            VersionReleaseCard(
+                release = rel,
+                entries = relEntries,
+                isLatest = false,
+                languageTag = languageTag,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VersionReleaseCard(
+    release: VersionReleaseRecord,
+    entries: List<VersionChangeEntry>,
+    isLatest: Boolean,
+    languageTag: String,
+) {
+    val platformBadge = formatReleasePlatformBadge(release.platforms)
+    val latestBadge = stringResource(R.string.whats_new_badge_latest)
+    val title = VersionHistoryRepository.localizedText(release.titleSr, release.titleEn, languageTag)
+    val summary = VersionHistoryRepository.localizedText(release.summarySr, release.summaryEn, languageTag)
+
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isLatest) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("whats_new_release_${release.version}"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (isLatest) {
+                Text(
+                    text = latestBadge,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.accessibleHeading(),
+                )
+            }
+            Text(
+                text = "Dare World Radio ${release.version} • ${release.releaseDate}",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.accessibleHeading(),
+            )
+            Text(
+                text = platformBadge,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            if (title.isNotBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            if (summary.isNotBlank()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            VersionHistoryRepository.CATEGORY_ORDER.forEach { cat ->
+                val catItems = entries.filter { it.category == cat }
+                if (catItems.isNotEmpty()) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+                    Text(
+                        text = versionCategoryHeading(cat),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.accessibleHeading(),
+                    )
+                    catItems.forEach { item ->
+                        val text = VersionHistoryRepository.localizedText(item.sr, item.en, languageTag)
+                        val badge = formatItemPlatformBadge(item.platform)
+                        Text(
+                            text = "• [$badge] $text",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun formatReleasePlatformBadge(platforms: List<String>): String {
+    val hasWin = platforms.any { it.equals("windows", ignoreCase = true) }
+    val hasAnd = platforms.any { it.equals("android", ignoreCase = true) }
+    return when {
+        hasWin && hasAnd -> stringResource(R.string.whats_new_platform_both)
+        hasWin -> stringResource(R.string.whats_new_platform_windows_only)
+        hasAnd -> stringResource(R.string.whats_new_platform_android_only)
+        else -> stringResource(R.string.whats_new_platform_both)
+    }
+}
+
+@Composable
+private fun formatItemPlatformBadge(platform: String): String = when (platform) {
+    "windows" -> stringResource(R.string.whats_new_platform_windows_only)
+    "android" -> stringResource(R.string.whats_new_platform_android_only)
+    else -> stringResource(R.string.whats_new_platform_both)
+}
+
+@Composable
+private fun versionCategoryHeading(category: String): String = when (category) {
+    "added" -> stringResource(R.string.whats_new_cat_added)
+    "improved" -> stringResource(R.string.whats_new_cat_improved)
+    "fixed" -> stringResource(R.string.whats_new_cat_fixed)
+    "changed" -> stringResource(R.string.whats_new_cat_changed)
+    "removed" -> stringResource(R.string.whats_new_cat_removed)
+    "optimizations" -> stringResource(R.string.whats_new_cat_optimizations)
+    else -> stringResource(R.string.whats_new_cat_optimizations)
+}
+
+@Composable
 private fun categoryTitle(category: SettingsCategory): String = when (category) {
     SettingsCategory.GENERAL -> stringResource(R.string.settings_cat_general)
     SettingsCategory.LANGUAGE -> stringResource(R.string.settings_cat_language)
@@ -1617,6 +1867,7 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.CATALOG_SYNC -> stringResource(R.string.settings_cat_catalog_sync)
     SettingsCategory.SUBMIT_STATIONS -> stringResource(R.string.settings_cat_submit)
     SettingsCategory.ADMIN_PROPOSALS -> stringResource(R.string.settings_cat_admin_proposals)
+    SettingsCategory.WHATS_NEW -> stringResource(R.string.settings_cat_whats_new)
     SettingsCategory.ABOUT_APP -> stringResource(R.string.settings_cat_about_app)
     SettingsCategory.ABOUT_AUTHOR -> stringResource(R.string.settings_cat_about_author)
 }

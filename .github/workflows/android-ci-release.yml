@@ -262,23 +262,22 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Grupno označavanje radio stanica (checkbox pored svake stanice):**
-            - Označite jednu, više ili neograničen broj radio-stanica jednim dodirom u katalogu, pretrazi, omiljenim i nedavno slušanim stanicama.
-            - Brze grupne akcije: **„Označi sve“**, **„Poništi označavanje“**, **„Dodaj u omiljene“** i **„Ukloni iz omiljenih“** (sa obaveznom potvrdom i 30-dnevnom arhivom obrisanih).
-            - Potpuna **TalkBack pristupačnost** sa jasnim nazivima, stanjima (*Označeno / Nije označeno*), 48 dp poljima, prilagođenim TalkBack akcijama i živim obaveštenjima.
-          - **Neograničena Bluetooth Next / Previous navigacija kroz sve omiljene stanice:**
-            - Uklonjeno ograničenje broja stanica u Bluetooth/zaključanom redu reprodukcije (nema više zastoja posle 50 ili 100 stanica — radi sa 100, 500 ili hiljadama omiljenih!).
-            - Sve omiljene stanice iz svih država, kategorija i foldera sada čine **jednu jedinstvenu neograničenu listu za reprodukciju** — nije potrebno ručno otvarati EX-YU ili druge foldere.
-            - Radi pouzdano preko Bluetooth zvučnika, slušalica, auto multimedije, zaključanog ekrana, obaveštenja i kontrola u aplikaciji, uz dinamičko razrešavanje `.pls`/`.m3u` strimova pri svakom prebacivanju.
-          - **Očuvane sve funkcije iz 3.1.0:** stvarni 10-opsežni ekvilajzer (18 profila + lični profili), svih 5 režima sortiranja omiljenih, pametnija pretraga bez dijakritika i zajednički katalog (63.247 stanica).
+          - **Nova sekcija „Šta je novo / Istorija verzija“:**
+            - Hronološki pregled svih stvarnih izdanja Dare World Radio aplikacije (od prvog javnog izdanja do najnovije verzije) sa datumima i jasnim kategorijama (*Nove funkcije, Unapređeno, Ispravljene greške, Promene, Uklonjeno, Ostala poboljšanja*).
+            - Najnovija verzija je uvek vizuelno i govorno istaknuta na vrhu, uz dugme **„Pogledaj sve izmene“** za otvaranje svih prethodnih verzija.
+            - Filteri po platformi (**Sve platforme**, **Windows**, **Android**, **Zajedničke funkcije**) i jasne oznake pored svake stavke (*Windows i Android*, *Samo Windows*, *Samo Android*).
+          - **Kratko obaveštenje o novostima na početnom ekranu:**
+            - Sažetak najnovijeg ažuriranja direktno na Početnoj strani sa dugmadima **„Šta je novo“** i **„Pogledaj sve izmene“**.
+          - **Zajednička centralna evidencija (Windows + Android):**
+            - Jedinstvena evidencija `version-history.json` sinhronizovana između Windows i Android verzije, sa punom **TalkBack pristupačnošću** i očuvanjem svih postojećih funkcija iz 3.2.0 (grupno označavanje stanica, neograničeni Bluetooth Next/Previous red, 10-opsežni ekvilajzer i zajednički katalog).
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Bulk Multi-Selection of Radio Stations:** Checkbox beside every station across Home, Search, Favorites, and Recent tabs with **Select all**, **Clear selection**, **Add to favorites**, and **Remove from favorites** (with confirmation & 30-day deleted archive), fully accessible with Android TalkBack.
-          - **Unlimited Bluetooth Next / Previous Across All Favorites:** Removed queue caps and background browse-queue overwrites — ALL favorites across every country, folder, and category play as one unified unlimited playlist via Bluetooth speakers, headphones, car multimedia, lock screen, and notification controls without ever needing to open EX-YU or other folders.
-          - **Preserves All 3.1.0 Features:** Real 10-band EQ (18 presets + custom profiles), 5-mode favorites sorting, diacritic-insensitive search, and unified 63,247-station catalog.
+          - **New What's New / Version History Section:** Complete chronological history of all real Windows & Android releases with release dates, categorized changes (New features, Improvements, Bug fixes, Changes, Removed, Optimizations), latest-release highlight at the top, dedicated **View all changes** button, and platform filters (**All platforms**, **Windows**, **Android**, **Shared features**) with clear per-item platform badges.
+          - **Home Screen Latest-Update Banner:** Compact announcement card on the Home screen with quick **What's New** and **View all changes** buttons.
+          - **Unified Central Version Registry:** Shared `version-history.json` between Windows and Android with full **TalkBack** accessibility, preserving all 3.2.0 features (bulk checkbox selection, unlimited Bluetooth Next/Previous queue, 10-band EQ, and 63,247-station catalog).
 
           ---
 

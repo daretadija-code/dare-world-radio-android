@@ -112,6 +112,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dareworldradio.android.IncomingImportRequest
 import com.dareworldradio.android.R
+import com.dareworldradio.android.data.history.VersionHistoryRepository
+import com.dareworldradio.android.data.history.VersionReleaseRecord
 import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
@@ -233,6 +235,8 @@ private fun DareRadioScaffoldContent(
 
     val context = LocalContext.current
     val hostView = LocalView.current
+    val versionHistory = remember(context) { VersionHistoryRepository.loadFromAssets(context) }
+    val latestReleaseRecord = versionHistory.firstOrNull()
     val searchFocusRequester = remember { FocusRequester() }
     var pendingExportJson by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var pendingExportCsv by remember { mutableStateOf<Pair<Int, String>?>(null) }
@@ -836,6 +840,8 @@ private fun DareRadioScaffoldContent(
                 AppDestination.HOME -> HomeCatalogSection(
                     uiState = uiState,
                     catalogScope = settings.catalogScope,
+                    languageTag = settings.language.tag,
+                    latestRelease = latestReleaseRecord,
                     currentPlayingUuid = currentPlayingUuid,
                     currentPlaybackStatus = currentPlaybackStatus,
                     listState = homeListState,
@@ -852,6 +858,7 @@ private fun DareRadioScaffoldContent(
                     onFolderFilterQueryChanged = viewModel::onFolderFilterQueryChanged,
                     onSelectSortOrder = viewModel::setStationSortOrder,
                     onOpenSubmitStation = viewModel::openSubmitStationDialog,
+                    onOpenWhatsNew = viewModel::openWhatsNewScreen,
                     onLoadMoreStations = viewModel::loadMoreStations,
                     onScrollToTop = {
                         coroutineScope.launch {
@@ -1061,6 +1068,8 @@ private fun DareRadioScaffoldContent(
                     },
                     onExitAppNow = ::exitAppCompletelyNow,
                     initialCategoryToOpen = uiState.pendingSettingsCategory,
+                    initialWhatsNewExpandAll = uiState.pendingWhatsNewExpandAll,
+                    versionHistory = versionHistory,
                     onConsumedInitialCategory = viewModel::consumePendingSettingsCategory,
                     onToggleEqualizer = viewModel::setEqualizerEnabled,
                     onSelectEqualizerPreset = viewModel::setEqualizerPreset,
@@ -1844,6 +1853,8 @@ private fun SelectAllInlineButton(
 private fun HomeCatalogSection(
     uiState: RadioScreenState,
     catalogScope: CatalogScope,
+    languageTag: String,
+    latestRelease: VersionReleaseRecord?,
     currentPlayingUuid: String?,
     currentPlaybackStatus: PlaybackStatus,
     listState: LazyListState,
@@ -1860,6 +1871,7 @@ private fun HomeCatalogSection(
     onFolderFilterQueryChanged: (String) -> Unit,
     onSelectSortOrder: (StationSortOrder) -> Unit,
     onOpenSubmitStation: () -> Unit,
+    onOpenWhatsNew: (Boolean) -> Unit,
     onLoadMoreStations: () -> Unit,
     onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
@@ -2109,6 +2121,76 @@ private fun HomeCatalogSection(
                                     subtitle = "",
                                     onClick = { onOpenFolder(CatalogFolderNode.DiasporaFolder) },
                                 )
+                            }
+                        }
+                    }
+                    if (latestRelease != null) {
+                        item(key = "home_whats_new_banner", contentType = "banner") {
+                            val summary = VersionHistoryRepository.localizedText(
+                                latestRelease.summarySr,
+                                latestRelease.summaryEn,
+                                languageTag,
+                            )
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("home_whats_new_banner"),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.whats_new_home_banner_title,
+                                            latestRelease.version,
+                                            latestRelease.releaseDate,
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.accessibleHeading(),
+                                    )
+                                    Text(
+                                        text = summary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Button(
+                                            onClick = { onOpenWhatsNew(false) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("home_whats_new_btn")
+                                                .accessibleFocusRing(),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.settings_cat_whats_new),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onOpenWhatsNew(true) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("home_whats_new_all_btn")
+                                                .accessibleFocusRing(),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.whats_new_view_all_short),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

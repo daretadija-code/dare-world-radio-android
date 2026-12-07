@@ -131,6 +131,7 @@ data class RadioScreenState(
     val showBulkRemoveFavoritesDialog: Boolean = false,
     val checkedStations: Map<String, RadioStation> = emptyMap(),
     val pendingSettingsCategory: String? = null,
+    val pendingWhatsNewExpandAll: Boolean = false,
     val showAddCustomStationDialog: Boolean = false,
     val showSubmitStationDialog: Boolean = false,
     val showDeletedFavoritesHistory: Boolean = false,
@@ -1302,8 +1303,18 @@ class RadioViewModel(
         }
     }
 
+    fun openWhatsNewScreen(expandAll: Boolean = false) {
+        _uiState.update {
+            it.copy(
+                currentDestination = AppDestination.SETTINGS,
+                pendingSettingsCategory = "WHATS_NEW",
+                pendingWhatsNewExpandAll = expandAll,
+            )
+        }
+    }
+
     fun consumePendingSettingsCategory() {
-        _uiState.update { it.copy(pendingSettingsCategory = null) }
+        _uiState.update { it.copy(pendingSettingsCategory = null, pendingWhatsNewExpandAll = false) }
     }
 
     fun setFavoriteSortMode(mode: FavoriteSortMode, announcement: String) {
