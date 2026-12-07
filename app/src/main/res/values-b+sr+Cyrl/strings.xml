@@ -399,4 +399,119 @@
     <string name="catalog_quick_filter_hint">Брза претрага по називу или граду…</string>
     <string name="catalog_showing_count">Приказано %1$d од %2$d станица</string>
     <string name="catalog_load_more">Учитај још станица</string>
+
+    <!-- v3.0.0 Заједнички каталог, слање станица, историја обрисаних и категорисана подешавања -->
+    <string name="home_add_station_btn">Додај радио-станицу</string>
+    <string name="home_add_station_desc">Предложи нову радио-станицу за заједнички централни каталог</string>
+    <string name="catalog_sort_popular">Популарно</string>
+    <string name="catalog_sort_alpha">А–Ш</string>
+    <string name="catalog_last_sync_label">Последња синхронизација каталога: %1$s</string>
+    <string name="catalog_sync_central_now">Синхронизуј централни каталог сада</string>
+    <string name="catalog_central_sync_success">Централни каталог %1$s синхронизован (%2$d ажурираних станица).</string>
+
+    <string name="setting_auto_catalog_update">Аутоматско ажурирање каталога</string>
+    <string name="setting_auto_catalog_update_desc">Аутоматски преузима новоодобрене станице из заједничког централног каталога</string>
+    <string name="announce_auto_catalog_update_on">Аутоматско ажурирање каталога је укључено</string>
+    <string name="announce_auto_catalog_update_off">Аутоматско ажурирање каталога је искључено</string>
+
+    <string name="setting_show_song_metadata">Прикажи извођача и назив песме</string>
+    <string name="setting_show_song_metadata_desc">Приказује ICY податке о песми и извођачу када их радио-станица шаље</string>
+    <string name="announce_song_metadata_on">Приказ назива песме и извођача је укључен</string>
+    <string name="announce_song_metadata_off">Приказ назива песме и извођача је искључен</string>
+
+    <string name="favorites_deleted_history_btn">Историја обрисаних (%1$d)</string>
+    <string name="favorites_deleted_history_title">Историја обрисаних омиљених станица</string>
+    <string name="favorites_deleted_history_retention_note">Обрисане омиљене станице чувају се 30 дана, након чега се аутоматски бришу.</string>
+    <string name="favorites_deleted_history_empty">Нема обрисаних омиљених станица у последњих 30 дана.</string>
+    <string name="favorites_deleted_restore_btn">Врати</string>
+    <string name="favorites_deleted_purge_btn">Трајно обриши</string>
+    <string name="announce_favorite_restored">Станица %1$s је враћена у омиљене.</string>
+    <string name="announce_deleted_favorite_purged">Станица %1$s је трајно обрисана из историје.</string>
+
+    <string name="submit_station_title">Предложи нову радио-станицу</string>
+    <string name="submit_station_preview_title">Преглед предлога пре слања</string>
+    <string name="submit_station_sent_title">Предлог послат</string>
+    <string name="submit_station_intro">Унесите податке о радио-станици. Предлог ће се отворити у званичној GitHub форми ради провере администратора.</string>
+    <string name="submit_station_preview_hint">Проверите унете податке пре потврде слања:</string>
+    <string name="submit_station_github_finish_note">У прегледачу потврдите дугме Submit new issue да бисте довршили слање на GitHub.</string>
+    <string name="submit_station_success_message">Ваш предлог радио-станице је успешно послат. Станица ће бити проверена од стране администратора пре него што буде доступна свим корисницима.</string>
+    <string name="submit_field_name">Назив станице (обавезно)</string>
+    <string name="submit_field_country">Држава (обавезно)</string>
+    <string name="submit_field_city">Град (опционо)</string>
+    <string name="submit_field_stream_url">URL стрима (обавезно)</string>
+    <string name="submit_field_genre">Жанр / категорија (опционо)</string>
+    <string name="submit_field_website">Званични сајт (опционо)</string>
+    <string name="submit_field_notes">Напомена / опис (опционо)</string>
+    <string name="submit_err_name">Унесите исправан назив станице (најмање 2 знака).</string>
+    <string name="submit_err_country">Унесите исправан назив државе.</string>
+    <string name="submit_err_stream_url">Унесите исправну http:// или https:// адресу стрима.</string>
+    <string name="submit_err_website">Званични сајт мора бити исправна http:// или https:// адреса.</string>
+    <string name="submit_station_preview_btn">Прегледај</string>
+    <string name="submit_station_back_edit_btn">Назад на измену</string>
+    <string name="submit_station_send_btn">Пошаљи предлог</string>
+
+    <!-- Категорисана подешавања за Андроид -->
+    <string name="settings_cat_general">Општа подешавања</string>
+    <string name="settings_cat_general_sub">Тема, величина текста, излаз из апликације, Bluetooth</string>
+    <string name="settings_cat_language">Језик</string>
+    <string name="settings_cat_language_sub">Srpski latinica, Српски ћирилица, Slovenščina, English</string>
+    <string name="settings_cat_playback">Репродукција</string>
+    <string name="settings_cat_playback_sub">Поновно повезивање, позиви, метаподаци, EQ, ALC, снимање</string>
+    <string name="settings_cat_alarm">Аларм</string>
+    <string name="settings_cat_alarm_sub">Буђење уз омиљену радио-станицу</string>
+    <string name="settings_cat_timer">Тајмер</string>
+    <string name="settings_cat_timer_sub">Тајмер за гашење и заказано снимање</string>
+    <string name="settings_cat_notifications">Обавештења</string>
+    <string name="settings_cat_notifications_sub">Контроле репродукције, метаподаци, системска обавештења</string>
+    <string name="settings_cat_accessibility">Приступачност</string>
+    <string name="settings_cat_accessibility_sub">TalkBack, величина текста, пречице са тастатуре</string>
+    <string name="settings_cat_catalog_sync">Каталог и синхронизација</string>
+    <string name="settings_cat_catalog_sync_sub">Ажурирања, централни каталог, увоз и извоз станица</string>
+    <string name="settings_cat_submit">Слање радио-станица</string>
+    <string name="settings_cat_submit_sub">Предложите нову радио-станицу и пратите статус</string>
+    <string name="settings_cat_admin_proposals">Предлози радио-станица</string>
+    <string name="settings_cat_admin_proposals_sub">Преглед и обрада корисничких предлога са GitHub-а</string>
+    <string name="settings_cat_about_app">О апликацији</string>
+    <string name="settings_cat_about_author">О аутору</string>
+
+    <string name="settings_notifications_desc">Dare World Radio приказује контроле репродукције и назив тренутне песме у обавештењу и на закључаном екрану.</string>
+    <string name="settings_open_system_notifications">Отвори Андроид подешавања обавештења</string>
+    <string name="settings_submit_stations_intro">Корисници могу предложити нове радио-станице за заједнички централни каталог који користе Windows и Android апликација.</string>
+    <string name="settings_submit_station_cta">Предложи нову радио-станицу</string>
+    <string name="settings_submit_guide_title">Како функционише слање радио-станица</string>
+    <string name="settings_submit_guide_body">1. Изаберите Предложи нову радио-станицу.\n2. Унесите назив станице, државу и URL стрима.\n3. Потврдите и пошаљите попуњени GitHub предлог.\n4. Након одобрења администратора, станица постаје доступна свим корисницима Windows и Android верзије.</string>
+    <string name="settings_submit_review_notice">Сваки предлог проверава администратор пре објаве. Апликација не чува никакве токене нити лозинке.</string>
+    <string name="settings_submit_public_status_heading">Недавни јавни предлози</string>
+
+    <string name="admin_new_proposals_badge">Нови предлози: %1$d</string>
+    <string name="admin_refresh_btn">Освежи</string>
+    <string name="admin_github_auth_notice">Предлози се читају са јавних GitHub Issues. Одобравање, одбијање и промена статуса отварају GitHub у прегледачу ради аутентификације власника.</string>
+    <string name="admin_search_station_hint">Претражи предлоге по називу станице…</string>
+    <string name="admin_filter_country_hint">Филтрирај по држави…</string>
+    <string name="admin_filter_all">Сви</string>
+    <string name="admin_status_pending">Нови предлози</string>
+    <string name="admin_status_reviewing">На провери</string>
+    <string name="admin_status_approved">Одобрени</string>
+    <string name="admin_status_rejected">Одбијени</string>
+    <string name="admin_sort_newest">Најновији прво</string>
+    <string name="admin_sort_oldest">Најстарији прво</string>
+    <string name="admin_loading_proposals">Учитавање предлога радио-станица…</string>
+    <string name="admin_load_error">Није могуће учитати предлоге: %1$s</string>
+    <string name="admin_no_proposals">Нема предлога који одговарају филтеру.</string>
+    <string name="admin_check_stream_dup_btn">Провери стрим и дупликате</string>
+    <string name="admin_check_result_ok">Стрим је доступан</string>
+    <string name="admin_check_result_fail">Стрим није доступан</string>
+    <string name="admin_check_duplicate_yes">Дупликат URL-а у каталогу</string>
+    <string name="admin_check_duplicate_no">Није дупликат</string>
+    <string name="admin_play_stream_btn">Отвори стрим</string>
+    <string name="admin_open_website_btn">Отвори званични сајт</string>
+    <string name="admin_open_github_issue_btn">Отвори GitHub предлог</string>
+    <string name="admin_action_reviewing">На провери</string>
+    <string name="admin_action_approve">Одобри</string>
+    <string name="admin_action_reject">Одбиј</string>
+
+    <string name="about_open_windows_repo">Windows репозиторијум (GitHub)</string>
+    <string name="about_open_android_repo">Android репозиторијум (GitHub)</string>
+    <string name="about_author_bio">Dare World Radio развија и одржава Дарко Тадић са посебним фокусом на једноставност, брзину и потпуну приступачност за слепе и слабовиде кориснике.</string>
+    <string name="about_author_telegram">Контакт на Телеграму (t.me/Dare988)</string>
 </resources>

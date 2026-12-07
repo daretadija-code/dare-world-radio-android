@@ -10,8 +10,12 @@ import com.dareworldradio.android.alarm.AlarmRingingState
 import com.dareworldradio.android.alarm.RadioAlarmConfig
 import com.dareworldradio.android.alarm.RadioAlarmManager
 import com.dareworldradio.android.alarm.RadioAlarmService
+import com.dareworldradio.android.data.catalog.CuratedCatalogSyncOutcome
 import com.dareworldradio.android.data.catalog.StationCatalogRepository
 import com.dareworldradio.android.data.preferences.AppSettingsRepository
+import com.dareworldradio.android.data.remote.GitHubStationSubmission
+import com.dareworldradio.android.data.remote.GitHubSubmissionClient
+import com.dareworldradio.android.data.remote.StreamProbeResult
 import com.dareworldradio.android.data.update.ApkVerificationResult
 import com.dareworldradio.android.data.update.AppReleaseInfo
 import com.dareworldradio.android.data.update.AppUpdateManager
@@ -27,6 +31,7 @@ import com.dareworldradio.android.domain.model.BrowseFilter
 import com.dareworldradio.android.domain.model.CatalogManifest
 import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.CatalogStats
+import com.dareworldradio.android.domain.model.DeletedFavoriteEntry
 import com.dareworldradio.android.domain.model.EqualizerPreset
 import com.dareworldradio.android.domain.model.FacetItem
 import com.dareworldradio.android.domain.model.FavoriteCategory
@@ -36,7 +41,9 @@ import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
 import com.dareworldradio.android.domain.model.RecordingMode
 import com.dareworldradio.android.domain.model.SearchScope
+import com.dareworldradio.android.domain.model.StationSortOrder
 import com.dareworldradio.android.domain.model.TextScaleOption
+import java.time.Instant
 import com.dareworldradio.android.domain.sync.FavoritesImportPreview
 import com.dareworldradio.android.domain.sync.FavoritesMergeResult
 import com.dareworldradio.android.player.RadioPlayerController
@@ -116,10 +123,15 @@ data class RadioScreenState(
     val showNowPlayingDialog: Boolean = false,
     val showClearHistoryDialog: Boolean = false,
     val showAddCustomStationDialog: Boolean = false,
+    val showSubmitStationDialog: Boolean = false,
+    val showDeletedFavoritesHistory: Boolean = false,
     val showNewCategoryDialog: Boolean = false,
     val moveCategoryTargetStation: RadioStation? = null,
     val pendingRemoveFavorite: RadioStation? = null,
     val pendingFavoritesImport: FavoritesImportPreview? = null,
+    val stationSubmissions: List<GitHubStationSubmission> = emptyList(),
+    val isLoadingSubmissions: Boolean = false,
+    val submissionsError: String? = null,
     val liveAnnouncement: String = "",
     val announcementId: Long = 0L,
 ) {
@@ -150,6 +162,7 @@ class RadioViewModel(
     val favoriteUuids: StateFlow<Set<String>> = userDataRepository.favoriteUuids
     val customStations: StateFlow<List<RadioStation>> = userDataRepository.customStations
     val recentHistory: StateFlow<List<RecentStationEntry>> = userDataRepository.recentHistory
+    val deletedFavorites: StateFlow<List<DeletedFavoriteEntry>> = userDataRepository.deletedFavorites
 
     val recordingState: StateFlow<RecordingUiState> = RadioRecorderService.state
     val scheduledRecordingConfig: StateFlow<ScheduledRecordingConfig> = recordingTimerManager.config
@@ -167,6 +180,7 @@ class RadioViewModel(
     private var loadMoreJob: Job? = null
     private var inlineFilterJob: Job? = null
     private var lastAppliedScope: CatalogScope? = null
+    private var lastAppliedLanguageTag: String? = null
 
     init {
         playerController.connect()
@@ -184,11 +198,23 @@ class RadioViewModel(
         viewModelScope.launch {
             settings.collect { currentSettings ->
                 playerController.setAutoReconnect(currentSettings.autoReconnect)
+                playerController.setShowSongMetadata(currentSettings.showSongMetadata)
                 if (lastAppliedScope != null && lastAppliedScope != currentSettings.catalogScope) {
                     lastAppliedScope = currentSettings.catalogScope
                     resetCatalogToRootForScope(currentSettings.catalogScope)
                 } else {
                     lastAppliedScope = currentSettings.catalogScope
+                }
+                val langTag = currentSettings.language.tag
+                if (lastAppliedLanguageTag != null && lastAppliedLanguageTag != langTag) {
+                    lastAppliedLanguageTag = langTag
+                    viewModelScope.launch {
+                        val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
+                        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, langTag)
+                        _uiState.update { it.copy(xyuCountries = xyuCountries) }
+                    }
+                } else {
+                    lastAppliedLanguageTag = langTag
                 }
             }
         }
@@ -239,17 +265,23 @@ class RadioViewModel(
                     // LIKE fallback remains active
                 }
                 delay(1_500L)
-                try {
-                    val outcome = catalogRepository.syncCentralCuratedCatalog(forceApply = false).getOrNull()
-                    if (outcome != null && outcome.appliedUpdate &&
-                        (outcome.upsertedCount > 0 || outcome.removedCount > 0)
-                    ) {
-                        reloadActiveFolder()
+                if (settings.value.autoCatalogUpdateEnabled) {
+                    try {
+                        val syncRes = catalogRepository.syncCentralCuratedCatalog(forceApply = false)
+                        val outcome = syncRes.getOrNull()
+                        if (outcome != null) {
+                            settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
+                            if (outcome.appliedUpdate &&
+                                (outcome.upsertedCount > 0 || outcome.removedCount > 0)
+                            ) {
+                                reloadActiveFolder()
+                            }
+                        }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Throwable) {
+                        // Silent when offline or unchanged
                     }
-                } catch (ce: CancellationException) {
-                    throw ce
-                } catch (_: Throwable) {
-                    // Silent when offline or unchanged
                 }
             }
         }
@@ -258,7 +290,7 @@ class RadioViewModel(
     private suspend fun loadMinimalStartupCatalog(rootFilter: BrowseFilter) {
         val stats = catalogRepository.getCatalogStats()
         val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu)
+        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.tag)
         val continents = catalogRepository.getContinents()
         val firstPage = catalogRepository.getStationsPage(
             filter = rootFilter,
@@ -283,7 +315,7 @@ class RadioViewModel(
         val state = _uiState.value
         val stats = catalogRepository.getCatalogStats()
         val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu)
+        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.tag)
         val continents = catalogRepository.getContinents()
         _uiState.update {
             it.copy(
@@ -574,10 +606,139 @@ class RadioViewModel(
             _uiState.update { it.copy(isUpdatingCatalogOta = true) }
             val result = catalogRepository.updateCatalogFromGitHub()
             if (result.isSuccess) {
+                settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
                 reloadActiveFolder()
             }
             _uiState.update { it.copy(isUpdatingCatalogOta = false) }
             onResult(result)
+        }
+    }
+
+    fun syncCentralCatalogNow(onResult: (Result<CuratedCatalogSyncOutcome>) -> Unit) {
+        if (_uiState.value.isRefreshingCatalog) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshingCatalog = true) }
+            val result = catalogRepository.syncCentralCuratedCatalog(forceApply = true)
+            if (result.isSuccess) {
+                settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
+                reloadActiveFolder()
+            }
+            _uiState.update { it.copy(isRefreshingCatalog = false) }
+            onResult(result)
+        }
+    }
+
+    fun setStationSortOrder(sortOrder: StationSortOrder) {
+        val current = _uiState.value
+        if (current.browseFilter.sortOrder == sortOrder) return
+        val updatedFilter = current.browseFilter.copy(sortOrder = sortOrder)
+        _uiState.update {
+            it.copy(
+                browseFilter = updatedFilter,
+                scrollToTopTick = it.scrollToTopTick + 1,
+            )
+        }
+        launchFolderLoad(current.currentFolder, updatedFilter, current.folderFilterQuery)
+    }
+
+    fun openSubmitStationDialog() {
+        _uiState.update { it.copy(showSubmitStationDialog = true) }
+    }
+
+    fun dismissSubmitStationDialog() {
+        _uiState.update { it.copy(showSubmitStationDialog = false) }
+    }
+
+    fun toggleDeletedFavoritesHistory() {
+        _uiState.update { it.copy(showDeletedFavoritesHistory = !it.showDeletedFavoritesHistory) }
+    }
+
+    fun restoreDeletedFavorite(entryId: Long, announcement: String) {
+        viewModelScope.launch {
+            if (userDataRepository.restoreDeletedFavorite(entryId)) {
+                postAnnouncement(announcement)
+            }
+        }
+    }
+
+    fun permanentlyDeleteFavoriteHistory(entryId: Long, announcement: String) {
+        viewModelScope.launch {
+            userDataRepository.permanentlyDeleteFavoriteHistory(entryId)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun refreshStationSubmissions(onDone: ((Result<Int>) -> Unit)? = null) {
+        if (_uiState.value.isLoadingSubmissions) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingSubmissions = true, submissionsError = null) }
+            val result = GitHubSubmissionClient.fetchSubmissions()
+            result.onSuccess { list ->
+                _uiState.update {
+                    it.copy(
+                        stationSubmissions = list,
+                        isLoadingSubmissions = false,
+                        submissionsError = null,
+                    )
+                }
+                onDone?.invoke(Result.success(list.size))
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isLoadingSubmissions = false,
+                        submissionsError = err.localizedMessage ?: "Network error",
+                    )
+                }
+                onDone?.invoke(Result.failure(err))
+            }
+        }
+    }
+
+    fun playSubmissionStream(submission: GitHubStationSubmission) {
+        if (submission.streamUrl.isBlank()) return
+        val tempStation = RadioStation(
+            stationUuid = "submission-${submission.issueNumber}",
+            name = submission.stationName.ifBlank { submission.title },
+            streamUrl = submission.streamUrl,
+            resolvedUrl = submission.streamUrl,
+            homepage = submission.website,
+            country = submission.country,
+            city = submission.city,
+            tags = submission.genre,
+            isHls = submission.streamUrl.contains(".m3u8", ignoreCase = true),
+            source = "github-submission",
+        )
+        playerController.playStation(tempStation, listOf(tempStation))
+    }
+
+    fun checkSubmissionStreamAndDuplicate(
+        submission: GitHubStationSubmission,
+        onResult: (StreamProbeResult, Boolean) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val probe = GitHubSubmissionClient.probeStreamUrl(submission.streamUrl)
+            val normTarget = GitHubSubmissionClient.normalizeStreamUrl(submission.streamUrl)
+            val isDuplicate = if (normTarget.isEmpty()) {
+                false
+            } else {
+                val catalogUrls = runCatching { catalogRepository.getAllStreamUrls() }.getOrDefault(emptySet())
+                catalogUrls.any { GitHubSubmissionClient.normalizeStreamUrl(it) == normTarget }
+            }
+            onResult(probe, isDuplicate)
+        }
+    }
+
+    fun setAutoCatalogUpdateEnabled(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setAutoCatalogUpdateEnabled(enabled)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun setShowSongMetadata(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setShowSongMetadata(enabled)
+            postAnnouncement(announcement)
         }
     }
 

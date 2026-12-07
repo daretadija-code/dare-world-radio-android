@@ -88,16 +88,45 @@ object XyuCountryOrganizer {
         return result
     }
 
-    fun buildXyuSubCountries(allCountries: List<FacetItem>): List<FacetItem> {
+    fun localizedXyuDisplayName(code: String, languageTag: String = "sr-Latn"): String {
+        val normCode = code.trim().uppercase(Locale.ROOT)
+        val isCyrl = languageTag.equals("sr-Cyrl", ignoreCase = true)
+        return when (normCode) {
+            "RS" -> if (isCyrl) "Србија" else "Srbija"
+            "ME" -> if (isCyrl) "Црна Гора" else "Crna Gora"
+            "BA" -> if (isCyrl) "Босна и Херцеговина" else "Bosna i Hercegovina"
+            "SI" -> if (isCyrl) "Словенија" else "Slovenija"
+            "MK" -> if (isCyrl) "Северна Македонија" else "Severna Makedonija"
+            "HR" -> if (isCyrl) "Хрватска" else "Hrvatska"
+            else -> ""
+        }
+    }
+
+    fun localizeCountryLabel(countryName: String, countryCode: String = "", languageTag: String = "sr-Latn"): String {
+        val resolvedCode = countryCode.trim().uppercase(Locale.ROOT).takeIf { it.length == 2 }
+            ?: COUNTRY_NAME_TO_XYU_CODE[countryName.trim().lowercase(Locale.ROOT)]
+            ?: ""
+        if (isXyuCountryCode(resolvedCode)) {
+            val localized = localizedXyuDisplayName(resolvedCode, languageTag)
+            if (localized.isNotEmpty()) return localized
+        }
+        return countryName
+    }
+
+    fun buildXyuSubCountries(
+        allCountries: List<FacetItem>,
+        languageTag: String = "sr-Latn",
+    ): List<FacetItem> {
         val byCode = LinkedHashMap<String, FacetItem>(6)
         for (item in allCountries) {
             val code = resolveCountryCode(item)
             if (!isXyuCountryCode(code)) continue
+            val displayLabel = localizedXyuDisplayName(code, languageTag).ifBlank { item.label }
             val existing = byCode[code]
             if (existing != null) {
-                byCode[code] = existing.copy(count = existing.count + item.count)
+                byCode[code] = existing.copy(count = existing.count + item.count, label = displayLabel)
             } else {
-                byCode[code] = item.copy(countryCode = code)
+                byCode[code] = item.copy(label = displayLabel, countryCode = code)
             }
         }
 

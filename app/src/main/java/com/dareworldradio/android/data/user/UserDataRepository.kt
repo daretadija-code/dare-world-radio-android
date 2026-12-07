@@ -1,6 +1,7 @@
 package com.dareworldradio.android.data.user
 
 import com.dareworldradio.android.data.playlist.StationSourceFileParser
+import com.dareworldradio.android.domain.model.DeletedFavoriteEntry
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.RadioStation
@@ -19,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 class UserDataRepository(
@@ -41,8 +43,13 @@ class UserDataRepository(
     private val _recentHistory = MutableStateFlow<List<RecentStationEntry>>(emptyList())
     val recentHistory: StateFlow<List<RecentStationEntry>> = _recentHistory.asStateFlow()
 
+    private val _deletedFavorites = MutableStateFlow<List<DeletedFavoriteEntry>>(emptyList())
+    val deletedFavorites: StateFlow<List<DeletedFavoriteEntry>> = _deletedFavorites.asStateFlow()
+
     suspend fun loadAll() = withContext(Dispatchers.IO) {
         writeMutex.withLock {
+            val cutoffUtc = Instant.now().minus(DELETED_FAVORITES_RETENTION_DAYS, ChronoUnit.DAYS).toString()
+            dbHelper.purgeExpiredDeletedFavorites(cutoffUtc)
             refreshInMemory()
         }
     }
@@ -54,6 +61,7 @@ class UserDataRepository(
         _favoriteUuids.value = loadedFavs.map { it.stationUuid }.toSet()
         _customStations.value = dbHelper.getCustomStations()
         _recentHistory.value = dbHelper.getRecentHistory()
+        _deletedFavorites.value = dbHelper.getDeletedFavoritesHistory()
     }
 
     fun isStationFavorite(station: RadioStation): Boolean {
@@ -77,18 +85,18 @@ class UserDataRepository(
                 fav.stationUuid.equals(station.stationUuid, ignoreCase = true) ||
                     (normUrl.isNotEmpty() && FavoritesUniversalImporter.normalizeStreamUrlKey(fav.snapshotUrl) == normUrl)
             }
+            val nowUtc = Instant.now().toString()
             val nowFavorite = if (matching.isNotEmpty()) {
-                matching.forEach { dbHelper.removeFavorite(it.stationUuid) }
+                matching.forEach { dbHelper.removeFavorite(it.stationUuid, deletedAtUtc = nowUtc) }
                 false
             } else {
-                val nextOrder = (currentFavs.maxOfOrNull { it.sortOrder } ?: -1) + 1
                 val fav = FavoriteStation.fromStation(
                     station = station,
-                    addedAtUtc = Instant.now().toString(),
+                    addedAtUtc = nowUtc,
                     categoryId = categoryId.ifBlank { FavoriteStation.DEFAULT_CATEGORY_ID },
-                    sortOrder = nextOrder,
+                    sortOrder = 0,
                 )
-                dbHelper.upsertFavorite(fav)
+                dbHelper.insertFavoriteAtTop(fav)
                 true
             }
             refreshInMemory()
@@ -98,13 +106,29 @@ class UserDataRepository(
 
     suspend fun removeFavoriteConfirmed(station: RadioStation) = withContext(Dispatchers.IO) {
         writeMutex.withLock {
+            val nowUtc = Instant.now().toString()
             val currentFavs = dbHelper.getFavorites()
             val normUrl = FavoritesUniversalImporter.normalizeStreamUrlKey(station.effectiveStreamUrl)
             currentFavs.filter { fav ->
                 fav.stationUuid.equals(station.stationUuid, ignoreCase = true) ||
                     (normUrl.isNotEmpty() && FavoritesUniversalImporter.normalizeStreamUrlKey(fav.snapshotUrl) == normUrl)
-            }.forEach { dbHelper.removeFavorite(it.stationUuid) }
-            dbHelper.removeFavorite(station.stationUuid)
+            }.forEach { dbHelper.removeFavorite(it.stationUuid, deletedAtUtc = nowUtc) }
+            dbHelper.removeFavorite(station.stationUuid, deletedAtUtc = nowUtc)
+            refreshInMemory()
+        }
+    }
+
+    suspend fun restoreDeletedFavorite(entryId: Long): Boolean = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            val restored = dbHelper.restoreDeletedFavorite(entryId, Instant.now().toString())
+            refreshInMemory()
+            restored
+        }
+    }
+
+    suspend fun permanentlyDeleteFavoriteHistory(entryId: Long) = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            dbHelper.permanentlyDeleteFavoriteHistory(entryId)
             refreshInMemory()
         }
     }
@@ -202,7 +226,9 @@ class UserDataRepository(
                     name = entry.name,
                     streamUrl = entry.streamUrl,
                     resolvedUrl = entry.streamUrl,
-                    tags = entry.sourceFormat.name.lowercase(),
+                    country = entry.country,
+                    city = entry.city,
+                    tags = entry.genre.ifBlank { entry.sourceFormat.name.lowercase() },
                     isHls = entry.isHls,
                     isCustom = true,
                     source = "imported-${entry.sourceFormat.name.lowercase()}",
@@ -306,5 +332,9 @@ class UserDataRepository(
             refreshInMemory()
             result
         }
+    }
+
+    companion object {
+        const val DELETED_FAVORITES_RETENTION_DAYS = 30L
     }
 }

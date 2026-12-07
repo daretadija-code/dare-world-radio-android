@@ -105,17 +105,20 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dareworldradio.android.IncomingImportRequest
 import com.dareworldradio.android.R
 import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.domain.model.AppLanguage
 import com.dareworldradio.android.domain.model.CatalogScope
+import com.dareworldradio.android.domain.model.DeletedFavoriteEntry
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.PlaybackStatus
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
 import com.dareworldradio.android.domain.model.SearchScope
+import com.dareworldradio.android.domain.model.StationSortOrder
 import com.dareworldradio.android.domain.search.TextNormalizer
 import com.dareworldradio.android.domain.sync.FavoritesUniversalImporter
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
@@ -130,6 +133,7 @@ import com.dareworldradio.android.ui.components.NewFavoriteCategoryDialog
 import com.dareworldradio.android.ui.components.NowPlayingDialog
 import com.dareworldradio.android.ui.components.StationCard
 import com.dareworldradio.android.ui.components.StationCardLabels
+import com.dareworldradio.android.ui.components.SubmitStationDialog
 import com.dareworldradio.android.ui.components.rememberStationCardLabels
 import com.dareworldradio.android.ui.localization.ProvideAppLocale
 import com.dareworldradio.android.ui.screens.SettingsScreen
@@ -139,7 +143,11 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
-fun DareRadioRootScreen(viewModel: RadioViewModel) {
+fun DareRadioRootScreen(
+    viewModel: RadioViewModel,
+    incomingImportRequest: IncomingImportRequest? = null,
+    onConsumeIncomingImport: () -> Unit = {},
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     ProvideAppLocale(language = settings.language) {
@@ -147,14 +155,22 @@ fun DareRadioRootScreen(viewModel: RadioViewModel) {
             themeMode = settings.themeMode,
             textScale = settings.textScale,
         ) {
-            DareRadioScaffoldContent(viewModel = viewModel)
+            DareRadioScaffoldContent(
+                viewModel = viewModel,
+                incomingImportRequest = incomingImportRequest,
+                onConsumeIncomingImport = onConsumeIncomingImport,
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
+private fun DareRadioScaffoldContent(
+    viewModel: RadioViewModel,
+    incomingImportRequest: IncomingImportRequest? = null,
+    onConsumeIncomingImport: () -> Unit = {},
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
@@ -163,6 +179,7 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
     val favoriteUuids by viewModel.favoriteUuids.collectAsStateWithLifecycle()
     val customStations by viewModel.customStations.collectAsStateWithLifecycle()
     val recentHistory by viewModel.recentHistory.collectAsStateWithLifecycle()
+    val deletedFavorites by viewModel.deletedFavorites.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
     val scheduledRecordingConfig by viewModel.scheduledRecordingConfig.collectAsStateWithLifecycle()
@@ -450,6 +467,54 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
         context.findHostActivity()?.finishAndRemoveTask()
     }
 
+    LaunchedEffect(incomingImportRequest?.id) {
+        val req = incomingImportRequest ?: return@LaunchedEffect
+        onConsumeIncomingImport()
+        runCatching {
+            when {
+                req.uri != null -> {
+                    val fileName = resolveDisplayName(context, req.uri)
+                    val content = context.contentResolver.openInputStream(req.uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                        ?: error("Cannot read shared file")
+                    fileName to content
+                }
+                !req.sharedText.isNullOrBlank() -> "shared.txt" to req.sharedText
+                else -> error("Empty import")
+            }
+        }.onSuccess { (fileName, content) ->
+            viewModel.importStationsFromSourceFile(content, fileName) { result ->
+                result.onSuccess { summary ->
+                    val msg = when {
+                        summary.totalFound == 0 -> context.getString(R.string.announce_station_file_empty)
+                        summary.addedCount == 0 -> context.getString(
+                            R.string.announce_station_file_all_duplicates,
+                            summary.duplicateCount,
+                        )
+                        else -> context.getString(
+                            R.string.announce_station_file_imported,
+                            summary.addedCount,
+                            summary.duplicateCount,
+                        )
+                    }
+                    viewModel.postAnnouncement(msg)
+                    if (summary.addedCount > 0) {
+                        viewModel.selectDestination(AppDestination.FAVORITES)
+                    }
+                }.onFailure { err ->
+                    viewModel.postAnnouncement(
+                        context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "Parse")
+                    )
+                }
+            }
+        }.onFailure { err ->
+            viewModel.postAnnouncement(
+                context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "I/O")
+            )
+        }
+    }
+
     LaunchedEffect(context) {
         viewModel.setOnBluetoothDisconnectStoppedAnnouncement {
             context.getString(R.string.announce_bluetooth_disconnect_stopped)
@@ -697,6 +762,8 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     onToggleDiaspora = viewModel::toggleDiasporaFilter,
                     onResetFilters = viewModel::resetBrowseFilters,
                     onFolderFilterQueryChanged = viewModel::onFolderFilterQueryChanged,
+                    onSelectSortOrder = viewModel::setStationSortOrder,
+                    onOpenSubmitStation = viewModel::openSubmitStationDialog,
                     onLoadMoreStations = viewModel::loadMoreStations,
                     onScrollToTop = {
                         coroutineScope.launch {
@@ -742,6 +809,8 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     selectedCategoryId = uiState.selectedFavoriteCategoryId,
                     favorites = favoriteStations,
                     customStations = customStations,
+                    deletedFavorites = deletedFavorites,
+                    showDeletedHistory = uiState.showDeletedFavoritesHistory,
                     currentPlayingUuid = currentPlayingUuid,
                     currentPlaybackStatus = currentPlaybackStatus,
                     listState = favoritesListState,
@@ -758,10 +827,26 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     },
                     onOpenMoveCategory = viewModel::openMoveCategoryDialog,
                     onOpenAddCustom = viewModel::openAddCustomStationDialog,
+                    onToggleDeletedHistory = viewModel::toggleDeletedFavoritesHistory,
+                    onRestoreDeletedFavorite = { entry ->
+                        viewModel.restoreDeletedFavorite(
+                            entry.id,
+                            context.getString(R.string.announce_favorite_restored, entry.snapshotName),
+                        )
+                    },
+                    onPermanentlyDeleteHistory = { entry ->
+                        viewModel.permanentlyDeleteFavoriteHistory(
+                            entry.id,
+                            context.getString(R.string.announce_deleted_favorite_purged, entry.snapshotName),
+                        )
+                    },
                     onImportStationFile = {
                         importStationFileLauncher.launch(
                             arrayOf(
                                 "text/plain",
+                                "application/json",
+                                "text/csv",
+                                "text/comma-separated-values",
                                 "audio/x-mpegurl",
                                 "application/vnd.apple.mpegurl",
                                 "audio/x-scpls",
@@ -806,8 +891,12 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                     alarmConfig = alarmConfig,
                     activeStation = activeStationForTools,
                     isUpdatingCatalogOta = uiState.isUpdatingCatalogOta,
+                    isRefreshingCatalog = uiState.isRefreshingCatalog,
                     sleepTimerSelectedMinutes = playbackState.sleepTimerSelectedMinutes,
                     sleepTimerRemainingSec = playbackState.sleepTimerRemainingSec,
+                    stationSubmissions = uiState.stationSubmissions,
+                    isLoadingSubmissions = uiState.isLoadingSubmissions,
+                    submissionsError = uiState.submissionsError,
                     onSelectLanguage = { lang, label ->
                         val targetContext = createLocalizedContextFor(context, lang)
                         viewModel.setLanguage(
@@ -828,6 +917,14 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                             R.string.announce_auto_resume_call_off
                         }
                         viewModel.setAutoResumeAfterCall(enabled, context.getString(resId))
+                    },
+                    onToggleShowSongMetadata = { enabled ->
+                        val resId = if (enabled) {
+                            R.string.announce_song_metadata_on
+                        } else {
+                            R.string.announce_song_metadata_off
+                        }
+                        viewModel.setShowSongMetadata(enabled, context.getString(resId))
                     },
                     onToggleSaveHistory = viewModel::setSaveListeningHistory,
                     onToggleTalkBackVerbose = viewModel::setTalkBackVerbose,
@@ -918,6 +1015,34 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                         }
                         viewModel.setAutoUpdateCheckEnabled(enabled, context.getString(resId))
                     },
+                    onToggleAutoCatalogUpdate = { enabled ->
+                        val resId = if (enabled) {
+                            R.string.announce_auto_catalog_update_on
+                        } else {
+                            R.string.announce_auto_catalog_update_off
+                        }
+                        viewModel.setAutoCatalogUpdateEnabled(enabled, context.getString(resId))
+                    },
+                    onSyncCentralCatalogNow = {
+                        viewModel.syncCentralCatalogNow { result ->
+                            result.onSuccess { outcome ->
+                                viewModel.postAnnouncement(
+                                    context.getString(
+                                        R.string.catalog_central_sync_success,
+                                        outcome.catalogVersion.ifBlank { uiState.catalogStats.catalogVersion },
+                                        outcome.upsertedCount,
+                                    )
+                                )
+                            }.onFailure { err ->
+                                viewModel.postAnnouncement(
+                                    context.getString(
+                                        R.string.catalog_refresh_error,
+                                        err.localizedMessage ?: "Network",
+                                    )
+                                )
+                            }
+                        }
+                    },
                     onCheckAppUpdatesNow = {
                         viewModel.checkAppUpdatesManually { result ->
                             result.onSuccess { outcome ->
@@ -1001,6 +1126,28 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
                             )
                         )
                     },
+                    onImportLocalStations = {
+                        importStationFileLauncher.launch(
+                            arrayOf(
+                                "text/plain",
+                                "application/json",
+                                "text/csv",
+                                "text/comma-separated-values",
+                                "audio/x-mpegurl",
+                                "application/vnd.apple.mpegurl",
+                                "audio/x-scpls",
+                                "application/octet-stream",
+                                "*/*",
+                            )
+                        )
+                    },
+                    onOpenSubmitStation = viewModel::openSubmitStationDialog,
+                    onRefreshSubmissions = { viewModel.refreshStationSubmissions() },
+                    onPlaySubmissionStream = { sub ->
+                        ensureNotificationPermissionIfNeeded()
+                        viewModel.playSubmissionStream(sub)
+                    },
+                    onCheckSubmissionStreamAndDuplicate = viewModel::checkSubmissionStreamAndDuplicate,
                 )
             }
         }
@@ -1173,6 +1320,13 @@ private fun DareRadioScaffoldContent(viewModel: RadioViewModel) {
         )
     }
 
+    if (uiState.showSubmitStationDialog) {
+        SubmitStationDialog(
+            onSubmittedAnnouncement = { msg -> viewModel.postAnnouncement(msg) },
+            onDismiss = viewModel::dismissSubmitStationDialog,
+        )
+    }
+
     if (uiState.showNewCategoryDialog) {
         NewFavoriteCategoryDialog(
             onCreate = { name ->
@@ -1319,6 +1473,8 @@ private fun HomeCatalogSection(
     onToggleDiaspora: () -> Unit,
     onResetFilters: () -> Unit,
     onFolderFilterQueryChanged: (String) -> Unit,
+    onSelectSortOrder: (StationSortOrder) -> Unit,
+    onOpenSubmitStation: () -> Unit,
     onLoadMoreStations: () -> Unit,
     onScrollToTop: () -> Unit,
     onStationActivated: (RadioStation) -> Unit,
@@ -1486,6 +1642,24 @@ private fun HomeCatalogSection(
                                     )
                                 }
                             }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val submitBtnDesc = stringResource(R.string.home_add_station_desc)
+                        OutlinedButton(
+                            onClick = onOpenSubmitStation,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("home_add_station_button")
+                                .accessibleFocusRing()
+                                .semantics { contentDescription = submitBtnDesc },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 6.dp),
+                            )
+                            Text(stringResource(R.string.home_add_station_btn))
                         }
                     }
                 }
@@ -1722,15 +1896,40 @@ private fun HomeCatalogSection(
                             modifier = Modifier.accessibleHeading(),
                         )
                         if (!uiState.isCatalogLoading && uiState.totalStationsInView > 0) {
-                            Text(
-                                text = stringResource(
-                                    R.string.catalog_showing_count,
-                                    uiState.stations.size,
-                                    uiState.totalStationsInView,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.catalog_showing_count,
+                                        uiState.stations.size,
+                                        uiState.totalStationsInView,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    AccessibleChip(
+                                        label = stringResource(R.string.catalog_sort_popular),
+                                        selected = uiState.browseFilter.sortOrder == StationSortOrder.POPULARITY,
+                                        selectedDesc = selectedDesc,
+                                        notSelectedDesc = notSelectedDesc,
+                                        onClick = { onSelectSortOrder(StationSortOrder.POPULARITY) },
+                                    )
+                                    AccessibleChip(
+                                        label = stringResource(R.string.catalog_sort_alpha),
+                                        selected = uiState.browseFilter.sortOrder == StationSortOrder.NAME_ASC,
+                                        selectedDesc = selectedDesc,
+                                        notSelectedDesc = notSelectedDesc,
+                                        onClick = { onSelectSortOrder(StationSortOrder.NAME_ASC) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -2156,6 +2355,8 @@ private fun FavoritesAndCustomSection(
     selectedCategoryId: String?,
     favorites: List<RadioStation>,
     customStations: List<RadioStation>,
+    deletedFavorites: List<DeletedFavoriteEntry>,
+    showDeletedHistory: Boolean,
     currentPlayingUuid: String?,
     currentPlaybackStatus: PlaybackStatus,
     listState: LazyListState,
@@ -2167,6 +2368,9 @@ private fun FavoritesAndCustomSection(
     onDeleteCategory: (FavoriteCategory) -> Unit,
     onOpenMoveCategory: (RadioStation) -> Unit,
     onOpenAddCustom: () -> Unit,
+    onToggleDeletedHistory: () -> Unit,
+    onRestoreDeletedFavorite: (DeletedFavoriteEntry) -> Unit,
+    onPermanentlyDeleteHistory: (DeletedFavoriteEntry) -> Unit,
     onImportStationFile: () -> Unit,
     onDeleteCustom: (RadioStation) -> Unit,
     onStationActivated: (RadioStation, List<RadioStation>) -> Unit,
@@ -2248,6 +2452,19 @@ private fun FavoritesAndCustomSection(
                 Text(stringResource(R.string.action_import_station_file))
             }
 
+            OutlinedButton(
+                onClick = onToggleDeletedHistory,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("favorites_deleted_history_button")
+                    .accessibleFocusRing(),
+            ) {
+                Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                Text(stringResource(R.string.favorites_deleted_history_btn, deletedFavorites.size))
+            }
+
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2291,6 +2508,87 @@ private fun FavoritesAndCustomSection(
                 ) {
                     Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                     Text(stringResource(R.string.favorites_category_delete, activeCustomCategory.name))
+                }
+            }
+        }
+
+        if (showDeletedHistory) {
+            item(key = "deleted_history_header", contentType = "section_heading") {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.favorites_deleted_history_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.accessibleHeading(),
+                        )
+                        Text(
+                            text = stringResource(R.string.favorites_deleted_history_retention_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (deletedFavorites.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.favorites_deleted_history_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            }
+            items(
+                items = deletedFavorites,
+                key = { "del_fav_${it.id}" },
+                contentType = { "deleted_favorite" },
+            ) { entry ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = entry.snapshotName,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        if (entry.snapshotCountry.isNotBlank() || entry.snapshotCity.isNotBlank()) {
+                            Text(
+                                text = listOfNotNull(
+                                    entry.snapshotCity.takeIf { it.isNotBlank() },
+                                    entry.snapshotCountry.takeIf { it.isNotBlank() },
+                                ).joinToString(" • "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Button(
+                                onClick = { onRestoreDeletedFavorite(entry) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.favorites_deleted_restore_btn))
+                            }
+                            OutlinedButton(
+                                onClick = { onPermanentlyDeleteHistory(entry) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.favorites_deleted_purge_btn))
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -186,7 +186,7 @@ class SqliteStationCatalogRepository(
     ): StationPageResult = withContext(Dispatchers.IO) {
         val cleanQuery = inlineQuery.trim()
         val cacheKey = if (offset == 0 && cleanQuery.isEmpty()) {
-            "${filter.continent.orEmpty()}|${filter.country.orEmpty()}|${filter.city.orEmpty()}|${filter.exYuOnly}|${filter.worldOnly}|${filter.diasporaOnly}|${filter.recentlyAddedOnly}|$limit"
+            "${filter.continent.orEmpty()}|${filter.country.orEmpty()}|${filter.city.orEmpty()}|${filter.exYuOnly}|${filter.worldOnly}|${filter.diasporaOnly}|${filter.recentlyAddedOnly}|${filter.sortOrder.name}|$limit"
         } else {
             null
         }

@@ -1,6 +1,8 @@
 package com.dareworldradio.android.data.playlist
 
 import com.dareworldradio.android.domain.search.TextNormalizer
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.URI
 import java.util.Locale
 
@@ -9,6 +11,8 @@ enum class StationSourceFormat {
     M3U,
     M3U8,
     PLS,
+    JSON,
+    CSV,
 }
 
 data class ParsedStationEntry(
@@ -18,6 +22,9 @@ data class ParsedStationEntry(
     val isHls: Boolean,
     val originalTitle: String = "",
     val sourceFileName: String = "",
+    val country: String = "",
+    val city: String = "",
+    val genre: String = "",
 )
 
 data class StationDeduplicationResult(
@@ -44,19 +51,30 @@ object StationSourceFileParser {
             "pls" -> StationSourceFormat.PLS
             "m3u8" -> StationSourceFormat.M3U8
             "m3u" -> StationSourceFormat.M3U
+            "json" -> StationSourceFormat.JSON
+            "csv" -> StationSourceFormat.CSV
             "txt" -> StationSourceFormat.TXT
             else -> {
                 val trimmed = content.trimStart()
                 when {
+                    trimmed.startsWith("[") || trimmed.startsWith("{") -> StationSourceFormat.JSON
                     trimmed.startsWith("[playlist]", ignoreCase = true) -> StationSourceFormat.PLS
                     trimmed.contains("#EXT-X-STREAM-INF", ignoreCase = true) ||
                         trimmed.contains("#EXT-X-TARGETDURATION", ignoreCase = true) -> StationSourceFormat.M3U8
                     trimmed.startsWith("#EXTM3U", ignoreCase = true) ||
                         trimmed.contains("#EXTINF:", ignoreCase = true) -> StationSourceFormat.M3U
+                    looksLikeCsv(trimmed) -> StationSourceFormat.CSV
                     else -> StationSourceFormat.TXT
                 }
             }
         }
+    }
+
+    private fun looksLikeCsv(trimmed: String): Boolean {
+        val firstLine = trimmed.lineSequence().firstOrNull()?.lowercase(Locale.ROOT) ?: return false
+        return (firstLine.contains(',') || firstLine.contains(';')) &&
+            (firstLine.contains("url") || firstLine.contains("stream")) &&
+            (firstLine.contains("name") || firstLine.contains("naziv") || firstLine.contains("station"))
     }
 
     fun parse(content: String, fileName: String = ""): List<ParsedStationEntry> {
@@ -70,8 +88,137 @@ object StationSourceFileParser {
             StationSourceFormat.PLS -> parsePls(cleaned, fallbackBaseName, fileName)
             StationSourceFormat.M3U,
             StationSourceFormat.M3U8 -> parseM3u(cleaned, format, fallbackBaseName, fileName)
+            StationSourceFormat.JSON -> parseJson(cleaned, fileName)
+            StationSourceFormat.CSV -> parseCsv(cleaned, fileName)
             StationSourceFormat.TXT -> parseTxt(cleaned, fallbackBaseName, fileName)
         }
+    }
+
+    private fun parseJson(content: String, fileName: String): List<ParsedStationEntry> {
+        val trimmed = content.trim()
+        val arr: JSONArray = runCatching {
+            if (trimmed.startsWith("[")) {
+                JSONArray(trimmed)
+            } else {
+                val root = JSONObject(trimmed)
+                root.optJSONArray("stations")
+                    ?: root.optJSONArray("favorites")
+                    ?: root.optJSONArray("upsert_stations")
+                    ?: root.optJSONArray("items")
+                    ?: JSONArray().apply { put(root) }
+            }
+        }.getOrElse { return emptyList() }
+
+        val entries = mutableListOf<ParsedStationEntry>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val url = listOf("url_resolved", "streamUrl", "stream_url", "snapshotUrl", "snapshot_url", "url")
+                .firstNotNullOfOrNull { key -> obj.optString(key, "").trim().takeIf { it.isNotEmpty() } }
+                ?: continue
+            if (!isValidStreamUrl(url)) continue
+            val name = listOf("name", "snapshotName", "snapshot_name", "stationName", "title")
+                .firstNotNullOfOrNull { key -> obj.optString(key, "").trim().takeIf { it.isNotEmpty() } }
+                ?: deriveNameFromUrl(url)
+            val country = listOf("country", "snapshotCountry", "snapshot_country")
+                .firstNotNullOfOrNull { key -> obj.optString(key, "").trim().takeIf { it.isNotEmpty() } }
+                .orEmpty()
+            val city = listOf("city", "snapshotCity", "snapshot_city")
+                .firstNotNullOfOrNull { key -> obj.optString(key, "").trim().takeIf { it.isNotEmpty() } }
+                .orEmpty()
+            val genre = listOf("genre", "tags", "snapshotTags", "snapshot_tags")
+                .firstNotNullOfOrNull { key -> obj.optString(key, "").trim().takeIf { it.isNotEmpty() } }
+                .orEmpty()
+            entries.add(
+                ParsedStationEntry(
+                    name = name,
+                    streamUrl = url,
+                    sourceFormat = StationSourceFormat.JSON,
+                    isHls = isHlsUrl(url),
+                    originalTitle = name,
+                    sourceFileName = fileName,
+                    country = country,
+                    city = city,
+                    genre = genre,
+                )
+            )
+        }
+        return deduplicateWithinBatch(entries)
+    }
+
+    private fun parseCsv(content: String, fileName: String): List<ParsedStationEntry> {
+        val lines = content.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        if (lines.isEmpty()) return emptyList()
+        val delimiter = if (lines.first().count { it == ';' } > lines.first().count { it == ',' }) ';' else ','
+        val firstCells = splitCsvRow(lines.first(), delimiter).map { it.lowercase(Locale.ROOT) }
+        val hasHeader = firstCells.any { it.contains("url") || it.contains("stream") || it.contains("name") || it.contains("naziv") }
+        val nameCol = firstCells.indexOfFirst { it.contains("name") || it.contains("naziv") || it.contains("station") }
+        val urlCol = firstCells.indexOfFirst { it.contains("url") || it.contains("stream") }
+        val countryCol = firstCells.indexOfFirst { it.contains("country") || it.contains("drzav") || it.contains("držav") }
+        val cityCol = firstCells.indexOfFirst { it.contains("city") || it.contains("grad") }
+        val genreCol = firstCells.indexOfFirst { it.contains("genre") || it.contains("tag") || it.contains("zanr") || it.contains("žanr") }
+
+        val dataLines = if (hasHeader) lines.drop(1) else lines
+        val entries = mutableListOf<ParsedStationEntry>()
+        for (line in dataLines) {
+            val cells = splitCsvRow(line, delimiter)
+            if (cells.isEmpty()) continue
+            val url = if (urlCol in cells.indices) {
+                cells[urlCol].trim()
+            } else {
+                cells.firstOrNull { isValidStreamUrl(it) }?.trim().orEmpty()
+            }
+            if (!isValidStreamUrl(url)) continue
+            val name = if (nameCol in cells.indices && cells[nameCol].isNotBlank()) {
+                cells[nameCol].trim()
+            } else {
+                cells.firstOrNull { !isValidStreamUrl(it) && it.isNotBlank() }?.trim() ?: deriveNameFromUrl(url)
+            }
+            val country = if (countryCol in cells.indices) cells[countryCol].trim() else ""
+            val city = if (cityCol in cells.indices) cells[cityCol].trim() else ""
+            val genre = if (genreCol in cells.indices) cells[genreCol].trim() else ""
+            entries.add(
+                ParsedStationEntry(
+                    name = name,
+                    streamUrl = url,
+                    sourceFormat = StationSourceFormat.CSV,
+                    isHls = isHlsUrl(url),
+                    originalTitle = name,
+                    sourceFileName = fileName,
+                    country = country,
+                    city = city,
+                    genre = genre,
+                )
+            )
+        }
+        return deduplicateWithinBatch(entries)
+    }
+
+    private fun splitCsvRow(line: String, delimiter: Char): List<String> {
+        val out = mutableListOf<String>()
+        val sb = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        while (i < line.length) {
+            val c = line[i]
+            when {
+                c == '"' -> {
+                    if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
+                        sb.append('"')
+                        i++
+                    } else {
+                        inQuotes = !inQuotes
+                    }
+                }
+                c == delimiter && !inQuotes -> {
+                    out.add(sb.toString().trim())
+                    sb.clear()
+                }
+                else -> sb.append(c)
+            }
+            i++
+        }
+        out.add(sb.toString().trim())
+        return out
     }
 
     private fun parsePls(

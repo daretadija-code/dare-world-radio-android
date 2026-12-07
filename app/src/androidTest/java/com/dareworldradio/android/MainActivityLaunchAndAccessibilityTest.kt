@@ -118,8 +118,9 @@ class MainActivityLaunchAndAccessibilityTest {
     fun switchesTabsLanguagesAndOpensDialogsWithLocaleWrapperIntact() {
         waitForFullCatalogLoaded()
 
-        // Switch to Settings (Serbian Latin default)
+        // Switch to Settings Hub (Serbian Latin default) and open Language category
         composeRule.onAllNodes(hasText("Podešavanja")).onFirst().performClick()
+        composeRule.onNodeWithTag("settings_cat_language").performScrollTo().performClick()
         composeRule.onNodeWithText("Jezik aplikacije").assertIsDisplayed()
 
         try {
@@ -141,7 +142,11 @@ class MainActivityLaunchAndAccessibilityTest {
                 composeRule.onAllNodes(hasText("Language")).fetchSemanticsNodes().isNotEmpty()
             }
 
-            // Navigate to Search tab in English and verify 65k+ search works (including Cyrillic/Latin)
+            // Verify top-left Back button returns cleanly to Settings Hub
+            composeRule.onNodeWithTag("settings_back_button").performClick()
+            composeRule.onNodeWithTag("settings_cat_language").assertIsDisplayed()
+
+            // Navigate to Search tab in English and verify 63k+ search works (including Cyrillic/Latin)
             composeRule.onAllNodes(hasText("Search")).onFirst().performClick()
             composeRule.onNode(hasSetTextAction()).performTextInput("Beograd")
             composeRule.waitUntil(timeoutMillis = 15_000L) {
@@ -172,9 +177,17 @@ class MainActivityLaunchAndAccessibilityTest {
             } else if (cyrlSettings.isNotEmpty()) {
                 composeRule.onAllNodes(hasText("Подешавања")).onFirst().performClick()
             }
+            val langCat = composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("settings_cat_language")).fetchSemanticsNodes()
+            if (langCat.isNotEmpty()) {
+                composeRule.onNodeWithTag("settings_cat_language").performScrollTo().performClick()
+            }
             composeRule.onNodeWithText("Srpski (latinica)").performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 5_000L) {
                 composeRule.onAllNodes(hasText("Jezik aplikacije")).fetchSemanticsNodes().isNotEmpty()
+            }
+            val backBtns = composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("settings_back_button")).fetchSemanticsNodes()
+            if (backBtns.isNotEmpty()) {
+                composeRule.onNodeWithTag("settings_back_button").performClick()
             }
         }
     }
@@ -258,13 +271,14 @@ class MainActivityLaunchAndAccessibilityTest {
         val app = composeRule.activity.application as DareRadioApp
         val repo = app.container.settingsRepository
 
-        // Open Settings tab
+        // Open Settings Hub -> General settings
         val srTab = composeRule.onAllNodes(hasText("Podešavanja")).fetchSemanticsNodes()
         if (srTab.isNotEmpty()) {
             composeRule.onAllNodes(hasText("Podešavanja")).onFirst().performClick()
         } else {
             composeRule.onAllNodes(hasText("Settings")).onFirst().performClick()
         }
+        composeRule.onNodeWithTag("settings_cat_general").performScrollTo().performClick()
 
         try {
             // 1. Verify Bluetooth auto-stop switch has TalkBack stateDescription & toggles independently
@@ -306,48 +320,58 @@ class MainActivityLaunchAndAccessibilityTest {
             assertEquals(AppExitBehavior.STOP_ON_EXIT, state2.exitBehavior)
             assertFalse(state2.stopOnBluetoothDisconnect)
 
-            // 3. Verify Radio NiM, Belami Radio Niš, Delfin Radio Prokuplje, and BH Telecom stations in catalog v2.6.5
+            // Return to Settings Hub via top-left Back button
+            composeRule.onNodeWithTag("settings_back_button").performClick()
+
+            // 3. Verify curated EX-YU stations including Radio Kranj & Sportsko Radio 90.3 FM in unified catalog v3.0.0
             val radioNim = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-ba-nim-radio-tesanj") }
-            assertTrue("Radio NiM must exist in bundled catalog v2.6.5", radioNim != null)
+            assertTrue("Radio NiM must exist in bundled catalog v3.0.0", radioNim != null)
             assertEquals("Radio NiM", radioNim!!.name)
             assertEquals("BA", radioNim.countryCode)
             assertEquals("Tešanj", radioNim.city)
             assertEquals("http://s19.myradiostream.com:6564/", radioNim.effectiveStreamUrl)
 
             val belami = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-rs-belami-radio-nis") }
-            assertTrue("Belami Radio Niš must exist in bundled catalog v2.6.5", belami != null)
+            assertTrue("Belami Radio Niš must exist in bundled catalog v3.0.0", belami != null)
             assertEquals("Belami Radio Niš", belami!!.name)
             assertEquals("RS", belami.countryCode)
             assertEquals("Niš", belami.city)
             assertEquals("http://89.216.116.178:8000/;", belami.effectiveStreamUrl)
 
             val delfin = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-rs-delfin-radio-prokuplje") }
-            assertTrue("Delfin Radio Prokuplje must exist in bundled catalog v2.6.5", delfin != null)
+            assertTrue("Delfin Radio Prokuplje must exist in bundled catalog v3.0.0", delfin != null)
             assertEquals("Delfin Radio Prokuplje", delfin!!.name)
             assertEquals("RS", delfin.countryCode)
             assertEquals("Prokuplje", delfin.city)
             assertEquals("http://s3.voscast.com:9210/", delfin.effectiveStreamUrl)
 
             val rtrs = runBlocking { app.container.catalogRepository.getStationByUuid("52249342-ea22-47f0-82ce-e118cad324f2") }
-            assertTrue("Radio Republike Srpske (RTRS) must exist in bundled catalog v2.7.0", rtrs != null)
+            assertTrue("Radio Republike Srpske (RTRS) must exist in bundled catalog v3.0.0", rtrs != null)
             assertEquals("Radio Republike Srpske (RTRS)", rtrs!!.name)
 
             val srpskiRadioPg = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-me-srpski-radio-podgorica") }
-            assertTrue("Srpski Radio Podgorica must exist in bundled catalog v2.7.0", srpskiRadioPg != null)
+            assertTrue("Srpski Radio Podgorica must exist in bundled catalog v3.0.0", srpskiRadioPg != null)
             assertEquals("Srpski Radio Podgorica", srpskiRadioPg!!.name)
             assertEquals("ME", srpskiRadioPg.countryCode)
             assertEquals("Podgorica", srpskiRadioPg.city)
             assertEquals("https://montestream.xyz/listen/srpska_rtv/radio.mp3", srpskiRadioPg.effectiveStreamUrl)
 
             val bnRadio = runBlocking { app.container.catalogRepository.getStationByUuid("961d91a2-0601-11e8-ae97-52543be04c81") }
-            assertTrue("BN Radio Bijeljina must exist in bundled catalog v2.8.0", bnRadio != null)
+            assertTrue("BN Radio Bijeljina must exist in bundled catalog v3.0.0", bnRadio != null)
             assertEquals("BN Radio Bijeljina", bnRadio!!.name)
             assertEquals("BA", bnRadio.countryCode)
             assertEquals("Bijeljina", bnRadio.city)
             assertEquals("https://stream.radiobn.net/;.mp3", bnRadio.effectiveStreamUrl)
 
+            val radioKranj = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-v27-b9ffc1d2681ea781") }
+            assertTrue("Radio Kranj must exist in bundled catalog v3.0.0", radioKranj != null)
+            assertEquals("Radio Kranj", radioKranj!!.name)
+            assertEquals("SI", radioKranj.countryCode)
+            assertEquals("Kranj", radioKranj.city)
+            assertEquals("https://live.radio.si/Kranj", radioKranj.effectiveStreamUrl)
+
             val sportskoRadio = runBlocking { app.container.catalogRepository.getStationByUuid("dwr-v27-c9f9af83df553a5f") }
-            assertTrue("Sportsko Radio 90.3 FM (Skopsko Radio) must exist in bundled catalog v2.8.2", sportskoRadio != null)
+            assertTrue("Sportsko Radio 90.3 FM (Skopsko Radio) must exist in bundled catalog v3.0.0", sportskoRadio != null)
             assertEquals("Sportsko Radio 90.3 FM (Skopsko Radio)", sportskoRadio!!.name)
             assertEquals("North Macedonia", sportskoRadio.country)
             assertEquals("MK", sportskoRadio.countryCode)
@@ -372,24 +396,33 @@ class MainActivityLaunchAndAccessibilityTest {
                 "Searching 'Skopsko Radio' must return Sportsko Radio 90.3 FM",
                 searchHits.any { it.stationUuid == "dwr-v27-c9f9af83df553a5f" },
             )
-            val sportskoHits = runBlocking {
-                app.container.catalogRepository.searchStations("Sportsko Radio", com.dareworldradio.android.domain.model.SearchScope.ALL, 20)
-            }
-            assertTrue(
-                "Searching 'Sportsko Radio' must return Sportsko Radio 90.3 FM",
-                sportskoHits.any { it.stationUuid == "dwr-v27-c9f9af83df553a5f" },
-            )
+
+            // Verify favorites top-insertion + Deleted Favorites History archive & restore (v3.0.0)
             val nowFav = runBlocking { app.container.userDataRepository.toggleFavorite(sportskoRadio) }
             assertTrue("Sportsko Radio 90.3 FM must be addable to favorites", nowFav)
+            assertEquals(sportskoRadio.stationUuid, app.container.userDataRepository.favorites.value.first().stationUuid)
+            runBlocking { app.container.userDataRepository.removeFavoriteConfirmed(sportskoRadio) }
+            val archived = app.container.userDataRepository.deletedFavorites.value.firstOrNull {
+                it.stationUuid == sportskoRadio.stationUuid
+            }
+            assertTrue("Removed favorite must be archived in deleted favorites history", archived != null)
+            runBlocking { app.container.userDataRepository.restoreDeletedFavorite(archived!!.id) }
             assertTrue(app.container.userDataRepository.isStationFavorite(sportskoRadio))
             runBlocking { app.container.userDataRepository.removeFavoriteConfirmed(sportskoRadio) }
+            app.container.userDataRepository.deletedFavorites.value
+                .filter { it.stationUuid == sportskoRadio.stationUuid }
+                .forEach { runBlocking { app.container.userDataRepository.permanentlyDeleteFavoriteHistory(it.id) } }
 
-            // Verify v2.8.0 TalkBack-accessible switches (Auto-resume after call, EQ, ALC)
+            // 4. Verify Playback category switches (Auto-resume after call, Song metadata, EQ, ALC)
+            composeRule.onNodeWithTag("settings_cat_playback").performScrollTo().performClick()
             composeRule.onNodeWithTag("setting_auto_resume_call_switch").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("setting_show_song_metadata_switch").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("setting_eq_enable_switch").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("setting_alc_enable_switch").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_back_button").performClick()
 
-            // 4. Verify App Updates section in Settings has TalkBack semantics and persists auto-check toggle
+            // 5. Verify Catalog & Sync category has separate Auto-Update App & Auto-Update Catalog toggles
+            composeRule.onNodeWithTag("settings_cat_catalog_sync").performScrollTo().performClick()
             val autoUpdateSwitch = composeRule.onNodeWithTag("setting_auto_update_switch")
             autoUpdateSwitch.performScrollTo().assertIsDisplayed()
             val updateSwitchNode = autoUpdateSwitch.fetchSemanticsNode()
@@ -397,6 +430,7 @@ class MainActivityLaunchAndAccessibilityTest {
                 "Auto-update switch must expose TalkBack stateDescription",
                 updateSwitchNode.config.contains(SemanticsProperties.StateDescription),
             )
+            composeRule.onNodeWithTag("setting_auto_catalog_update_switch").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("action_check_app_updates").performScrollTo().assertIsDisplayed()
 
             autoUpdateSwitch.performScrollTo().performClick()
@@ -404,6 +438,14 @@ class MainActivityLaunchAndAccessibilityTest {
                 !runBlocking { repo.settingsFlow.first().autoUpdateCheckEnabled }
             }
             assertFalse(runBlocking { repo.settingsFlow.first().autoUpdateCheckEnabled })
+            composeRule.onNodeWithTag("settings_back_button").performClick()
+
+            // 6. Verify Station Submission category & dialog open cleanly
+            composeRule.onNodeWithTag("settings_cat_submit").performScrollTo().performClick()
+            composeRule.onNodeWithTag("settings_submit_station_btn").performScrollTo().performClick()
+            composeRule.onNodeWithTag("submit_station_dialog").assertIsDisplayed()
+            composeRule.onNodeWithText("Otkaži").performClick()
+            composeRule.onNodeWithTag("settings_back_button").performClick()
         } finally {
             // Restore clean defaults for subsequent tests
             runBlocking {

@@ -399,4 +399,119 @@
     <string name="catalog_quick_filter_hint">Quick filter by name or city…</string>
     <string name="catalog_showing_count">Showing %1$d of %2$d stations</string>
     <string name="catalog_load_more">Load more stations</string>
+
+    <!-- v3.0.0 Unified Catalog, Station Submissions, Deleted Favorites & Categorized Settings -->
+    <string name="home_add_station_btn">Add radio station</string>
+    <string name="home_add_station_desc">Propose a new radio station for the shared central catalog</string>
+    <string name="catalog_sort_popular">Popular</string>
+    <string name="catalog_sort_alpha">A–Z</string>
+    <string name="catalog_last_sync_label">Last catalog sync: %1$s</string>
+    <string name="catalog_sync_central_now">Sync central catalog now</string>
+    <string name="catalog_central_sync_success">Central catalog %1$s synced (%2$d updated stations).</string>
+
+    <string name="setting_auto_catalog_update">Automatic catalog updates</string>
+    <string name="setting_auto_catalog_update_desc">Automatically sync newly approved stations from the shared central catalog</string>
+    <string name="announce_auto_catalog_update_on">Automatic catalog updates enabled</string>
+    <string name="announce_auto_catalog_update_off">Automatic catalog updates disabled</string>
+
+    <string name="setting_show_song_metadata">Show song title and artist</string>
+    <string name="setting_show_song_metadata_desc">Display live ICY song and artist information when provided by the station</string>
+    <string name="announce_song_metadata_on">Song metadata display enabled</string>
+    <string name="announce_song_metadata_off">Song metadata display disabled</string>
+
+    <string name="favorites_deleted_history_btn">Deleted favorites history (%1$d)</string>
+    <string name="favorites_deleted_history_title">Deleted Favorites History</string>
+    <string name="favorites_deleted_history_retention_note">Deleted favorites are kept for 30 days and then removed automatically.</string>
+    <string name="favorites_deleted_history_empty">No deleted favorites in the last 30 days.</string>
+    <string name="favorites_deleted_restore_btn">Restore</string>
+    <string name="favorites_deleted_purge_btn">Delete permanently</string>
+    <string name="announce_favorite_restored">%1$s restored to favorites.</string>
+    <string name="announce_deleted_favorite_purged">%1$s permanently deleted from history.</string>
+
+    <string name="submit_station_title">Propose a new radio station</string>
+    <string name="submit_station_preview_title">Review proposal before sending</string>
+    <string name="submit_station_sent_title">Proposal sent</string>
+    <string name="submit_station_intro">Fill in the station details. Your proposal will be opened in the official GitHub form for administrator review.</string>
+    <string name="submit_station_preview_hint">Please verify the entered details before confirming:</string>
+    <string name="submit_station_github_finish_note">If the browser opened the GitHub form, click Submit new issue there to complete sending.</string>
+    <string name="submit_station_success_message">Your radio station proposal has been successfully submitted. The station will be reviewed by the administrator before becoming available to all users.</string>
+    <string name="submit_field_name">Station name (required)</string>
+    <string name="submit_field_country">Country (required)</string>
+    <string name="submit_field_city">City (optional)</string>
+    <string name="submit_field_stream_url">Stream URL (required)</string>
+    <string name="submit_field_genre">Genre / Category (optional)</string>
+    <string name="submit_field_website">Official website (optional)</string>
+    <string name="submit_field_notes">Notes / Description (optional)</string>
+    <string name="submit_err_name">Please enter a valid station name (at least 2 characters).</string>
+    <string name="submit_err_country">Please enter a valid country name.</string>
+    <string name="submit_err_stream_url">Please enter a valid http:// or https:// stream URL.</string>
+    <string name="submit_err_website">Official website must be a valid http:// or https:// URL.</string>
+    <string name="submit_station_preview_btn">Review</string>
+    <string name="submit_station_back_edit_btn">Back to edit</string>
+    <string name="submit_station_send_btn">Send proposal</string>
+
+    <!-- Categorized Android Settings Hub -->
+    <string name="settings_cat_general">General settings</string>
+    <string name="settings_cat_general_sub">Theme, text size, exit behavior, Bluetooth</string>
+    <string name="settings_cat_language">Language</string>
+    <string name="settings_cat_language_sub">Serbian Latin, Serbian Cyrillic, Slovenian, English</string>
+    <string name="settings_cat_playback">Playback</string>
+    <string name="settings_cat_playback_sub">Reconnect, call resume, metadata, EQ, ALC, recording</string>
+    <string name="settings_cat_alarm">Alarm</string>
+    <string name="settings_cat_alarm_sub">Wake up to your favorite radio station</string>
+    <string name="settings_cat_timer">Timer</string>
+    <string name="settings_cat_timer_sub">Sleep timer and scheduled recording</string>
+    <string name="settings_cat_notifications">Notifications</string>
+    <string name="settings_cat_notifications_sub">Media controls, song metadata, system notifications</string>
+    <string name="settings_cat_accessibility">Accessibility</string>
+    <string name="settings_cat_accessibility_sub">TalkBack, text scale, keyboard shortcuts</string>
+    <string name="settings_cat_catalog_sync">Catalog &amp; sync</string>
+    <string name="settings_cat_catalog_sync_sub">Updates, central catalog, favorites &amp; station import</string>
+    <string name="settings_cat_submit">Station submissions</string>
+    <string name="settings_cat_submit_sub">Propose a radio station and check public status</string>
+    <string name="settings_cat_admin_proposals">Station proposals</string>
+    <string name="settings_cat_admin_proposals_sub">Review user-submitted station proposals on GitHub</string>
+    <string name="settings_cat_about_app">About app</string>
+    <string name="settings_cat_about_author">About author</string>
+
+    <string name="settings_notifications_desc">Dare World Radio displays media playback controls and live song metadata in the notification shade and lock screen.</string>
+    <string name="settings_open_system_notifications">Open Android notification settings</string>
+    <string name="settings_submit_stations_intro">Users can propose new radio stations for the shared central catalog used by both Windows and Android apps.</string>
+    <string name="settings_submit_station_cta">Propose a new radio station</string>
+    <string name="settings_submit_guide_title">How station submission works</string>
+    <string name="settings_submit_guide_body">1. Tap Propose a new radio station.\n2. Enter the station name, country, and stream URL.\n3. Confirm and submit the pre-filled GitHub proposal.\n4. Once approved by the administrator, the station is published to all Windows and Android users.</string>
+    <string name="settings_submit_review_notice">Every proposal is verified by the administrator before publication. No tokens or passwords are stored in the app.</string>
+    <string name="settings_submit_public_status_heading">Recent public proposals</string>
+
+    <string name="admin_new_proposals_badge">New proposals: %1$d</string>
+    <string name="admin_refresh_btn">Refresh</string>
+    <string name="admin_github_auth_notice">Proposals are loaded from public GitHub Issues. Approval, rejection, and status changes open GitHub in your browser for owner authentication.</string>
+    <string name="admin_search_station_hint">Search proposals by station name…</string>
+    <string name="admin_filter_country_hint">Filter by country…</string>
+    <string name="admin_filter_all">All</string>
+    <string name="admin_status_pending">New proposals</string>
+    <string name="admin_status_reviewing">Under review</string>
+    <string name="admin_status_approved">Approved</string>
+    <string name="admin_status_rejected">Rejected</string>
+    <string name="admin_sort_newest">Newest first</string>
+    <string name="admin_sort_oldest">Oldest first</string>
+    <string name="admin_loading_proposals">Loading station proposals…</string>
+    <string name="admin_load_error">Could not load proposals: %1$s</string>
+    <string name="admin_no_proposals">No matching station proposals found.</string>
+    <string name="admin_check_stream_dup_btn">Check stream &amp; duplicates</string>
+    <string name="admin_check_result_ok">Stream reachable</string>
+    <string name="admin_check_result_fail">Stream unreachable</string>
+    <string name="admin_check_duplicate_yes">Duplicate URL found in catalog</string>
+    <string name="admin_check_duplicate_no">Not a duplicate</string>
+    <string name="admin_play_stream_btn">Open stream</string>
+    <string name="admin_open_website_btn">Open official website</string>
+    <string name="admin_open_github_issue_btn">Open GitHub proposal</string>
+    <string name="admin_action_reviewing">Reviewing</string>
+    <string name="admin_action_approve">Approve</string>
+    <string name="admin_action_reject">Reject</string>
+
+    <string name="about_open_windows_repo">Windows repository (GitHub)</string>
+    <string name="about_open_android_repo">Android repository (GitHub)</string>
+    <string name="about_author_bio">Dare World Radio is created and maintained by Darko Tadić with a focus on simplicity, speed, and full screen-reader accessibility for blind and visually impaired users.</string>
+    <string name="about_author_telegram">Contact on Telegram (t.me/Dare988)</string>
 </resources>

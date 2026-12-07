@@ -50,6 +50,7 @@ class RadioPlayerController(private val context: Context) {
 
     private var activeQueue: List<RadioStation> = emptyList()
     private var autoReconnectEnabled: Boolean = true
+    private var showSongMetadataEnabled: Boolean = true
     private var reconnectAttempts: Int = 0
     private var pendingStationToPlay: RadioStation? = null
     private var onSleepTimerFinishedCallback: (() -> Unit)? = null
@@ -113,6 +114,15 @@ class RadioPlayerController(private val context: Context) {
         autoReconnectEnabled = enabled
         if (!enabled) {
             reconnectJob?.cancel()
+        }
+    }
+
+    fun setShowSongMetadata(enabled: Boolean) {
+        showSongMetadataEnabled = enabled
+        if (!enabled) {
+            _playbackState.update { it.copy(nowPlayingTitle = "", nowPlayingArtist = "") }
+        } else {
+            mediaController?.mediaMetadata?.let { applyNowPlayingMetadata(it) }
         }
     }
 
@@ -495,6 +505,10 @@ class RadioPlayerController(private val context: Context) {
     }
 
     private fun applyNowPlayingMetadata(mediaMetadata: MediaMetadata) {
+        if (!showSongMetadataEnabled) {
+            _playbackState.update { it.copy(nowPlayingTitle = "", nowPlayingArtist = "") }
+            return
+        }
         val stationName = _playbackState.value.currentStation?.name.orEmpty()
         val rawTitle = (mediaMetadata.title ?: mediaMetadata.displayTitle)?.toString()?.trim().orEmpty()
         val rawArtist = mediaMetadata.artist?.toString()?.trim().orEmpty()

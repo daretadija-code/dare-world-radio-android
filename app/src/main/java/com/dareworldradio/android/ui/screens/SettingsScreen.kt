@@ -1,20 +1,49 @@
 package com.dareworldradio.android.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayCircleOutline
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,13 +52,17 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +74,9 @@ import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.BuildConfig
 import com.dareworldradio.android.R
 import com.dareworldradio.android.alarm.RadioAlarmConfig
+import com.dareworldradio.android.data.remote.GitHubStationSubmission
+import com.dareworldradio.android.data.remote.StreamProbeResult
+import com.dareworldradio.android.data.remote.SubmissionStatus
 import com.dareworldradio.android.data.update.AppUpdateUiState
 import com.dareworldradio.android.data.update.UpdateCheckStatus
 import com.dareworldradio.android.data.update.UpdateCheckWorker
@@ -59,9 +95,25 @@ import com.dareworldradio.android.recording.RecordingUiState
 import com.dareworldradio.android.recording.ScheduledRecordingConfig
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
+import com.dareworldradio.android.ui.accessibility.politeLiveRegion
 import com.dareworldradio.android.ui.components.formatDurationSeconds
 import com.dareworldradio.android.ui.components.formatUpdateDate
 import kotlin.math.roundToInt
+
+enum class SettingsCategory {
+    GENERAL,
+    LANGUAGE,
+    PLAYBACK,
+    ALARM,
+    TIMER,
+    NOTIFICATIONS,
+    ACCESSIBILITY,
+    CATALOG_SYNC,
+    SUBMIT_STATIONS,
+    ADMIN_PROPOSALS,
+    ABOUT_APP,
+    ABOUT_AUTHOR,
+}
 
 @Composable
 fun SettingsScreen(
@@ -73,14 +125,19 @@ fun SettingsScreen(
     alarmConfig: RadioAlarmConfig,
     activeStation: RadioStation?,
     isUpdatingCatalogOta: Boolean,
+    isRefreshingCatalog: Boolean,
     sleepTimerSelectedMinutes: Int,
     sleepTimerRemainingSec: Int,
+    stationSubmissions: List<GitHubStationSubmission>,
+    isLoadingSubmissions: Boolean,
+    submissionsError: String?,
     onSelectLanguage: (AppLanguage, String) -> Unit,
     onSelectCatalogScope: (CatalogScope, String) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
     onSelectTextScale: (TextScaleOption) -> Unit,
     onToggleAutoReconnect: (Boolean) -> Unit,
     onToggleAutoResumeAfterCall: (Boolean) -> Unit,
+    onToggleShowSongMetadata: (Boolean) -> Unit,
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
     onToggleStopOnBluetoothDisconnect: (Boolean) -> Unit,
@@ -99,44 +156,46 @@ fun SettingsScreen(
     onCancelRadioAlarm: () -> Unit,
     onSelectSleepTimer: (Int) -> Unit,
     onToggleAutoUpdateCheck: (Boolean) -> Unit,
+    onToggleAutoCatalogUpdate: (Boolean) -> Unit,
+    onSyncCentralCatalogNow: () -> Unit,
     onCheckAppUpdatesNow: () -> Unit,
     onViewAppUpdateChangelog: () -> Unit,
     onUpdateCatalogOta: () -> Unit,
     onExportFavorites: () -> Unit,
     onExportFavoritesCsv: () -> Unit,
     onImportFavorites: () -> Unit,
+    onImportLocalStations: () -> Unit,
+    onOpenSubmitStation: () -> Unit,
+    onRefreshSubmissions: () -> Unit,
+    onPlaySubmissionStream: (GitHubStationSubmission) -> Unit,
+    onCheckSubmissionStreamAndDuplicate: (GitHubStationSubmission, (StreamProbeResult, Boolean) -> Unit) -> Unit,
 ) {
+    val context = LocalContext.current
+    var activeCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeCategory = activeCategoryName?.let { name ->
+        SettingsCategory.entries.firstOrNull { it.name == name }
+    }
+
+    val pendingProposalCount = remember(stationSubmissions) {
+        stationSubmissions.count { it.status == SubmissionStatus.PENDING }
+    }
+
+    BackHandler(enabled = activeCategory != null) {
+        activeCategoryName = null
+    }
+
+    if (activeCategory == null) {
+        SettingsHubScreen(
+            pendingProposalCount = pendingProposalCount,
+            onOpenCategory = { cat -> activeCategoryName = cat.name },
+        )
+        return
+    }
+
     val selectedState = stringResource(R.string.state_selected)
     val notSelectedState = stringResource(R.string.state_not_selected)
     val stateOn = stringResource(R.string.state_on)
     val stateOff = stringResource(R.string.state_off)
-
-    var recTimerTimeText by remember(scheduledRecordingConfig.formattedStartTime) {
-        mutableStateOf(scheduledRecordingConfig.formattedStartTime)
-    }
-    var recTimerDurationText by remember(scheduledRecordingConfig.durationMinutes) {
-        mutableStateOf(scheduledRecordingConfig.durationMinutes.toString())
-    }
-
-    var alarmTimeText by remember(alarmConfig.formattedTime) {
-        mutableStateOf(alarmConfig.formattedTime)
-    }
-    var alarmRepeatDaily by remember(alarmConfig.repeatDaily) {
-        mutableStateOf(alarmConfig.repeatDaily)
-    }
-    var alarmVolumePercent by remember(alarmConfig.volumePercent) {
-        mutableIntStateOf(alarmConfig.volumePercent)
-    }
-    var alarmGradual by remember(alarmConfig.gradualVolume) {
-        mutableStateOf(alarmConfig.gradualVolume)
-    }
-
-    val eqBandLabels = remember { listOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz") }
-    val activeEqBands = if (settings.equalizerPreset == EqualizerPreset.CUSTOM) {
-        settings.equalizerCustomBandsDb
-    } else {
-        settings.equalizerPreset.bandsDb
-    }
 
     Column(
         modifier = Modifier
@@ -144,726 +203,1392 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_heading),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.accessibleHeading(),
-        )
-
-        // 1. Language selector (Serbian Latin, Serbian Cyrillic, Slovenian, English)
-        SectionHeading(stringResource(R.string.settings_language_heading))
-        Column(modifier = Modifier.selectableGroup()) {
-            val languages = listOf(
-                AppLanguage.SR_LATN to stringResource(R.string.language_sr_latn),
-                AppLanguage.SR_CYRL to stringResource(R.string.language_sr_cyrl),
-                AppLanguage.SL to stringResource(R.string.language_sl),
-                AppLanguage.EN to stringResource(R.string.language_en),
-            )
-            languages.forEach { (lang, label) ->
-                AccessibleRadioRow(
-                    label = label,
-                    selected = settings.language == lang,
-                    selectedState = selectedState,
-                    notSelectedState = notSelectedState,
-                    onSelect = { onSelectLanguage(lang, label) },
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        // 1b. Catalog Display Scope (All / Domestic Ex-YU only / World only)
-        SectionHeading(stringResource(R.string.catalog_scope_heading))
-        Column(modifier = Modifier.selectableGroup()) {
-            val scopes = listOf(
-                CatalogScope.ALL to stringResource(R.string.catalog_scope_all),
-                CatalogScope.DOMESTIC_ONLY to stringResource(R.string.catalog_scope_domestic),
-                CatalogScope.WORLD_ONLY to stringResource(R.string.catalog_scope_world),
-            )
-            scopes.forEach { (scope, label) ->
-                AccessibleRadioRow(
-                    label = label,
-                    selected = settings.catalogScope == scope,
-                    selectedState = selectedState,
-                    notSelectedState = notSelectedState,
-                    onSelect = { onSelectCatalogScope(scope, label) },
-                    tag = "setting_catalog_scope_${scope.name.lowercase()}",
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        // 2. Contrast & Color Theme
-        SectionHeading(stringResource(R.string.settings_theme_heading))
-        Column(modifier = Modifier.selectableGroup()) {
-            val themes = listOf(
-                AppThemeMode.SYSTEM to stringResource(R.string.theme_system),
-                AppThemeMode.LIGHT to stringResource(R.string.theme_light),
-                AppThemeMode.DARK to stringResource(R.string.theme_dark),
-                AppThemeMode.HIGH_CONTRAST to stringResource(R.string.theme_high_contrast),
-            )
-            themes.forEach { (mode, label) ->
-                AccessibleRadioRow(
-                    label = label,
-                    selected = settings.themeMode == mode,
-                    selectedState = selectedState,
-                    notSelectedState = notSelectedState,
-                    onSelect = { onSelectTheme(mode) },
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        // 3. Text size scale
-        SectionHeading(stringResource(R.string.settings_text_size_heading))
-        Column(modifier = Modifier.selectableGroup()) {
-            val scales = listOf(
-                TextScaleOption.NORMAL to stringResource(R.string.text_scale_normal),
-                TextScaleOption.LARGE to stringResource(R.string.text_scale_large),
-                TextScaleOption.EXTRA_LARGE to stringResource(R.string.text_scale_extra_large),
-                TextScaleOption.HUGE to stringResource(R.string.text_scale_huge),
-            )
-            scales.forEach { (scale, label) ->
-                AccessibleRadioRow(
-                    label = label,
-                    selected = settings.textScale == scale,
-                    selectedState = selectedState,
-                    notSelectedState = notSelectedState,
-                    onSelect = { onSelectTextScale(scale) },
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        // 4. Playback & Accessibility switches
-        SectionHeading(stringResource(R.string.settings_playback_heading))
-        AccessibleSwitchRow(
-            title = stringResource(R.string.setting_auto_reconnect),
-            description = stringResource(R.string.setting_auto_reconnect_desc),
-            checked = settings.autoReconnect,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleAutoReconnect,
-        )
-        AccessibleSwitchRow(
-            title = stringResource(R.string.setting_auto_resume_call),
-            description = stringResource(R.string.setting_auto_resume_call_desc),
-            checked = settings.autoResumeAfterCall,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleAutoResumeAfterCall,
-            tag = "setting_auto_resume_call_switch",
-        )
-        AccessibleSwitchRow(
-            title = stringResource(R.string.setting_save_history),
-            description = stringResource(R.string.setting_save_history_desc),
-            checked = settings.saveListeningHistory,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleSaveHistory,
-        )
-        AccessibleSwitchRow(
-            title = stringResource(R.string.setting_talkback_verbose),
-            description = stringResource(R.string.setting_talkback_verbose_desc),
-            checked = settings.talkBackVerbose,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleTalkBackVerbose,
-        )
-        AccessibleSwitchRow(
-            title = stringResource(R.string.setting_bluetooth_auto_stop),
-            description = stringResource(R.string.setting_bluetooth_auto_stop_desc),
-            checked = settings.stopOnBluetoothDisconnect,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleStopOnBluetoothDisconnect,
-            tag = "setting_bluetooth_auto_stop_switch",
-        )
-
-        HorizontalDivider()
-
-        // 4b. App Exit Behavior (independent from Bluetooth auto-stop)
-        SectionHeading(stringResource(R.string.settings_exit_behavior_heading))
-        Column(modifier = Modifier.selectableGroup()) {
-            AccessibleRadioRow(
-                label = stringResource(R.string.setting_exit_continue_background),
-                description = stringResource(R.string.setting_exit_continue_background_desc),
-                selected = settings.exitBehavior == AppExitBehavior.CONTINUE_IN_BACKGROUND,
-                selectedState = selectedState,
-                notSelectedState = notSelectedState,
-                onSelect = { onSelectExitBehavior(AppExitBehavior.CONTINUE_IN_BACKGROUND) },
-                tag = "setting_exit_continue_background",
-            )
-            AccessibleRadioRow(
-                label = stringResource(R.string.setting_exit_stop_completely),
-                description = stringResource(R.string.setting_exit_stop_completely_desc),
-                selected = settings.exitBehavior == AppExitBehavior.STOP_ON_EXIT,
-                selectedState = selectedState,
-                notSelectedState = notSelectedState,
-                onSelect = { onSelectExitBehavior(AppExitBehavior.STOP_ON_EXIT) },
-                tag = "setting_exit_stop_completely",
-            )
-        }
-        val exitNowDesc = stringResource(R.string.action_exit_app_now_desc)
-        OutlinedButton(
-            onClick = onExitAppNow,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("action_exit_app_now")
-                .accessibleFocusRing()
-                .semantics { contentDescription = exitNowDesc },
+        // Consistent top-left "Nazad" button + section title on EVERY Android Settings sub-page
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.action_exit_app_now))
+            OutlinedButton(
+                onClick = { activeCategoryName = null },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("settings_back_button")
+                    .accessibleFocusRing(),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 4.dp),
+                )
+                Text(stringResource(R.string.catalog_folder_back))
+            }
+            Text(
+                text = categoryTitle(activeCategory),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier
+                    .weight(1f)
+                    .accessibleHeading(),
+            )
         }
-
         HorizontalDivider()
 
-        // 4c. Audio Equalizer (EQ)
-        SectionHeading(stringResource(R.string.eq_heading))
-        AccessibleSwitchRow(
-            title = stringResource(R.string.eq_enable),
-            description = stringResource(R.string.eq_preset_label),
-            checked = settings.equalizerEnabled,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleEqualizer,
-            tag = "setting_eq_enable_switch",
-        )
-        if (settings.equalizerEnabled) {
-            Column(modifier = Modifier.selectableGroup()) {
-                val eqPresets = listOf(
-                    EqualizerPreset.NORMAL to stringResource(R.string.eq_preset_normal),
-                    EqualizerPreset.BASS_BOOST to stringResource(R.string.eq_preset_bass),
-                    EqualizerPreset.TREBLE_BOOST to stringResource(R.string.eq_preset_treble),
-                    EqualizerPreset.POP to stringResource(R.string.eq_preset_pop),
-                    EqualizerPreset.ROCK to stringResource(R.string.eq_preset_rock),
-                    EqualizerPreset.JAZZ to stringResource(R.string.eq_preset_jazz),
-                    EqualizerPreset.CLASSICAL to stringResource(R.string.eq_preset_classical),
-                    EqualizerPreset.CUSTOM to stringResource(R.string.eq_preset_custom),
+        when (activeCategory) {
+            SettingsCategory.GENERAL -> {
+                SectionHeading(stringResource(R.string.settings_theme_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        AppThemeMode.SYSTEM to stringResource(R.string.theme_system),
+                        AppThemeMode.LIGHT to stringResource(R.string.theme_light),
+                        AppThemeMode.DARK to stringResource(R.string.theme_dark),
+                        AppThemeMode.HIGH_CONTRAST to stringResource(R.string.theme_high_contrast),
+                    ).forEach { (mode, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.themeMode == mode,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectTheme(mode) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+
+                SectionHeading(stringResource(R.string.settings_text_size_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        TextScaleOption.NORMAL to stringResource(R.string.text_scale_normal),
+                        TextScaleOption.LARGE to stringResource(R.string.text_scale_large),
+                        TextScaleOption.EXTRA_LARGE to stringResource(R.string.text_scale_extra_large),
+                        TextScaleOption.HUGE to stringResource(R.string.text_scale_huge),
+                    ).forEach { (scale, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.textScale == scale,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectTextScale(scale) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_bluetooth_auto_stop),
+                    description = stringResource(R.string.setting_bluetooth_auto_stop_desc),
+                    checked = settings.stopOnBluetoothDisconnect,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleStopOnBluetoothDisconnect,
+                    tag = "setting_bluetooth_auto_stop_switch",
                 )
-                eqPresets.forEach { (preset, label) ->
+                HorizontalDivider()
+
+                SectionHeading(stringResource(R.string.settings_exit_behavior_heading))
+                Column(modifier = Modifier.selectableGroup()) {
                     AccessibleRadioRow(
-                        label = label,
-                        selected = settings.equalizerPreset == preset,
+                        label = stringResource(R.string.setting_exit_continue_background),
+                        description = stringResource(R.string.setting_exit_continue_background_desc),
+                        selected = settings.exitBehavior == AppExitBehavior.CONTINUE_IN_BACKGROUND,
                         selectedState = selectedState,
                         notSelectedState = notSelectedState,
-                        onSelect = { onSelectEqualizerPreset(preset) },
+                        onSelect = { onSelectExitBehavior(AppExitBehavior.CONTINUE_IN_BACKGROUND) },
+                        tag = "setting_exit_continue_background",
+                    )
+                    AccessibleRadioRow(
+                        label = stringResource(R.string.setting_exit_stop_completely),
+                        description = stringResource(R.string.setting_exit_stop_completely_desc),
+                        selected = settings.exitBehavior == AppExitBehavior.STOP_ON_EXIT,
+                        selectedState = selectedState,
+                        notSelectedState = notSelectedState,
+                        onSelect = { onSelectExitBehavior(AppExitBehavior.STOP_ON_EXIT) },
+                        tag = "setting_exit_stop_completely",
                     )
                 }
-            }
-            eqBandLabels.forEachIndexed { idx, freqLabel ->
-                val bandValue = activeEqBands.getOrNull(idx) ?: 0
-                val bandText = stringResource(R.string.eq_band_label, freqLabel, bandValue)
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = bandText, style = MaterialTheme.typography.bodyMedium)
-                    Slider(
-                        value = bandValue.toFloat(),
-                        onValueChange = { newVal -> onChangeEqualizerBand(idx, newVal.roundToInt()) },
-                        valueRange = -12f..12f,
-                        steps = 23,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = bandText },
-                    )
+                val exitNowDesc = stringResource(R.string.action_exit_app_now_desc)
+                OutlinedButton(
+                    onClick = onExitAppNow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("action_exit_app_now")
+                        .accessibleFocusRing()
+                        .semantics { contentDescription = exitNowDesc },
+                ) {
+                    Text(stringResource(R.string.action_exit_app_now))
                 }
             }
-        }
 
-        HorizontalDivider()
+            SettingsCategory.LANGUAGE -> {
+                SectionHeading(stringResource(R.string.settings_language_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        AppLanguage.SR_LATN to stringResource(R.string.language_sr_latn),
+                        AppLanguage.SR_CYRL to stringResource(R.string.language_sr_cyrl),
+                        AppLanguage.SL to stringResource(R.string.language_sl),
+                        AppLanguage.EN to stringResource(R.string.language_en),
+                    ).forEach { (lang, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.language == lang,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectLanguage(lang, label) },
+                        )
+                    }
+                }
+            }
 
-        // 4d. Automatic Level Control (ALC)
-        SectionHeading(stringResource(R.string.alc_heading))
-        AccessibleSwitchRow(
-            title = stringResource(R.string.alc_enable),
-            description = stringResource(R.string.alc_enable_desc),
-            checked = settings.alcEnabled,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleAlc,
-            tag = "setting_alc_enable_switch",
-        )
+            SettingsCategory.PLAYBACK -> {
+                val eqBandLabels = remember { listOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz") }
+                val activeEqBands = if (settings.equalizerPreset == EqualizerPreset.CUSTOM) {
+                    settings.equalizerCustomBandsDb
+                } else {
+                    settings.equalizerPreset.bandsDb
+                }
 
-        HorizontalDivider()
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_auto_reconnect),
+                    description = stringResource(R.string.setting_auto_reconnect_desc),
+                    checked = settings.autoReconnect,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoReconnect,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_auto_resume_call),
+                    description = stringResource(R.string.setting_auto_resume_call_desc),
+                    checked = settings.autoResumeAfterCall,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoResumeAfterCall,
+                    tag = "setting_auto_resume_call_switch",
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_show_song_metadata),
+                    description = stringResource(R.string.setting_show_song_metadata_desc),
+                    checked = settings.showSongMetadata,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleShowSongMetadata,
+                    tag = "setting_show_song_metadata_switch",
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_save_history),
+                    description = stringResource(R.string.setting_save_history_desc),
+                    checked = settings.saveListeningHistory,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleSaveHistory,
+                )
 
-        // 4e. Radio Recorder
-        SectionHeading(stringResource(R.string.recording_section_heading))
-        if (recordingState.isRecording) {
-            Text(
-                text = stringResource(
-                    R.string.recording_active_label,
-                    recordingState.stationName,
-                    IcyStreamTrackSplitter.formatDuration(recordingState.elapsedSeconds),
-                    IcyStreamTrackSplitter.formatBytes(recordingState.bytesWritten),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            if (recordingState.qualityLabel.isNotBlank()) {
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.eq_heading))
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.eq_enable),
+                    description = stringResource(R.string.eq_preset_label),
+                    checked = settings.equalizerEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleEqualizer,
+                    tag = "setting_eq_enable_switch",
+                )
+                if (settings.equalizerEnabled) {
+                    Column(modifier = Modifier.selectableGroup()) {
+                        listOf(
+                            EqualizerPreset.NORMAL to stringResource(R.string.eq_preset_normal),
+                            EqualizerPreset.BASS_BOOST to stringResource(R.string.eq_preset_bass),
+                            EqualizerPreset.TREBLE_BOOST to stringResource(R.string.eq_preset_treble),
+                            EqualizerPreset.POP to stringResource(R.string.eq_preset_pop),
+                            EqualizerPreset.ROCK to stringResource(R.string.eq_preset_rock),
+                            EqualizerPreset.JAZZ to stringResource(R.string.eq_preset_jazz),
+                            EqualizerPreset.CLASSICAL to stringResource(R.string.eq_preset_classical),
+                            EqualizerPreset.CUSTOM to stringResource(R.string.eq_preset_custom),
+                        ).forEach { (preset, label) ->
+                            AccessibleRadioRow(
+                                label = label,
+                                selected = settings.equalizerPreset == preset,
+                                selectedState = selectedState,
+                                notSelectedState = notSelectedState,
+                                onSelect = { onSelectEqualizerPreset(preset) },
+                            )
+                        }
+                    }
+                    eqBandLabels.forEachIndexed { idx, freqLabel ->
+                        val bandValue = activeEqBands.getOrNull(idx) ?: 0
+                        val bandText = stringResource(R.string.eq_band_label, freqLabel, bandValue)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(text = bandText, style = MaterialTheme.typography.bodyMedium)
+                            Slider(
+                                value = bandValue.toFloat(),
+                                onValueChange = { newVal -> onChangeEqualizerBand(idx, newVal.roundToInt()) },
+                                valueRange = -12f..12f,
+                                steps = 23,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = bandText },
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.alc_heading))
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.alc_enable),
+                    description = stringResource(R.string.alc_enable_desc),
+                    checked = settings.alcEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAlc,
+                    tag = "setting_alc_enable_switch",
+                )
+
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.recording_section_heading))
+                if (recordingState.isRecording) {
+                    Text(
+                        text = stringResource(
+                            R.string.recording_active_label,
+                            recordingState.stationName,
+                            IcyStreamTrackSplitter.formatDuration(recordingState.elapsedSeconds),
+                            IcyStreamTrackSplitter.formatBytes(recordingState.bytesWritten),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    if (recordingState.qualityLabel.isNotBlank()) {
+                        Text(
+                            text = stringResource(R.string.recording_quality_label, recordingState.qualityLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Button(
+                    onClick = onToggleRecordingNow,
+                    enabled = recordingState.isRecording || activeStation != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(
+                        if (recordingState.isRecording) stringResource(R.string.recording_stop)
+                        else stringResource(R.string.recording_start)
+                    )
+                }
+                Text(text = stringResource(R.string.recording_mode_label), style = MaterialTheme.typography.labelLarge)
+                Column(modifier = Modifier.selectableGroup()) {
+                    AccessibleRadioRow(
+                        label = stringResource(R.string.recording_mode_single),
+                        selected = settings.recordingMode == RecordingMode.SINGLE_FILE,
+                        selectedState = selectedState,
+                        notSelectedState = notSelectedState,
+                        onSelect = { onSelectRecordingMode(RecordingMode.SINGLE_FILE) },
+                    )
+                    AccessibleRadioRow(
+                        label = stringResource(R.string.recording_mode_split),
+                        selected = settings.recordingMode == RecordingMode.SPLIT_BY_TRACK,
+                        selectedState = selectedState,
+                        notSelectedState = notSelectedState,
+                        onSelect = { onSelectRecordingMode(RecordingMode.SPLIT_BY_TRACK) },
+                    )
+                }
+                val folderDisplay = settings.recordingFolderUri.ifBlank {
+                    stringResource(R.string.recording_folder_default)
+                }
                 Text(
-                    text = stringResource(R.string.recording_quality_label, recordingState.qualityLabel),
+                    text = stringResource(R.string.recording_folder_label, folderDisplay),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                OutlinedButton(
+                    onClick = onChooseRecordingFolder,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.recording_choose_folder))
+                }
+            }
+
+            SettingsCategory.ALARM -> {
+                var alarmTimeText by remember(alarmConfig.formattedTime) {
+                    mutableStateOf(alarmConfig.formattedTime)
+                }
+                var alarmRepeatDaily by remember(alarmConfig.repeatDaily) {
+                    mutableStateOf(alarmConfig.repeatDaily)
+                }
+                var alarmVolumePercent by remember(alarmConfig.volumePercent) {
+                    mutableIntStateOf(alarmConfig.volumePercent)
+                }
+                var alarmGradual by remember(alarmConfig.gradualVolume) {
+                    mutableStateOf(alarmConfig.gradualVolume)
+                }
+
+                Text(
+                    text = if (alarmConfig.enabled) {
+                        val repeatText = if (alarmConfig.repeatDaily) {
+                            stringResource(R.string.alarm_daily_label)
+                        } else {
+                            stringResource(R.string.alarm_once_label)
+                        }
+                        stringResource(
+                            R.string.alarm_active_summary,
+                            alarmConfig.formattedTime,
+                            alarmConfig.stationName,
+                            repeatText,
+                        )
+                    } else {
+                        stringResource(R.string.alarm_none)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (alarmConfig.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.alarm_station_label,
+                        activeStation?.name ?: alarmConfig.stationName.ifBlank {
+                            stringResource(R.string.player_no_station)
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedTextField(
+                    value = alarmTimeText,
+                    onValueChange = { alarmTimeText = it.take(5) },
+                    label = { Text(stringResource(R.string.alarm_time_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.alarm_repeat_daily),
+                    description = if (alarmRepeatDaily) stringResource(R.string.alarm_daily_label) else stringResource(R.string.alarm_once_label),
+                    checked = alarmRepeatDaily,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = { alarmRepeatDaily = it },
+                )
+                val alarmVolLabel = stringResource(R.string.alarm_volume_label, alarmVolumePercent)
+                Text(text = alarmVolLabel, style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = alarmVolumePercent.toFloat(),
+                    onValueChange = { alarmVolumePercent = it.roundToInt().coerceIn(10, 100) },
+                    valueRange = 10f..100f,
+                    steps = 8,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = alarmVolLabel },
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.alarm_gradual_volume),
+                    description = stringResource(R.string.alarm_gradual_volume),
+                    checked = alarmGradual,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = { alarmGradual = it },
+                )
+                Button(
+                    onClick = {
+                        val (h, m) = parseHourMinute(alarmTimeText, 7, 0)
+                        onSetRadioAlarm(h, m, alarmRepeatDaily, alarmVolumePercent, alarmGradual)
+                    },
+                    enabled = activeStation != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.alarm_set_btn))
+                }
+                if (alarmConfig.enabled) {
+                    OutlinedButton(
+                        onClick = onCancelRadioAlarm,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Text(stringResource(R.string.alarm_cancel_btn))
+                    }
+                }
+            }
+
+            SettingsCategory.TIMER -> {
+                var recTimerTimeText by remember(scheduledRecordingConfig.formattedStartTime) {
+                    mutableStateOf(scheduledRecordingConfig.formattedStartTime)
+                }
+                var recTimerDurationText by remember(scheduledRecordingConfig.durationMinutes) {
+                    mutableStateOf(scheduledRecordingConfig.durationMinutes.toString())
+                }
+
+                SectionHeading(stringResource(R.string.settings_sleep_timer_heading))
+                if (sleepTimerRemainingSec > 0) {
+                    Text(
+                        text = stringResource(
+                            R.string.sleep_timer_remaining,
+                            formatDurationSeconds(sleepTimerRemainingSec),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(0, 15, 30, 45, 60).forEach { mins ->
+                        val label = if (mins == 0) {
+                            stringResource(R.string.sleep_timer_off)
+                        } else {
+                            stringResource(R.string.sleep_timer_minutes, mins)
+                        }
+                        val isSelected = if (mins == 0) {
+                            sleepTimerRemainingSec == 0
+                        } else {
+                            sleepTimerRemainingSec > 0 && sleepTimerSelectedMinutes == mins
+                        }
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = isSelected,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectSleepTimer(mins) },
+                        )
+                    }
+                }
+
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.rec_timer_heading))
+                Text(
+                    text = if (scheduledRecordingConfig.enabled) {
+                        stringResource(
+                            R.string.rec_timer_active_summary,
+                            scheduledRecordingConfig.stationName,
+                            scheduledRecordingConfig.formattedStartTime,
+                            scheduledRecordingConfig.durationMinutes,
+                        )
+                    } else {
+                        stringResource(R.string.rec_timer_none)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (scheduledRecordingConfig.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.rec_timer_station_label,
+                        activeStation?.name ?: scheduledRecordingConfig.stationName.ifBlank {
+                            stringResource(R.string.player_no_station)
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = recTimerTimeText,
+                        onValueChange = { recTimerTimeText = it.take(5) },
+                        label = { Text(stringResource(R.string.rec_timer_start_time_label)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = recTimerDurationText,
+                        onValueChange = { recTimerDurationText = it.filter(Char::isDigit).take(3) },
+                        label = { Text(stringResource(R.string.rec_timer_duration_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Button(
+                    onClick = {
+                        val (h, m) = parseHourMinute(recTimerTimeText, 21, 0)
+                        val dur = recTimerDurationText.toIntOrNull()?.coerceIn(5, 360) ?: 60
+                        onScheduleRecordingTimer(h, m, dur)
+                    },
+                    enabled = activeStation != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.rec_timer_schedule_btn))
+                }
+                if (scheduledRecordingConfig.enabled) {
+                    OutlinedButton(
+                        onClick = onCancelRecordingTimer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Text(stringResource(R.string.rec_timer_cancel_btn))
+                    }
+                }
+            }
+
+            SettingsCategory.NOTIFICATIONS -> {
+                Text(
+                    text = stringResource(R.string.settings_notifications_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_show_song_metadata),
+                    description = stringResource(R.string.setting_show_song_metadata_desc),
+                    checked = settings.showSongMetadata,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleShowSongMetadata,
+                )
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.settings_open_system_notifications))
+                }
+            }
+
+            SettingsCategory.ACCESSIBILITY -> {
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_talkback_verbose),
+                    description = stringResource(R.string.setting_talkback_verbose_desc),
+                    checked = settings.talkBackVerbose,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleTalkBackVerbose,
+                )
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.settings_text_size_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        TextScaleOption.NORMAL to stringResource(R.string.text_scale_normal),
+                        TextScaleOption.LARGE to stringResource(R.string.text_scale_large),
+                        TextScaleOption.EXTRA_LARGE to stringResource(R.string.text_scale_extra_large),
+                        TextScaleOption.HUGE to stringResource(R.string.text_scale_huge),
+                    ).forEach { (scale, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.textScale == scale,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectTextScale(scale) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.settings_keyboard_heading))
+                Text(
+                    text = stringResource(R.string.settings_keyboard_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            SettingsCategory.CATALOG_SYNC -> {
+                SectionHeading(stringResource(R.string.catalog_scope_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        CatalogScope.ALL to stringResource(R.string.catalog_scope_all),
+                        CatalogScope.DOMESTIC_ONLY to stringResource(R.string.catalog_scope_domestic),
+                        CatalogScope.WORLD_ONLY to stringResource(R.string.catalog_scope_world),
+                    ).forEach { (scope, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.catalogScope == scope,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectCatalogScope(scope, label) },
+                            tag = "setting_catalog_scope_${scope.name.lowercase()}",
+                        )
+                    }
+                }
+
+                HorizontalDivider()
+                // Separate Auto-Update App & Auto-Update Catalog toggles!
+                SectionHeading(stringResource(R.string.settings_app_update_heading))
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_auto_update_check),
+                    description = stringResource(R.string.setting_auto_update_check_desc),
+                    checked = settings.autoUpdateCheckEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoUpdateCheck,
+                    tag = "setting_auto_update_switch",
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_auto_catalog_update),
+                    description = stringResource(R.string.setting_auto_catalog_update_desc),
+                    checked = settings.autoCatalogUpdateEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoCatalogUpdate,
+                    tag = "setting_auto_catalog_update_switch",
+                )
+
+                Text(
+                    text = stringResource(R.string.update_current_version, updateState.currentVersionName),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val availableVersionText = if (updateState.hasNewerVersion && updateState.availableRelease != null) {
+                    stringResource(R.string.update_available_version, updateState.availableRelease.versionName)
+                } else {
+                    stringResource(R.string.update_available_none)
+                }
+                Text(
+                    text = availableVersionText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (updateState.hasNewerVersion) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val lastCheckFormatted = formatUpdateDate(
+                    updateState.lastCheckUtc.ifBlank { settings.lastUpdateCheckUtc }
+                ).ifBlank { stringResource(R.string.update_last_check_never) }
+                Text(
+                    text = stringResource(R.string.update_last_check, lastCheckFormatted),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val statusLabel = when {
+                    updateState.checkStatus == UpdateCheckStatus.CHECKING -> stringResource(R.string.update_status_checking)
+                    updateState.hasNewerVersion && updateState.availableRelease != null ->
+                        stringResource(R.string.update_status_available, updateState.availableRelease.versionName)
+                    updateState.checkStatus == UpdateCheckStatus.UP_TO_DATE ||
+                        settings.lastUpdateStatus == UpdateCheckWorker.STATUS_UP_TO_DATE ->
+                        stringResource(R.string.update_status_up_to_date)
+                    updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR ||
+                        settings.lastUpdateStatus == UpdateCheckWorker.STATUS_ERROR ->
+                        stringResource(R.string.update_status_error)
+                    else -> stringResource(R.string.update_status_idle)
+                }
+                Text(
+                    text = stringResource(R.string.update_last_status, statusLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val checkUpdatesDesc = stringResource(R.string.action_check_app_updates_desc)
+                Button(
+                    onClick = onCheckAppUpdatesNow,
+                    enabled = updateState.checkStatus != UpdateCheckStatus.CHECKING,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("action_check_app_updates")
+                        .accessibleFocusRing()
+                        .semantics { contentDescription = checkUpdatesDesc },
+                ) {
+                    Text(stringResource(R.string.action_check_app_updates))
+                }
+                if (updateState.availableRelease != null) {
+                    OutlinedButton(
+                        onClick = onViewAppUpdateChangelog,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("action_view_update_changelog")
+                            .accessibleFocusRing(),
+                    ) {
+                        Text(stringResource(R.string.action_view_update_changelog))
+                    }
+                }
+
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.settings_catalog_heading))
+                Text(
+                    text = stringResource(
+                        R.string.settings_catalog_info,
+                        catalogStats.catalogVersion,
+                        catalogStats.totalStations,
+                        catalogStats.countryCount,
+                        catalogStats.cityCount,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val lastSyncFormatted = formatUpdateDate(settings.lastCatalogSyncUtc)
+                    .ifBlank { stringResource(R.string.update_last_check_never) }
+                Text(
+                    text = stringResource(R.string.catalog_last_sync_label, lastSyncFormatted),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onSyncCentralCatalogNow,
+                    enabled = !isRefreshingCatalog,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.catalog_sync_central_now))
+                }
+                OutlinedButton(
+                    onClick = onUpdateCatalogOta,
+                    enabled = !isUpdatingCatalogOta,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.catalog_ota_update))
+                }
+
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.settings_sync_heading))
+                Text(
+                    text = stringResource(R.string.settings_sync_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(
+                    onClick = onExportFavorites,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_export_favorites))
+                }
+                OutlinedButton(
+                    onClick = onExportFavoritesCsv,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_export_favorites_csv))
+                }
+                OutlinedButton(
+                    onClick = onImportFavorites,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_import_favorites))
+                }
+                OutlinedButton(
+                    onClick = onImportLocalStations,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_import_station_file))
+                }
+            }
+
+            SettingsCategory.SUBMIT_STATIONS -> {
+                LaunchedEffect(Unit) {
+                    if (stationSubmissions.isEmpty() && !isLoadingSubmissions) {
+                        onRefreshSubmissions()
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_submit_stations_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(
+                    onClick = onOpenSubmitStation,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("settings_submit_station_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.settings_submit_station_cta))
+                }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_submit_guide_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.accessibleHeading(),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_submit_guide_body),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_submit_review_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = { activeCategoryName = SettingsCategory.ADMIN_PROPOSALS.name },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(
+                        if (pendingProposalCount > 0) {
+                            "${stringResource(R.string.settings_cat_admin_proposals)} (${stringResource(R.string.admin_new_proposals_badge, pendingProposalCount)})"
+                        } else {
+                            stringResource(R.string.settings_cat_admin_proposals)
+                        }
+                    )
+                }
+                if (stationSubmissions.isNotEmpty()) {
+                    HorizontalDivider()
+                    SectionHeading(stringResource(R.string.settings_submit_public_status_heading))
+                    stationSubmissions.take(10).forEach { item ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "#${item.issueNumber} • ${item.stationName}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = "${item.country.ifBlank { "-" }} • ${statusLabelFor(item.status)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsCategory.ADMIN_PROPOSALS -> {
+                AdminProposalsSubScreen(
+                    submissions = stationSubmissions,
+                    isLoading = isLoadingSubmissions,
+                    error = submissionsError,
+                    onRefresh = onRefreshSubmissions,
+                    onPlayStream = onPlaySubmissionStream,
+                    onCheckStreamAndDuplicate = onCheckSubmissionStreamAndDuplicate,
+                )
+            }
+
+            SettingsCategory.ABOUT_APP -> {
+                Text(
+                    text = "${stringResource(R.string.app_name)} • ${stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.accessibleHeading(),
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_catalog_info,
+                        catalogStats.catalogVersion,
+                        catalogStats.totalStations,
+                        catalogStats.countryCount,
+                        catalogStats.cityCount,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.app_about_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/daretadija-code/dare-world-radio"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_open_windows_repo))
+                }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/daretadija-code/dare-world-radio-android"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_open_android_repo))
+                }
+            }
+
+            SettingsCategory.ABOUT_AUTHOR -> {
+                Text(
+                    text = stringResource(R.string.app_author),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.accessibleHeading(),
+                )
+                Text(
+                    text = stringResource(R.string.about_author_bio),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Dare988"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_author_telegram))
+                }
             }
         }
-        Button(
-            onClick = onToggleRecordingNow,
-            enabled = recordingState.isRecording || activeStation != null,
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun SettingsHubScreen(
+    pendingProposalCount: Int,
+    onOpenCategory: (SettingsCategory) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_heading),
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(
-                text = if (recordingState.isRecording) {
-                    stringResource(R.string.recording_stop)
+                .padding(bottom = 4.dp)
+                .accessibleHeading(),
+        )
+
+        val entries = listOf(
+            Triple(SettingsCategory.GENERAL, Icons.Rounded.Tune, stringResource(R.string.settings_cat_general_sub)),
+            Triple(SettingsCategory.LANGUAGE, Icons.Rounded.Language, stringResource(R.string.settings_cat_language_sub)),
+            Triple(SettingsCategory.PLAYBACK, Icons.Rounded.PlayCircleOutline, stringResource(R.string.settings_cat_playback_sub)),
+            Triple(SettingsCategory.ALARM, Icons.Rounded.Alarm, stringResource(R.string.settings_cat_alarm_sub)),
+            Triple(SettingsCategory.TIMER, Icons.Rounded.Timer, stringResource(R.string.settings_cat_timer_sub)),
+            Triple(SettingsCategory.NOTIFICATIONS, Icons.Rounded.Notifications, stringResource(R.string.settings_cat_notifications_sub)),
+            Triple(SettingsCategory.ACCESSIBILITY, Icons.Rounded.AccessibilityNew, stringResource(R.string.settings_cat_accessibility_sub)),
+            Triple(SettingsCategory.CATALOG_SYNC, Icons.Rounded.Sync, stringResource(R.string.settings_cat_catalog_sync_sub)),
+            Triple(SettingsCategory.SUBMIT_STATIONS, Icons.Rounded.AddCircleOutline, stringResource(R.string.settings_cat_submit_sub)),
+            Triple(
+                SettingsCategory.ADMIN_PROPOSALS,
+                Icons.Rounded.Inbox,
+                if (pendingProposalCount > 0) {
+                    stringResource(R.string.admin_new_proposals_badge, pendingProposalCount)
                 } else {
-                    stringResource(R.string.recording_start)
-                }
-            )
-        }
-        Text(
-            text = stringResource(R.string.recording_mode_label),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Column(modifier = Modifier.selectableGroup()) {
-            AccessibleRadioRow(
-                label = stringResource(R.string.recording_mode_single),
-                selected = settings.recordingMode == RecordingMode.SINGLE_FILE,
-                selectedState = selectedState,
-                notSelectedState = notSelectedState,
-                onSelect = { onSelectRecordingMode(RecordingMode.SINGLE_FILE) },
-            )
-            AccessibleRadioRow(
-                label = stringResource(R.string.recording_mode_split),
-                selected = settings.recordingMode == RecordingMode.SPLIT_BY_TRACK,
-                selectedState = selectedState,
-                notSelectedState = notSelectedState,
-                onSelect = { onSelectRecordingMode(RecordingMode.SPLIT_BY_TRACK) },
-            )
-        }
-        val folderDisplay = settings.recordingFolderUri.ifBlank {
-            stringResource(R.string.recording_folder_default)
-        }
-        Text(
-            text = stringResource(R.string.recording_folder_label, folderDisplay),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(
-            onClick = onChooseRecordingFolder,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.recording_choose_folder))
-        }
-
-        HorizontalDivider()
-
-        // 4f. Scheduled Recording Timer
-        SectionHeading(stringResource(R.string.rec_timer_heading))
-        Text(
-            text = if (scheduledRecordingConfig.enabled) {
-                stringResource(
-                    R.string.rec_timer_active_summary,
-                    scheduledRecordingConfig.stationName,
-                    scheduledRecordingConfig.formattedStartTime,
-                    scheduledRecordingConfig.durationMinutes,
-                )
-            } else {
-                stringResource(R.string.rec_timer_none)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (scheduledRecordingConfig.enabled) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
-        Text(
-            text = stringResource(
-                R.string.rec_timer_station_label,
-                activeStation?.name ?: scheduledRecordingConfig.stationName.ifBlank {
-                    stringResource(R.string.player_no_station)
+                    stringResource(R.string.settings_cat_admin_proposals_sub)
                 },
             ),
-            style = MaterialTheme.typography.bodySmall,
+            Triple(SettingsCategory.ABOUT_APP, Icons.Rounded.Info, stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)),
+            Triple(SettingsCategory.ABOUT_AUTHOR, Icons.Rounded.Person, stringResource(R.string.app_author)),
         )
+
+        entries.forEach { (cat, icon, subtitle) ->
+            val title = categoryTitle(cat)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .testTag("settings_cat_${cat.name.lowercase()}")
+                    .accessibleFocusRing()
+                    .clickable(role = Role.Button) { onOpenCategory(cat) }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "$title, $subtitle"
+                    },
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun AdminProposalsSubScreen(
+    submissions: List<GitHubStationSubmission>,
+    isLoading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+    onPlayStream: (GitHubStationSubmission) -> Unit,
+    onCheckStreamAndDuplicate: (GitHubStationSubmission, (StreamProbeResult, Boolean) -> Unit) -> Unit,
+) {
+    val context = LocalContext.current
+    var searchText by rememberSaveable { mutableStateOf("") }
+    var countryFilter by rememberSaveable { mutableStateOf("") }
+    var statusFilterName by rememberSaveable { mutableStateOf("ALL") }
+    var sortNewestFirst by rememberSaveable { mutableStateOf(true) }
+    var selectedIssueNumber by rememberSaveable { mutableStateOf<Int?>(null) }
+    var checkSummary by remember { mutableStateOf<String?>(null) }
+    var checkingStream by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        onRefresh()
+    }
+
+    val pendingCount = remember(submissions) {
+        submissions.count { it.status == SubmissionStatus.PENDING }
+    }
+
+    val filtered = remember(submissions, searchText, countryFilter, statusFilterName, sortNewestFirst) {
+        val q = searchText.trim().lowercase()
+        val cf = countryFilter.trim().lowercase()
+        submissions.filter { item ->
+            val matchesStatus = when (statusFilterName) {
+                "PENDING" -> item.status == SubmissionStatus.PENDING
+                "REVIEWING" -> item.status == SubmissionStatus.REVIEWING
+                "APPROVED" -> item.status == SubmissionStatus.APPROVED
+                "REJECTED" -> item.status == SubmissionStatus.REJECTED
+                else -> true
+            }
+            val matchesQuery = q.isEmpty() ||
+                item.stationName.lowercase().contains(q) ||
+                item.city.lowercase().contains(q)
+            val matchesCountry = cf.isEmpty() || item.country.lowercase().contains(cf)
+            matchesStatus && matchesQuery && matchesCountry
+        }.let { list ->
+            if (sortNewestFirst) list.sortedByDescending { it.createdAtUtc }
+            else list.sortedBy { it.createdAtUtc }
+        }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.admin_new_proposals_badge, pendingCount),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.politeLiveRegion(),
+            )
+            OutlinedButton(
+                onClick = onRefresh,
+                enabled = !isLoading,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .accessibleFocusRing(),
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
+                Text(stringResource(R.string.admin_refresh_btn))
+            }
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.admin_github_auth_notice),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    OutlinedTextField(
+        value = searchText,
+        onValueChange = { searchText = it },
+        label = { Text(stringResource(R.string.admin_search_station_hint)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = countryFilter,
+        onValueChange = { countryFilter = it },
+        label = { Text(stringResource(R.string.admin_filter_country_hint)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val filters = listOf(
+            "ALL" to R.string.admin_filter_all,
+            "PENDING" to R.string.admin_status_pending,
+            "REVIEWING" to R.string.admin_status_reviewing,
+            "APPROVED" to R.string.admin_status_approved,
+            "REJECTED" to R.string.admin_status_rejected,
+        )
+        filters.forEach { (key, resId) ->
+            item(key = key) {
+                FilterChip(
+                    selected = statusFilterName == key,
+                    onClick = { statusFilterName = key },
+                    label = { Text(stringResource(resId)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+        item(key = "sort_toggle") {
+            FilterChip(
+                selected = !sortNewestFirst,
+                onClick = { sortNewestFirst = !sortNewestFirst },
+                label = {
+                    Text(
+                        if (sortNewestFirst) stringResource(R.string.admin_sort_newest)
+                        else stringResource(R.string.admin_sort_oldest)
+                    )
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+
+    if (isLoading) {
+        Row(
+            modifier = Modifier.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = recTimerTimeText,
-                onValueChange = { recTimerTimeText = it.take(5) },
-                label = { Text(stringResource(R.string.rec_timer_start_time_label)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = recTimerDurationText,
-                onValueChange = { recTimerDurationText = it.filter(Char::isDigit).take(3) },
-                label = { Text(stringResource(R.string.rec_timer_duration_label)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
+            CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+            Text(stringResource(R.string.admin_loading_proposals))
         }
-        Button(
-            onClick = {
-                val (h, m) = parseHourMinute(recTimerTimeText, 21, 0)
-                val dur = recTimerDurationText.toIntOrNull()?.coerceIn(5, 360) ?: 60
-                onScheduleRecordingTimer(h, m, dur)
-            },
-            enabled = activeStation != null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.rec_timer_schedule_btn))
-        }
-        if (scheduledRecordingConfig.enabled) {
-            OutlinedButton(
-                onClick = onCancelRecordingTimer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .accessibleFocusRing(),
-            ) {
-                Text(stringResource(R.string.rec_timer_cancel_btn))
-            }
-        }
+    }
 
-        HorizontalDivider()
-
-        // 4g. Radio Alarm
-        SectionHeading(stringResource(R.string.alarm_heading))
+    if (!error.isNullOrBlank()) {
         Text(
-            text = if (alarmConfig.enabled) {
-                val repeatText = if (alarmConfig.repeatDaily) {
-                    stringResource(R.string.alarm_daily_label)
-                } else {
-                    stringResource(R.string.alarm_once_label)
-                }
-                stringResource(
-                    R.string.alarm_active_summary,
-                    alarmConfig.formattedTime,
-                    alarmConfig.stationName,
-                    repeatText,
-                )
-            } else {
-                stringResource(R.string.alarm_none)
-            },
+            text = stringResource(R.string.admin_load_error, error),
+            color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (alarmConfig.enabled) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
-        Text(
-            text = stringResource(
-                R.string.alarm_station_label,
-                activeStation?.name ?: alarmConfig.stationName.ifBlank {
-                    stringResource(R.string.player_no_station)
-                },
-            ),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        OutlinedTextField(
-            value = alarmTimeText,
-            onValueChange = { alarmTimeText = it.take(5) },
-            label = { Text(stringResource(R.string.alarm_time_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        AccessibleSwitchRow(
-            title = stringResource(R.string.alarm_repeat_daily),
-            description = if (alarmRepeatDaily) {
-                stringResource(R.string.alarm_daily_label)
-            } else {
-                stringResource(R.string.alarm_once_label)
-            },
-            checked = alarmRepeatDaily,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = { alarmRepeatDaily = it },
-        )
-        val alarmVolLabel = stringResource(R.string.alarm_volume_label, alarmVolumePercent)
-        Text(text = alarmVolLabel, style = MaterialTheme.typography.bodyMedium)
-        Slider(
-            value = alarmVolumePercent.toFloat(),
-            onValueChange = { alarmVolumePercent = it.roundToInt().coerceIn(10, 100) },
-            valueRange = 10f..100f,
-            steps = 8,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = alarmVolLabel },
-        )
-        AccessibleSwitchRow(
-            title = stringResource(R.string.alarm_gradual_volume),
-            description = stringResource(R.string.alarm_gradual_volume),
-            checked = alarmGradual,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = { alarmGradual = it },
-        )
-        Button(
-            onClick = {
-                val (h, m) = parseHourMinute(alarmTimeText, 7, 0)
-                onSetRadioAlarm(h, m, alarmRepeatDaily, alarmVolumePercent, alarmGradual)
-            },
-            enabled = activeStation != null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.alarm_set_btn))
-        }
-        if (alarmConfig.enabled) {
-            OutlinedButton(
-                onClick = onCancelRadioAlarm,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .accessibleFocusRing(),
-            ) {
-                Text(stringResource(R.string.alarm_cancel_btn))
-            }
-        }
-
-        HorizontalDivider()
-
-        // 5. Sleep Timer
-        SectionHeading(stringResource(R.string.settings_sleep_timer_heading))
-        if (sleepTimerRemainingSec > 0) {
-            Text(
-                text = stringResource(
-                    R.string.sleep_timer_remaining,
-                    formatDurationSeconds(sleepTimerRemainingSec),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Column(modifier = Modifier.selectableGroup()) {
-            val timerOptions = listOf(0, 15, 30, 45, 60)
-            timerOptions.forEach { mins ->
-                val label = if (mins == 0) {
-                    stringResource(R.string.sleep_timer_off)
-                } else {
-                    stringResource(R.string.sleep_timer_minutes, mins)
-                }
-                val isSelected = if (mins == 0) {
-                    sleepTimerRemainingSec == 0
-                } else {
-                    sleepTimerRemainingSec > 0 && sleepTimerSelectedMinutes == mins
-                }
-                AccessibleRadioRow(
-                    label = label,
-                    selected = isSelected,
-                    selectedState = selectedState,
-                    notSelectedState = notSelectedState,
-                    onSelect = { onSelectSleepTimer(mins) },
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        // 5b. Automatic App Updates (GitHub Releases)
-        SectionHeading(stringResource(R.string.settings_app_update_heading))
-        AccessibleSwitchRow(
-            title = stringResource(R.string.setting_auto_update_check),
-            description = stringResource(R.string.setting_auto_update_check_desc),
-            checked = settings.autoUpdateCheckEnabled,
-            stateOn = stateOn,
-            stateOff = stateOff,
-            onCheckedChange = onToggleAutoUpdateCheck,
-            tag = "setting_auto_update_switch",
-        )
-        Text(
-            text = stringResource(R.string.update_current_version, updateState.currentVersionName),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        val availableVersionText = if (updateState.hasNewerVersion && updateState.availableRelease != null) {
-            stringResource(R.string.update_available_version, updateState.availableRelease.versionName)
-        } else {
-            stringResource(R.string.update_available_none)
-        }
-        Text(
-            text = availableVersionText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (updateState.hasNewerVersion) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
-        val lastCheckFormatted = formatUpdateDate(
-            updateState.lastCheckUtc.ifBlank { settings.lastUpdateCheckUtc }
-        ).ifBlank { stringResource(R.string.update_last_check_never) }
-        Text(
-            text = stringResource(R.string.update_last_check, lastCheckFormatted),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val statusLabel = when {
-            updateState.checkStatus == UpdateCheckStatus.CHECKING ->
-                stringResource(R.string.update_status_checking)
-            updateState.hasNewerVersion && updateState.availableRelease != null ->
-                stringResource(R.string.update_status_available, updateState.availableRelease.versionName)
-            updateState.checkStatus == UpdateCheckStatus.UP_TO_DATE ||
-                settings.lastUpdateStatus == UpdateCheckWorker.STATUS_UP_TO_DATE ->
-                stringResource(R.string.update_status_up_to_date)
-            updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR ||
-                settings.lastUpdateStatus == UpdateCheckWorker.STATUS_ERROR ->
-                stringResource(R.string.update_status_error)
-            else -> stringResource(R.string.update_status_idle)
-        }
-        Text(
-            text = stringResource(R.string.update_last_status, statusLabel),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val checkUpdatesDesc = stringResource(R.string.action_check_app_updates_desc)
-        Button(
-            onClick = onCheckAppUpdatesNow,
-            enabled = updateState.checkStatus != UpdateCheckStatus.CHECKING,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("action_check_app_updates")
-                .accessibleFocusRing()
-                .semantics { contentDescription = checkUpdatesDesc },
-        ) {
-            Text(stringResource(R.string.action_check_app_updates))
-        }
-        if (updateState.availableRelease != null) {
-            val changelogDesc = stringResource(
-                R.string.action_view_update_changelog_desc,
-                updateState.availableRelease.versionName,
-            )
-            OutlinedButton(
-                onClick = onViewAppUpdateChangelog,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("action_view_update_changelog")
-                    .accessibleFocusRing()
-                    .semantics { contentDescription = changelogDesc },
-            ) {
-                Text(stringResource(R.string.action_view_update_changelog))
-            }
-        }
-
-        HorizontalDivider()
-
-        // 6. Full Catalog Info & SHA-256 OTA Update
-        SectionHeading(stringResource(R.string.settings_catalog_heading))
-        Text(
-            text = stringResource(
-                R.string.settings_catalog_info,
-                catalogStats.catalogVersion,
-                catalogStats.totalStations,
-                catalogStats.countryCount,
-                catalogStats.cityCount,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.catalog_ota_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = onUpdateCatalogOta,
-            enabled = !isUpdatingCatalogOta,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.catalog_ota_update))
-        }
-
-        HorizontalDivider()
-
-        // 7. Windows & Android Favorites Sync + CSV / M3U / PLS Universal Import
-        SectionHeading(stringResource(R.string.settings_sync_heading))
-        Text(
-            text = stringResource(R.string.settings_sync_desc),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.settings_sync_formats_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = onExportFavorites,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.action_export_favorites))
-        }
-        OutlinedButton(
-            onClick = onExportFavoritesCsv,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.action_export_favorites_csv))
-        }
-        OutlinedButton(
-            onClick = onImportFavorites,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .accessibleFocusRing(),
-        ) {
-            Text(stringResource(R.string.action_import_favorites))
-        }
-
-        HorizontalDivider()
-
-        // 8. Keyboard & TalkBack navigation summary
-        SectionHeading(stringResource(R.string.settings_keyboard_heading))
-        Text(
-            text = stringResource(R.string.settings_keyboard_hint),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        HorizontalDivider()
-
-        // 9. About Dare World Radio 2.8.0 / Darko Tadić
-        SectionHeading(stringResource(R.string.app_about_heading))
-        Text(
-            text = "${stringResource(R.string.app_name)} • ${stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)}",
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Text(
-            text = stringResource(R.string.app_author),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.app_about_summary),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 16.dp),
         )
     }
+
+    if (!isLoading && filtered.isEmpty()) {
+        Text(
+            text = stringResource(R.string.admin_no_proposals),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    val openUrl: (String) -> Unit = { url ->
+        if (url.isNotBlank()) {
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    filtered.forEach { item ->
+        val isExpanded = selectedIssueNumber == item.issueNumber
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    selectedIssueNumber = if (isExpanded) null else item.issueNumber
+                    checkSummary = null
+                },
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "#${item.issueNumber} • ${item.stationName}",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = "${item.country.ifBlank { "-" }}${if (item.city.isNotBlank()) " • ${item.city}" else ""} • ${statusLabelFor(item.status)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (isExpanded) {
+                    HorizontalDivider()
+                    if (item.streamUrl.isNotBlank()) {
+                        Text(text = "Stream: ${item.streamUrl}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (item.genre.isNotBlank()) {
+                        Text(text = "${stringResource(R.string.submit_field_genre)}: ${item.genre}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (item.website.isNotBlank()) {
+                        Text(text = "${stringResource(R.string.submit_field_website)}: ${item.website}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (item.notes.isNotBlank()) {
+                        Text(text = "${stringResource(R.string.submit_field_notes)}: ${item.notes}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        text = "${item.platform} • ${formatUpdateDate(item.createdAtUtc)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (!checkSummary.isNullOrBlank()) {
+                        Text(
+                            text = checkSummary!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.politeLiveRegion(),
+                        )
+                    }
+
+                    val checkOkFmt = stringResource(R.string.admin_check_result_ok)
+                    val checkFailFmt = stringResource(R.string.admin_check_result_fail)
+                    val dupYes = stringResource(R.string.admin_check_duplicate_yes)
+                    val dupNo = stringResource(R.string.admin_check_duplicate_no)
+
+                    OutlinedButton(
+                        onClick = {
+                            checkingStream = true
+                            onCheckStreamAndDuplicate(item) { probe, isDup ->
+                                checkingStream = false
+                                val streamPart = if (probe.reachable) {
+                                    "$checkOkFmt (HTTP ${probe.statusCode}, ${probe.contentType.ifBlank { "audio" }})"
+                                } else {
+                                    "$checkFailFmt (${probe.errorMessage.ifBlank { "HTTP ${probe.statusCode}" }})"
+                                }
+                                val dupPart = if (isDup) dupYes else dupNo
+                                checkSummary = "$streamPart • $dupPart"
+                            }
+                        },
+                        enabled = !checkingStream,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Text(stringResource(R.string.admin_check_stream_dup_btn))
+                    }
+
+                    Button(
+                        onClick = { onPlayStream(item) },
+                        enabled = item.streamUrl.isNotBlank(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Text(stringResource(R.string.admin_play_stream_btn))
+                    }
+
+                    if (item.website.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = { openUrl(item.website) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.admin_open_website_btn))
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { openUrl(item.htmlUrl) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Text(stringResource(R.string.admin_open_github_issue_btn))
+                    }
+
+                    // Privileged admin actions open GitHub Issue in browser (GitHub authenticates the owner!)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { openUrl(item.htmlUrl) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.admin_action_reviewing))
+                        }
+                        Button(
+                            onClick = { openUrl(item.htmlUrl) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.admin_action_approve))
+                        }
+                        OutlinedButton(
+                            onClick = { openUrl(item.htmlUrl) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.admin_action_reject))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun statusLabelFor(status: SubmissionStatus): String = when (status) {
+    SubmissionStatus.PENDING -> stringResource(R.string.admin_status_pending)
+    SubmissionStatus.REVIEWING -> stringResource(R.string.admin_status_reviewing)
+    SubmissionStatus.APPROVED -> stringResource(R.string.admin_status_approved)
+    SubmissionStatus.REJECTED -> stringResource(R.string.admin_status_rejected)
+}
+
+@Composable
+private fun categoryTitle(category: SettingsCategory): String = when (category) {
+    SettingsCategory.GENERAL -> stringResource(R.string.settings_cat_general)
+    SettingsCategory.LANGUAGE -> stringResource(R.string.settings_cat_language)
+    SettingsCategory.PLAYBACK -> stringResource(R.string.settings_cat_playback)
+    SettingsCategory.ALARM -> stringResource(R.string.settings_cat_alarm)
+    SettingsCategory.TIMER -> stringResource(R.string.settings_cat_timer)
+    SettingsCategory.NOTIFICATIONS -> stringResource(R.string.settings_cat_notifications)
+    SettingsCategory.ACCESSIBILITY -> stringResource(R.string.settings_cat_accessibility)
+    SettingsCategory.CATALOG_SYNC -> stringResource(R.string.settings_cat_catalog_sync)
+    SettingsCategory.SUBMIT_STATIONS -> stringResource(R.string.settings_cat_submit)
+    SettingsCategory.ADMIN_PROPOSALS -> stringResource(R.string.settings_cat_admin_proposals)
+    SettingsCategory.ABOUT_APP -> stringResource(R.string.settings_cat_about_app)
+    SettingsCategory.ABOUT_AUTHOR -> stringResource(R.string.settings_cat_about_author)
 }
 
 private fun parseHourMinute(input: String, defaultHour: Int, defaultMinute: Int): Pair<Int, Int> {
@@ -909,15 +1634,9 @@ private fun AccessibleRadioRow(
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-        )
+        RadioButton(selected = selected, onClick = null)
         Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
             if (description.isNotEmpty()) {
                 Text(
                     text = description,
@@ -955,18 +1674,18 @@ private fun AccessibleSwitchRow(
             }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (description.isNotEmpty()) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-        )
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

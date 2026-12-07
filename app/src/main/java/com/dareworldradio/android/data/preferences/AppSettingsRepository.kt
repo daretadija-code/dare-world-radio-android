@@ -50,6 +50,9 @@ class AppSettingsRepository(private val context: Context) {
         val RECORDING_MODE = stringPreferencesKey("recording_mode")
         val RECORDING_FOLDER_URI = stringPreferencesKey("recording_folder_uri")
         val AUTO_UPDATE_CHECK = booleanPreferencesKey("auto_update_check_enabled")
+        val AUTO_CATALOG_UPDATE = booleanPreferencesKey("auto_catalog_update_enabled")
+        val SHOW_SONG_METADATA = booleanPreferencesKey("show_song_metadata")
+        val LAST_CATALOG_SYNC_UTC = stringPreferencesKey("last_catalog_sync_utc")
         val LAST_UPDATE_CHECK_UTC = stringPreferencesKey("last_update_check_utc")
         val LAST_UPDATE_STATUS = stringPreferencesKey("last_update_status")
         val LAST_AVAILABLE_VERSION = stringPreferencesKey("last_available_version")
@@ -94,6 +97,9 @@ class AppSettingsRepository(private val context: Context) {
             recordingMode = RecordingMode.fromName(prefs[Keys.RECORDING_MODE]),
             recordingFolderUri = prefs[Keys.RECORDING_FOLDER_URI] ?: "",
             autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+            autoCatalogUpdateEnabled = prefs[Keys.AUTO_CATALOG_UPDATE] ?: true,
+            showSongMetadata = prefs[Keys.SHOW_SONG_METADATA] ?: true,
+            lastCatalogSyncUtc = prefs[Keys.LAST_CATALOG_SYNC_UTC] ?: "",
             lastUpdateCheckUtc = prefs[Keys.LAST_UPDATE_CHECK_UTC] ?: "",
             lastUpdateStatus = prefs[Keys.LAST_UPDATE_STATUS] ?: "",
             lastAvailableVersion = prefs[Keys.LAST_AVAILABLE_VERSION] ?: "",
@@ -174,6 +180,18 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.AUTO_UPDATE_CHECK] = enabled }
+    }
+
+    suspend fun setAutoCatalogUpdateEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_CATALOG_UPDATE] = enabled }
+    }
+
+    suspend fun setShowSongMetadata(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SHOW_SONG_METADATA] = enabled }
+    }
+
+    suspend fun recordCatalogSyncUtc(utc: String) {
+        context.settingsDataStore.edit { it[Keys.LAST_CATALOG_SYNC_UTC] = utc }
     }
 
     suspend fun recordUpdateCheckResult(

@@ -92,7 +92,7 @@ data class CatalogStats(
     val continentCount: Int = 0,
     val countryCount: Int = 0,
     val cityCount: Int = 0,
-    val catalogVersion: String = "2.8.1",
+    val catalogVersion: String = "3.0.0",
 )
 
 data class CatalogManifest(
@@ -109,6 +109,11 @@ data class CatalogManifest(
     val downloadUrl: String = "",
 )
 
+enum class StationSortOrder {
+    POPULARITY,
+    NAME_ASC,
+}
+
 data class BrowseFilter(
     val continent: String? = null,
     val country: String? = null,
@@ -120,6 +125,7 @@ data class BrowseFilter(
     val diasporaOnly: Boolean = false,
     val xyuGroupExpanded: Boolean = false,
     val recentlyAddedOnly: Boolean = false,
+    val sortOrder: StationSortOrder = StationSortOrder.POPULARITY,
 ) {
     val isEmpty: Boolean
         get() = continent == null &&
@@ -248,6 +254,40 @@ data class FavoriteCategory(
 )
 
 @Immutable
+data class DeletedFavoriteEntry(
+    val id: Long = 0L,
+    val stationUuid: String,
+    val categoryId: String = FavoriteStation.DEFAULT_CATEGORY_ID,
+    val snapshotName: String,
+    val snapshotUrl: String,
+    val snapshotCountry: String = "",
+    val snapshotCity: String = "",
+    val snapshotTags: String = "",
+    val snapshotLanguage: String = "",
+    val snapshotCodec: String = "",
+    val snapshotBitrate: Int = 0,
+    val snapshotFavicon: String = "",
+    val deletedAtUtc: String,
+) {
+    fun toFavoriteStation(restoredAtUtc: String): FavoriteStation = FavoriteStation(
+        stationUuid = stationUuid,
+        categoryId = categoryId.ifBlank { FavoriteStation.DEFAULT_CATEGORY_ID },
+        sortOrder = 0,
+        addedAtUtc = restoredAtUtc,
+        updatedAtUtc = restoredAtUtc,
+        snapshotName = snapshotName,
+        snapshotUrl = snapshotUrl,
+        snapshotCountry = snapshotCountry,
+        snapshotCity = snapshotCity,
+        snapshotTags = snapshotTags,
+        snapshotLanguage = snapshotLanguage,
+        snapshotCodec = snapshotCodec,
+        snapshotBitrate = snapshotBitrate,
+        snapshotFavicon = snapshotFavicon,
+    )
+}
+
+@Immutable
 data class RecentStationEntry(
     val id: Long = 0L,
     val stationUuid: String,
@@ -366,6 +406,9 @@ data class AppSettings(
     val recordingMode: RecordingMode = RecordingMode.SINGLE_FILE,
     val recordingFolderUri: String = "",
     val autoUpdateCheckEnabled: Boolean = true,
+    val autoCatalogUpdateEnabled: Boolean = true,
+    val showSongMetadata: Boolean = true,
+    val lastCatalogSyncUtc: String = "",
     val lastUpdateCheckUtc: String = "",
     val lastUpdateStatus: String = "",
     val lastAvailableVersion: String = "",

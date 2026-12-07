@@ -513,11 +513,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     ): List<RadioStation> {
         val queryNorm = TextNormalizer.normalize(inlineQuery)
         val (whereClause, args) = buildWhereForFilter(filter, queryNorm)
-        val orderBy = if (filter.recentlyAddedOnly) {
-            "ORDER BY added_at_utc DESC, votes DESC, name_lower ASC"
-        } else {
-            // Matches idx_stations_votes / idx_stations_country_votes / idx_stations_country_city_votes directly!
-            "ORDER BY votes DESC, name_lower ASC"
+        val orderBy = when {
+            filter.recentlyAddedOnly -> "ORDER BY added_at_utc DESC, votes DESC, name_lower ASC"
+            filter.sortOrder == com.dareworldradio.android.domain.model.StationSortOrder.NAME_ASC ->
+                "ORDER BY name_lower ASC, votes DESC"
+            else -> "ORDER BY votes DESC, name_lower ASC"
         }
         args.add(limit.coerceAtLeast(1).toString())
         args.add(offset.coerceAtLeast(0).toString())

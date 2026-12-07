@@ -1,18 +1,31 @@
 package com.dareworldradio.android
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dareworldradio.android.data.update.UpdateCheckWorker
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.ui.DareRadioRootScreen
 import com.dareworldradio.android.ui.RadioViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+
+data class IncomingImportRequest(
+    val uri: Uri? = null,
+    val sharedText: String? = null,
+    val id: Long = System.nanoTime(),
+)
 
 class MainActivity : ComponentActivity() {
+
+    private val incomingImportFlow = MutableStateFlow<IncomingImportRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -20,9 +33,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val container = (application as DareRadioApp).container
-        if (intent?.getBooleanExtra(UpdateCheckWorker.EXTRA_OPEN_UPDATE_DIALOG, false) == true) {
-            container.appUpdateManager.openUpdateDialog()
-        }
+        handleIncomingIntent(intent, container)
 
         setContent {
             val radioViewModel: RadioViewModel = viewModel(
@@ -36,15 +47,49 @@ class MainActivity : ComponentActivity() {
                     radioAlarmManager = container.radioAlarmManager,
                 )
             )
-            DareRadioRootScreen(viewModel = radioViewModel)
+            val incomingImport by incomingImportFlow.collectAsStateWithLifecycle()
+            DareRadioRootScreen(
+                viewModel = radioViewModel,
+                incomingImportRequest = incomingImport,
+                onConsumeIncomingImport = { incomingImportFlow.value = null },
+            )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val container = (application as? DareRadioApp)?.container ?: return
+        handleIncomingIntent(intent, container)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?, container: AppContainer) {
+        if (intent == null) return
         if (intent.getBooleanExtra(UpdateCheckWorker.EXTRA_OPEN_UPDATE_DIALOG, false)) {
-            (application as? DareRadioApp)?.container?.appUpdateManager?.openUpdateDialog()
+            container.appUpdateManager.openUpdateDialog()
+        }
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data
+                if (uri != null) {
+                    incomingImportFlow.value = IncomingImportRequest(uri = uri)
+                }
+            }
+            Intent.ACTION_SEND -> {
+                val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+                if (streamUri != null || !sharedText.isNullOrBlank()) {
+                    incomingImportFlow.value = IncomingImportRequest(
+                        uri = streamUri,
+                        sharedText = sharedText,
+                    )
+                }
+            }
         }
     }
 

@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.dareworldradio.android.domain.model.DeletedFavoriteEntry
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 import com.dareworldradio.android.domain.model.RadioStation
@@ -103,6 +104,27 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_played_at ON listening_history(played_at_utc DESC);")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_uuid ON listening_history(station_uuid);")
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS deleted_favorites_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                station_uuid TEXT NOT NULL,
+                category_id TEXT NOT NULL DEFAULT 'default',
+                snapshot_name TEXT NOT NULL DEFAULT '',
+                snapshot_url TEXT NOT NULL DEFAULT '',
+                snapshot_country TEXT NOT NULL DEFAULT '',
+                snapshot_city TEXT NOT NULL DEFAULT '',
+                snapshot_tags TEXT NOT NULL DEFAULT '',
+                snapshot_language TEXT NOT NULL DEFAULT '',
+                snapshot_codec TEXT NOT NULL DEFAULT '',
+                snapshot_bitrate INTEGER NOT NULL DEFAULT 0,
+                snapshot_favicon TEXT NOT NULL DEFAULT '',
+                deleted_at_utc TEXT NOT NULL
+            );
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_deleted_favorites_at ON deleted_favorites_history(deleted_at_utc DESC);")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -231,8 +253,159 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
         writableDatabase.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    fun removeFavorite(stationUuid: String) {
-        writableDatabase.delete("favorites", "station_uuid = ?", arrayOf(stationUuid))
+    /** Inserts a newly added favorite at the very TOP (sort_order = 0), shifting existing favorites down by 1. */
+    fun insertFavoriteAtTop(favorite: FavoriteStation) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("UPDATE favorites SET sort_order = sort_order + 1")
+            val values = ContentValues().apply {
+                put("station_uuid", favorite.stationUuid)
+                put("category_id", favorite.categoryId)
+                put("sort_order", 0)
+                put("added_at_utc", favorite.addedAtUtc)
+                put("updated_at_utc", favorite.updatedAtUtc)
+                put("snapshot_name", favorite.snapshotName)
+                put("snapshot_url", favorite.snapshotUrl)
+                put("snapshot_country", favorite.snapshotCountry)
+                put("snapshot_city", favorite.snapshotCity)
+                put("snapshot_tags", favorite.snapshotTags)
+                put("snapshot_language", favorite.snapshotLanguage)
+                put("snapshot_codec", favorite.snapshotCodec)
+                put("snapshot_bitrate", favorite.snapshotBitrate)
+                put("snapshot_favicon", favorite.snapshotFavicon)
+            }
+            db.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun removeFavorite(stationUuid: String, deletedAtUtc: String? = null) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (!deletedAtUtc.isNullOrBlank()) {
+                db.rawQuery(
+                    "SELECT * FROM favorites WHERE station_uuid = ? LIMIT 1",
+                    arrayOf(stationUuid),
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val favIdx = cursor.getColumnIndex("snapshot_favicon")
+                        val archive = ContentValues().apply {
+                            put("station_uuid", cursor.getString(cursor.getColumnIndexOrThrow("station_uuid")))
+                            put("category_id", cursor.getString(cursor.getColumnIndexOrThrow("category_id")))
+                            put("snapshot_name", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_name")))
+                            put("snapshot_url", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_url")))
+                            put("snapshot_country", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_country")))
+                            put("snapshot_city", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_city")))
+                            put("snapshot_tags", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_tags")))
+                            put("snapshot_language", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_language")))
+                            put("snapshot_codec", cursor.getString(cursor.getColumnIndexOrThrow("snapshot_codec")))
+                            put("snapshot_bitrate", cursor.getInt(cursor.getColumnIndexOrThrow("snapshot_bitrate")))
+                            put("snapshot_favicon", if (favIdx >= 0 && !cursor.isNull(favIdx)) cursor.getString(favIdx) else "")
+                            put("deleted_at_utc", deletedAtUtc)
+                        }
+                        db.insert("deleted_favorites_history", null, archive)
+                    }
+                }
+            }
+            db.delete("favorites", "station_uuid = ?", arrayOf(stationUuid))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun purgeExpiredDeletedFavorites(cutoffUtc: String): Int =
+        writableDatabase.delete("deleted_favorites_history", "deleted_at_utc < ?", arrayOf(cutoffUtc))
+
+    fun getDeletedFavoritesHistory(): List<DeletedFavoriteEntry> {
+        val list = mutableListOf<DeletedFavoriteEntry>()
+        readableDatabase.rawQuery(
+            "SELECT * FROM deleted_favorites_history ORDER BY deleted_at_utc DESC, id DESC",
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val favIdx = cursor.getColumnIndex("snapshot_favicon")
+                list.add(
+                    DeletedFavoriteEntry(
+                        id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
+                        stationUuid = cursor.getString(cursor.getColumnIndexOrThrow("station_uuid")),
+                        categoryId = cursor.getString(cursor.getColumnIndexOrThrow("category_id")),
+                        snapshotName = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_name")),
+                        snapshotUrl = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_url")),
+                        snapshotCountry = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_country")),
+                        snapshotCity = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_city")),
+                        snapshotTags = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_tags")),
+                        snapshotLanguage = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_language")),
+                        snapshotCodec = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_codec")),
+                        snapshotBitrate = cursor.getInt(cursor.getColumnIndexOrThrow("snapshot_bitrate")),
+                        snapshotFavicon = if (favIdx >= 0 && !cursor.isNull(favIdx)) cursor.getString(favIdx) else "",
+                        deletedAtUtc = cursor.getString(cursor.getColumnIndexOrThrow("deleted_at_utc")),
+                    )
+                )
+            }
+        }
+        return list
+    }
+
+    fun restoreDeletedFavorite(entryId: Long, restoredAtUtc: String): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val entry = db.rawQuery(
+                "SELECT * FROM deleted_favorites_history WHERE id = ? LIMIT 1",
+                arrayOf(entryId.toString()),
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) return false
+                val favIdx = cursor.getColumnIndex("snapshot_favicon")
+                DeletedFavoriteEntry(
+                    id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
+                    stationUuid = cursor.getString(cursor.getColumnIndexOrThrow("station_uuid")),
+                    categoryId = cursor.getString(cursor.getColumnIndexOrThrow("category_id")),
+                    snapshotName = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_name")),
+                    snapshotUrl = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_url")),
+                    snapshotCountry = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_country")),
+                    snapshotCity = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_city")),
+                    snapshotTags = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_tags")),
+                    snapshotLanguage = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_language")),
+                    snapshotCodec = cursor.getString(cursor.getColumnIndexOrThrow("snapshot_codec")),
+                    snapshotBitrate = cursor.getInt(cursor.getColumnIndexOrThrow("snapshot_bitrate")),
+                    snapshotFavicon = if (favIdx >= 0 && !cursor.isNull(favIdx)) cursor.getString(favIdx) else "",
+                    deletedAtUtc = cursor.getString(cursor.getColumnIndexOrThrow("deleted_at_utc")),
+                )
+            }
+            db.execSQL("UPDATE favorites SET sort_order = sort_order + 1")
+            val fav = entry.toFavoriteStation(restoredAtUtc)
+            val values = ContentValues().apply {
+                put("station_uuid", fav.stationUuid)
+                put("category_id", fav.categoryId)
+                put("sort_order", 0)
+                put("added_at_utc", fav.addedAtUtc)
+                put("updated_at_utc", fav.updatedAtUtc)
+                put("snapshot_name", fav.snapshotName)
+                put("snapshot_url", fav.snapshotUrl)
+                put("snapshot_country", fav.snapshotCountry)
+                put("snapshot_city", fav.snapshotCity)
+                put("snapshot_tags", fav.snapshotTags)
+                put("snapshot_language", fav.snapshotLanguage)
+                put("snapshot_codec", fav.snapshotCodec)
+                put("snapshot_bitrate", fav.snapshotBitrate)
+                put("snapshot_favicon", fav.snapshotFavicon)
+            }
+            db.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            db.delete("deleted_favorites_history", "id = ?", arrayOf(entryId.toString()))
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun permanentlyDeleteFavoriteHistory(entryId: Long) {
+        writableDatabase.delete("deleted_favorites_history", "id = ?", arrayOf(entryId.toString()))
     }
 
     fun replaceMergedFavorites(
@@ -390,6 +563,6 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
     companion object {
         const val DATABASE_NAME = "user_data.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
     }
 }

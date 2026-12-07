@@ -14,9 +14,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release tag (e.g. v2.8.2)'
+        description: 'Release tag (e.g. v3.0.0)'
         required: false
-        default: 'v2.8.2'
+        default: 'v3.0.0'
         type: string
 
 permissions:
@@ -262,21 +262,31 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Dodat i uživo verifikovan Sportsko Radio 90.3 FM (Skopsko Radio) — Severna Makedonija / Skoplje:**
-            - Ažuriran zvanični, uživo provereni strim sa sajta `sportskoradio903.com.mk` (`https://streaming.zemi.mk:8080/1;`, MP3 128 kbps stereo 44.1 kHz, Shoutcast DNAS v2.6.1).
-            - Stanica je smeštena u kategoriju **Severna Makedonija → Skoplje**, sa jasnim nazivom **`Sportsko Radio 90.3 FM (Skopsko Radio)`** kako bi bila trenutno dostupna pri pretrazi i za *„Skopsko Radio“* i za *„Sportsko Radio 90.3“*, uz potpunu podršku za omiljene i TalkBack.
-            - Kompozitni indeksi performansi su unapred ugrađeni u sam katalog za još brže hladno pokretanje na starijim telefonima.
-          - **Uključuje sve optimizacije performansi iz v2.8.1** (R8 optimizacija, `AsyncImage`, LRU keš, inkrementalna paginacija 500–2.000+ stanica, brz prikaz *Stanice* / *Gradovi*) i sve funkcionalnosti iz v2.8.0.
+          - **Zajednički centralni katalog v3.0.0 (identičan sa Windows verzijom 3.0.0):**
+            - 63.244 proverene stanice, 232 države, 3.875 gradova, bez duplikata.
+            - **Crna Gora** pravilno prikazana u EX-YU grupi (umesto „Montenegro“), bez ponavljanja EX-YU država u svetskoj listi.
+            - Dodate i uživo verifikovane slovenačke stanice (**Radio Kranj**, **Radio 1 Slovenija**, **Val 202**, **Radio Prvi**, **Radio Ars**, **Radio Aktual**, **Radio Veseljak**, **Radio Celje**, **Radio Ptuj**, **Radio Triglav**) i **Sportsko Radio 90.3 FM (Skopsko Radio)**.
+          - **Sistem za predlaganje i administraciju radio-stanica bez servera (GitHub Issues):**
+            - Dugme **„Dodaj radio-stanicu“** na početnom ekranu sa validacijom, pregledom pre slanja i popunjenom GitHub formom.
+            - Sekcije **„Slanje radio-stanica“** i **„Predlozi radio-stanica“** u podešavanjima sa pretragom, filterima, proverom strima i duplikata i reprodukcijom strima (bez ugrađenih tokena ili lozinki).
+          - **Potpuno nova kategorisana Podešavanja (Android):**
+            - 11 jasnih kategorija (*Opšta podešavanja, Jezik, Reprodukcija, Alarm, Tajmer, Obaveštenja, Pristupačnost, Katalog i sinhronizacija, Slanje radio-stanica / Predlozi, O aplikaciji, O autoru*) sa jasnim dugmetom **„Nazad“** u gornjem levom uglu i sistemskim gestom Nazad.
+          - **Omiljene stanice i Istorija obrisanih (30 dana):**
+            - Novododate omiljene stanice se odmah pojavljuju na vrhu liste.
+            - Obrisane omiljene stanice se čuvaju 30 dana uz mogućnost vraćanja ili trajnog brisanja.
+          - **Uvoz stanica (M3U, M3U8, JSON, CSV) + Share Intent:** uvoz kao lokalnih korisničkih stanica sa proverom duplikata, uključujući direktno deljenje fajla iz drugih aplikacija.
+          - **Odvojene opcije za automatsko ažuriranje aplikacije i kataloga**, prikaz vremena poslednje sinhronizacije i prekidač za prikaz naziva pesme i izvođača (ICY metapodaci).
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Verified Sportsko Radio 90.3 FM (Skopsko Radio) — North Macedonia / Skopje:**
-            - Verified official live stream from `sportskoradio903.com.mk` (`https://streaming.zemi.mk:8080/1;`, MP3 128 kbps stereo 44.1 kHz).
-            - Placed in **North Macedonia → Skopje** as **`Sportsko Radio 90.3 FM (Skopsko Radio)`** so users find it immediately under either *Skopsko Radio* or *Sportsko Radio 90.3*, with full Favorites & TalkBack support.
-            - Pre-built composite SQLite performance indexes directly inside the bundled catalog for even faster cold starts on older devices.
-          - **Includes all v2.8.1 performance optimizations and v2.8.0 features.**
+          - **Unified Central Catalog v3.0.0 (identical SHA-256 with Windows v3.0.0):** 63,244 stations, 232 countries, 3,875 cities, zero duplicate URLs, localized **Crna Gora**, live-verified Slovenian stations (**Radio Kranj**, **Radio 1**, **Val 202**, **Radio Celje**, **Radio Ptuj**, **Radio Triglav**, etc.) and **Sportsko Radio 90.3 FM (Skopsko Radio)**.
+          - **Serverless Station Submission & Admin Proposals (GitHub Issues):** Home **"Add radio station"** button, **"Station submissions"**, and **"Station proposals"** with search/filters/stream & duplicate verification (zero embedded tokens).
+          - **Reorganized Categorized Android Settings Hub:** 11 dedicated pages with top-left **Back** button and system Back gesture.
+          - **Favorites Top-of-List + 30-Day Deleted Favorites History** with Restore & Permanent Delete.
+          - **M3U/M3U8/JSON/CSV Local Station Import + Android Share/View Intent** with duplicate check.
+          - **Separate Automatic App Updates & Automatic Catalog Updates toggles**, last sync timestamp, and ICY song metadata toggle.
 
           ---
 
