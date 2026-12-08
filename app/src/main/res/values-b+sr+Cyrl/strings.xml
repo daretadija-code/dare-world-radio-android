@@ -637,4 +637,12 @@
     <string name="whats_new_sec_shared">Заједничке измене (Windows и Android)</string>
     <string name="whats_new_sec_windows">Windows измене (Само Windows)</string>
     <string name="whats_new_sec_android">Android измене (Само Android)</string>
+    <string name="update_status_error_detail">Провера ажурирања није успела: %1$s</string>
+    <string name="update_direct_links_heading">Директни линкови за преузимање (ручно ажурирање)</string>
+    <string name="update_direct_download_android">Преузми најновију верзију за Android</string>
+    <string name="update_direct_download_windows">Преузми најновију верзију за Windows</string>
+    <string name="action_share_station_title">Подели радио-станицу</string>
+    <string name="action_share_station_desc">Подели радио-станицу %1$s</string>
+    <string name="share_open_in_app_label">Отвори у Dare World Radio</string>
+    <string name="announce_shared_station_opened">Отворена је дељена радио-станица: %1$s</string>
 </resources>

@@ -433,6 +433,8 @@ class MainActivityLaunchAndAccessibilityTest {
             )
             composeRule.onNodeWithTag("setting_auto_catalog_update_switch").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("action_check_app_updates").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_direct_download_android").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_direct_download_windows").performScrollTo().assertIsDisplayed()
 
             autoUpdateSwitch.performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 5_000L) {
@@ -589,14 +591,18 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.4.0) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.4.0")
+        // 3. Verify latest release (3.5.0) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.5.0")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.StateDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.4.0").assertExists()
+        assertFalse(
+            "Version header must NOT duplicate text with redundant contentDescription",
+            latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
+        )
+        composeRule.onNodeWithTag("whats_new_body_3.5.0").assertExists()
 
         // 4. Verify older release (3.2.0) is COLLAPSED by default, expands independently on tap, and collapses again
         val olderHeader = composeRule.onNodeWithTag("whats_new_header_3.2.0")
@@ -615,8 +621,13 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_view_all_btn").performScrollTo().assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("whats_new_body_3.2.0").assertExists()
 
-        // 6. Return to Settings hub via pinned top-left Back button
+        // 6. Return to Settings hub via pinned top-left Back button and verify zero duplicate ContentDescription
         composeRule.onNodeWithTag("settings_back_button").performClick()
-        composeRule.onNodeWithTag("settings_cat_whats_new").performScrollTo().assertIsDisplayed()
+        val whatsNewCat = composeRule.onNodeWithTag("settings_cat_whats_new")
+        whatsNewCat.performScrollTo().assertIsDisplayed()
+        assertFalse(
+            "Settings hub item must NOT duplicate merged Text with redundant contentDescription",
+            whatsNewCat.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
+        )
     }
 }

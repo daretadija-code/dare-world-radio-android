@@ -103,6 +103,7 @@ import com.dareworldradio.android.domain.model.TextScaleOption
 import com.dareworldradio.android.recording.IcyStreamTrackSplitter
 import com.dareworldradio.android.recording.RecordingUiState
 import com.dareworldradio.android.recording.ScheduledRecordingConfig
+import com.dareworldradio.android.ui.accessibility.PluralFormatter
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
@@ -355,15 +356,13 @@ fun SettingsScreen(
                         tag = "setting_exit_stop_completely",
                     )
                 }
-                val exitNowDesc = stringResource(R.string.action_exit_app_now_desc)
                 OutlinedButton(
                     onClick = onExitAppNow,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag("action_exit_app_now")
-                        .accessibleFocusRing()
-                        .semantics { contentDescription = exitNowDesc },
+                        .accessibleFocusRing(),
                 ) {
                     Text(stringResource(R.string.action_exit_app_now))
                 }
@@ -902,22 +901,27 @@ fun SettingsScreen(
                 )
                 val statusLabel = when {
                     updateState.checkStatus == UpdateCheckStatus.CHECKING -> stringResource(R.string.update_status_checking)
+                    updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR ->
+                        stringResource(R.string.update_status_error_detail, updateState.errorDetail.orEmpty().ifBlank { stringResource(R.string.update_status_error) })
                     updateState.hasNewerVersion && updateState.availableRelease != null ->
                         stringResource(R.string.update_status_available, updateState.availableRelease.versionName)
-                    updateState.checkStatus == UpdateCheckStatus.UP_TO_DATE ||
-                        settings.lastUpdateStatus == UpdateCheckWorker.STATUS_UP_TO_DATE ->
+                    updateState.checkStatus == UpdateCheckStatus.UP_TO_DATE ->
                         stringResource(R.string.update_status_up_to_date)
-                    updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR ||
-                        settings.lastUpdateStatus == UpdateCheckWorker.STATUS_ERROR ->
+                    settings.lastUpdateStatus == UpdateCheckWorker.STATUS_ERROR ->
                         stringResource(R.string.update_status_error)
+                    settings.lastUpdateStatus == UpdateCheckWorker.STATUS_UP_TO_DATE ->
+                        stringResource(R.string.update_status_up_to_date)
                     else -> stringResource(R.string.update_status_idle)
                 }
                 Text(
                     text = stringResource(R.string.update_last_status, statusLabel),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
-                val checkUpdatesDesc = stringResource(R.string.action_check_app_updates_desc)
                 Button(
                     onClick = onCheckAppUpdatesNow,
                     enabled = updateState.checkStatus != UpdateCheckStatus.CHECKING,
@@ -925,8 +929,7 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag("action_check_app_updates")
-                        .accessibleFocusRing()
-                        .semantics { contentDescription = checkUpdatesDesc },
+                        .accessibleFocusRing(),
                 ) {
                     Text(stringResource(R.string.action_check_app_updates))
                 }
@@ -943,16 +946,69 @@ fun SettingsScreen(
                     }
                 }
 
+                // Direct manual download links for Android & Windows (always visible in Updates section)
+                val androidDirectUrl = updateState.availableRelease?.apkDownloadUrl?.takeIf { it.isNotBlank() }
+                    ?: com.dareworldradio.android.data.update.GitHubReleaseChecker.ANDROID_LATEST_DOWNLOAD_URL
+                val windowsDirectUrl = com.dareworldradio.android.data.update.GitHubReleaseChecker.WINDOWS_LATEST_DOWNLOAD_URL
+                val openDirectUrl: (String) -> Unit = { url ->
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("update_direct_links_card"),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.update_direct_links_heading),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.accessibleHeading(),
+                        )
+                        OutlinedButton(
+                            onClick = { openDirectUrl(androidDirectUrl) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("settings_direct_download_android")
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.update_direct_download_android))
+                        }
+                        Text(
+                            text = androidDirectUrl,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = { openDirectUrl(windowsDirectUrl) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("settings_direct_download_windows")
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.update_direct_download_windows))
+                        }
+                        Text(
+                            text = windowsDirectUrl,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
                 HorizontalDivider()
                 SectionHeading(stringResource(R.string.settings_catalog_heading))
                 Text(
-                    text = stringResource(
-                        R.string.settings_catalog_info,
-                        catalogStats.catalogVersion,
-                        catalogStats.totalStations,
-                        catalogStats.countryCount,
-                        catalogStats.cityCount,
-                    ),
+                    text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.tag)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 val lastSyncFormatted = formatUpdateDate(settings.lastCatalogSyncUtc)
@@ -1122,13 +1178,7 @@ fun SettingsScreen(
                     modifier = Modifier.accessibleHeading(),
                 )
                 Text(
-                    text = stringResource(
-                        R.string.settings_catalog_info,
-                        catalogStats.catalogVersion,
-                        catalogStats.totalStations,
-                        catalogStats.countryCount,
-                        catalogStats.cityCount,
-                    ),
+                    text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.tag)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -1270,9 +1320,7 @@ private fun SettingsHubScreen(
                     .testTag("settings_cat_${cat.name.lowercase()}")
                     .accessibleFocusRing()
                     .clickable(role = Role.Button) { onOpenCategory(cat) }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "$title, $subtitle"
-                    },
+                    .semantics(mergeDescendants = true) {},
             ) {
                 Row(
                     modifier = Modifier
@@ -1724,7 +1772,7 @@ private fun WhatsNewCategoryContent(
                 if (showAllReleases) {
                     stringResource(R.string.whats_new_hide_older_btn)
                 } else {
-                    stringResource(R.string.whats_new_view_all_btn, filtered.size)
+                    "${stringResource(R.string.whats_new_view_all_short)} (${PluralFormatter.formatVersionsCount(filtered.size, languageTag)})"
                 }
             )
         }
@@ -1777,22 +1825,6 @@ private fun VersionReleaseCard(
     }
     val title = VersionHistoryRepository.localizedText(release.titleSr, release.titleEn, languageTag)
     val summary = VersionHistoryRepository.localizedText(release.summarySr, release.summaryEn, languageTag)
-    val headerDescription = buildString {
-        append("Dare World Radio ")
-        append(release.version)
-        append(", ")
-        append(release.releaseDate)
-        if (isLatest) {
-            append(", ")
-            append(latestBadge)
-        }
-        append(", ")
-        append(platformBadge)
-        if (title.isNotBlank()) {
-            append(". ")
-            append(title)
-        }
-    }
 
     Card(
         colors = CardDefaults.cardColors(
@@ -1822,7 +1854,6 @@ private fun VersionReleaseCard(
                         onClick = onToggleExpand,
                     )
                     .semantics(mergeDescendants = true) {
-                        contentDescription = headerDescription
                         stateDescription = if (isExpanded) expandedState else collapsedState
                     },
                 verticalAlignment = Alignment.CenterVertically,
@@ -1844,7 +1875,7 @@ private fun VersionReleaseCard(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "$platformBadge • ${if (isExpanded) expandedState else collapsedState}",
+                        text = platformBadge,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.secondary,
                     )

@@ -26,7 +26,8 @@ data class ReleaseCheckOutcome(
  */
 class GitHubReleaseChecker(
     private val releasesApiUrl: String = OFFICIAL_RELEASES_API_URL,
-    private val fallbackReleasesApiUrl: String? = FALLBACK_ANDROID_RELEASES_API_URL,
+    private val fallbackReleasesApiUrl: String? = FALLBACK_UNIFIED_RELEASES_API_URL,
+    private val directManifestFallbackUrl: String? = DIRECT_MANIFEST_FALLBACK_URL,
     private val textFetcher: (String) -> String = ::defaultHttpGetText,
 ) {
 
@@ -37,10 +38,7 @@ class GitHubReleaseChecker(
         runCatching {
             val parsedCandidates = fetchLatestCandidates()
             val latest = parsedCandidates.firstOrNull()
-                ?: return@runCatching ReleaseCheckOutcome(
-                    latestStableRelease = null,
-                    isUpdateAvailable = false,
-                )
+                ?: throw IOException("No valid stable Android release found on GitHub.")
 
             // Resolve SHA-256 and compatibility manifest when available
             val enriched = enrichReleaseMetadata(latest)
@@ -59,20 +57,59 @@ class GitHubReleaseChecker(
     }
 
     private fun fetchLatestCandidates(): List<ParsedGitHubRelease> {
-        var primaryError: Throwable? = null
-        val primary = runCatching { parseReleasesJson(textFetcher(releasesApiUrl)) }
-            .onFailure { primaryError = it }
-            .getOrNull()
-        if (!primary.isNullOrEmpty()) return primary
+        val merged = mutableListOf<ParsedGitHubRelease>()
+        var lastError: Throwable? = null
+
+        runCatching { parseReleasesJson(textFetcher(releasesApiUrl)) }
+            .onSuccess { merged.addAll(it) }
+            .onFailure { lastError = it }
 
         val fallbackUrl = fallbackReleasesApiUrl?.takeIf { it.isNotBlank() && it != releasesApiUrl }
         if (fallbackUrl != null) {
-            val fallback = runCatching { parseReleasesJson(textFetcher(fallbackUrl)) }.getOrNull()
-            if (!fallback.isNullOrEmpty()) return fallback
+            runCatching { parseReleasesJson(textFetcher(fallbackUrl)) }
+                .onSuccess { merged.addAll(it) }
+                .onFailure { if (lastError == null) lastError = it }
         }
 
-        if (primaryError != null) throw primaryError!!
-        return emptyList()
+        if (merged.isEmpty()) {
+            val manifestUrl = directManifestFallbackUrl?.takeIf { it.isNotBlank() }
+            if (manifestUrl != null) {
+                runCatching { textFetcher(manifestUrl) }
+                    .onSuccess { raw ->
+                        parseUpdateManifest(raw)?.let { m ->
+                            if (m.versionName.isNotBlank() && m.apkName.isNotBlank()) {
+                                val tag = "v${m.versionName}"
+                                merged.add(
+                                    ParsedGitHubRelease(
+                                        tagName = tag,
+                                        versionName = m.versionName,
+                                        publishedAtUtc = "",
+                                        changelog = "",
+                                        apkName = m.apkName,
+                                        apkDownloadUrl = "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/download/$tag/${m.apkName}",
+                                        apkSizeBytes = m.apkSizeBytes,
+                                        assetDigestSha256 = m.apkSha256,
+                                        sha256SumsDownloadUrl = "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/download/$tag/SHA256SUMS.txt",
+                                        manifestDownloadUrl = manifestUrl,
+                                        isPrerelease = false,
+                                        isDraft = false,
+                                        htmlUrl = "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/tag/$tag",
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    .onFailure { if (lastError == null) lastError = it }
+            }
+        }
+
+        if (merged.isEmpty()) {
+            throw (lastError ?: IOException("Unable to check for updates."))
+        }
+
+        return merged
+            .distinctBy { it.versionName to it.apkDownloadUrl }
+            .sortedWith { a, b -> compareSemanticVersions(b.versionName, a.versionName) }
     }
 
     private fun enrichReleaseMetadata(candidate: ParsedGitHubRelease): AppReleaseInfo {
@@ -164,11 +201,18 @@ class GitHubReleaseChecker(
         const val REPOSITORY_OWNER = "daretadija-code"
         const val UNIFIED_REPOSITORY_NAME = "dare-world-radio"
         const val REPOSITORY_NAME = "dare-world-radio-android"
+        const val ANDROID_LATEST_DOWNLOAD_URL =
+            "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/latest"
+        const val WINDOWS_LATEST_DOWNLOAD_URL =
+            "https://github.com/$REPOSITORY_OWNER/$UNIFIED_REPOSITORY_NAME/releases/latest"
         const val OFFICIAL_RELEASES_API_URL =
-            "https://api.github.com/repos/$REPOSITORY_OWNER/$UNIFIED_REPOSITORY_NAME/releases?per_page=15"
-        const val FALLBACK_ANDROID_RELEASES_API_URL =
             "https://api.github.com/repos/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases?per_page=15"
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.8.0"
+        const val FALLBACK_UNIFIED_RELEASES_API_URL =
+            "https://api.github.com/repos/$REPOSITORY_OWNER/$UNIFIED_REPOSITORY_NAME/releases?per_page=15"
+        const val FALLBACK_ANDROID_RELEASES_API_URL = OFFICIAL_RELEASES_API_URL
+        const val DIRECT_MANIFEST_FALLBACK_URL =
+            "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/latest/download/update-manifest.json"
+        private const val USER_AGENT = "DareWorldRadioAndroid/3.5.0"
         private val sha256HexRegex = Regex("^[0-9a-fA-F]{64}$")
         private val prereleaseTagSuffixRegex = Regex("-(alpha|beta|rc|dev|preview|snapshot)", RegexOption.IGNORE_CASE)
         private val nonAndroidExtensions = listOf(".exe", ".zip", ".msi", ".msix", ".dmg", ".deb", ".rpm", ".tar.gz")
@@ -347,6 +391,8 @@ class GitHubReleaseChecker(
                 readTimeout = 15_000
                 instanceFollowRedirects = true
                 setRequestProperty("Accept", "application/vnd.github+json, text/plain, application/json")
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Pragma", "no-cache")
                 setRequestProperty("User-Agent", USER_AGENT)
             }
             return try {

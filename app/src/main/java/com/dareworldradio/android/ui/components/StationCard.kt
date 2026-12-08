@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -53,6 +54,7 @@ import coil.request.ImageRequest
 import com.dareworldradio.android.R
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
+import com.dareworldradio.android.ui.share.StationShareHelper
 import com.dareworldradio.android.ui.theme.LocalIsHighContrast
 
 private val StationIconShape = RoundedCornerShape(8.dp)
@@ -68,6 +70,7 @@ data class StationCardLabels(
     val addFavTemplate: String,
     val removeFavTemplate: String,
     val copyUrlTemplate: String,
+    val shareStationTemplate: String,
     val moveCategoryLabel: String,
     val deleteCustomTemplate: String,
     val playingStateTemplate: String,
@@ -86,6 +89,7 @@ fun rememberStationCardLabels(): StationCardLabels {
     val addFavT = stringResource(R.string.action_add_favorite, "%s")
     val removeFavT = stringResource(R.string.action_remove_favorite, "%s")
     val copyUrlT = stringResource(R.string.action_copy_url_station, "%s")
+    val shareT = stringResource(R.string.action_share_station_desc, "%s")
     val moveCat = stringResource(R.string.favorites_move_category)
     val delCustomT = stringResource(R.string.action_delete_custom_station, "%s")
     val playingT = stringResource(R.string.state_playing, "%s")
@@ -96,7 +100,7 @@ fun rememberStationCardLabels(): StationCardLabels {
     val checkedSt = stringResource(R.string.bulk_state_checked)
     val uncheckedSt = stringResource(R.string.bulk_state_unchecked)
     return remember(
-        playT, stopT, addFavT, removeFavT, copyUrlT, moveCat, delCustomT, playingT, connectingT, favState,
+        playT, stopT, addFavT, removeFavT, copyUrlT, shareT, moveCat, delCustomT, playingT, connectingT, favState,
         checkT, uncheckT, checkedSt, uncheckedSt,
     ) {
         StationCardLabels(
@@ -105,6 +109,7 @@ fun rememberStationCardLabels(): StationCardLabels {
             addFavTemplate = addFavT,
             removeFavTemplate = removeFavT,
             copyUrlTemplate = copyUrlT,
+            shareStationTemplate = shareT,
             moveCategoryLabel = moveCat,
             deleteCustomTemplate = delCustomT,
             playingStateTemplate = playingT,
@@ -138,6 +143,7 @@ fun StationCard(
     onPlayOrStop: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onCopyStreamUrl: (RadioStation) -> Unit,
+    onShareStation: ((RadioStation) -> Unit)? = null,
     isChecked: Boolean = false,
     onToggleChecked: ((RadioStation) -> Unit)? = null,
     onMoveCategory: ((RadioStation) -> Unit)? = null,
@@ -147,6 +153,14 @@ fun StationCard(
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
+    val shareContext = LocalContext.current
+    val triggerShare: () -> Unit = {
+        if (onShareStation != null) {
+            onShareStation(station)
+        } else {
+            StationShareHelper.shareStation(shareContext, station)
+        }
+    }
 
     val playActionLabel = remember(station.name, isPlaying, isConnecting, labels) {
         val template = if (isPlaying || isConnecting) labels.stopTemplate else labels.playTemplate
@@ -162,6 +176,9 @@ fun StationCard(
     }
     val copyUrlActionLabel = remember(station.name, labels) {
         labels.copyUrlTemplate.replace("%s", station.name)
+    }
+    val shareActionLabel = remember(station.name, labels) {
+        labels.shareStationTemplate.replace("%s", station.name)
     }
     val deleteCustomLabel = if (onDeleteCustom != null) {
         remember(station.name, labels) { labels.deleteCustomTemplate.replace("%s", station.name) }
@@ -269,6 +286,12 @@ fun StationCard(
                                 true
                             }
                         )
+                        actions.add(
+                            CustomAccessibilityAction(shareActionLabel) {
+                                triggerShare()
+                                true
+                            }
+                        )
                         if (onMoveCategory != null) {
                             actions.add(
                                 CustomAccessibilityAction(labels.moveCategoryLabel) {
@@ -372,6 +395,20 @@ fun StationCard(
                         tint = MaterialTheme.colorScheme.error,
                     )
                 }
+            }
+
+            IconButton(
+                onClick = triggerShare,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("station_share_${station.stationUuid}")
+                    .accessibleFocusRing(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = shareActionLabel,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
 
             IconButton(

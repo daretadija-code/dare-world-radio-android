@@ -637,4 +637,12 @@
     <string name="whats_new_sec_shared">Shared changes (Windows &amp; Android)</string>
     <string name="whats_new_sec_windows">Windows changes (Windows only)</string>
     <string name="whats_new_sec_android">Android changes (Android only)</string>
+    <string name="update_status_error_detail">Update check failed: %1$s</string>
+    <string name="update_direct_links_heading">Direct download links (manual update)</string>
+    <string name="update_direct_download_android">Download latest version for Android</string>
+    <string name="update_direct_download_windows">Download latest version for Windows</string>
+    <string name="action_share_station_title">Share radio station</string>
+    <string name="action_share_station_desc">Share radio station %1$s</string>
+    <string name="share_open_in_app_label">Open in Dare World Radio</string>
+    <string name="announce_shared_station_opened">Opened shared radio station: %1$s</string>
 </resources>

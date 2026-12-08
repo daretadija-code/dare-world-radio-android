@@ -94,6 +94,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -129,7 +130,9 @@ import com.dareworldradio.android.domain.model.SearchScope
 import com.dareworldradio.android.domain.model.StationSortOrder
 import com.dareworldradio.android.domain.search.TextNormalizer
 import com.dareworldradio.android.domain.sync.FavoritesUniversalImporter
+import com.dareworldradio.android.ui.accessibility.PluralFormatter
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
+import com.dareworldradio.android.ui.share.StationShareHelper
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
@@ -538,6 +541,14 @@ private fun DareRadioScaffoldContent(
     LaunchedEffect(incomingImportRequest?.id) {
         val req = incomingImportRequest ?: return@LaunchedEffect
         onConsumeIncomingImport()
+        if (req.uri != null && StationShareHelper.DEEP_LINK_SCHEME.equals(req.uri.scheme, ignoreCase = true)) {
+            val sharedStation = StationShareHelper.parseDeepLink(req.uri.toString())
+            if (sharedStation != null) {
+                viewModel.onStationActivated(sharedStation, listOf(sharedStation))
+                viewModel.postAnnouncement(context.getString(R.string.announce_shared_station_opened, sharedStation.name))
+            }
+            return@LaunchedEffect
+        }
         runCatching {
             when {
                 req.uri != null -> {
@@ -1996,11 +2007,11 @@ private fun HomeCatalogSection(
                         modifier = Modifier.accessibleHeading(),
                     )
                     Text(
-                        text = stringResource(
-                            R.string.catalog_stats_summary,
-                            uiState.catalogStats.totalStations,
-                            uiState.catalogStats.countryCount,
-                            uiState.catalogStats.cityCount,
+                        text = PluralFormatter.formatCatalogStatsSummary(
+                            stations = uiState.catalogStats.totalStations,
+                            countries = uiState.catalogStats.countryCount,
+                            cities = uiState.catalogStats.cityCount,
+                            languageTag = languageTag,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2045,15 +2056,13 @@ private fun HomeCatalogSection(
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        val submitBtnDesc = stringResource(R.string.home_add_station_desc)
                         OutlinedButton(
                             onClick = onOpenSubmitStation,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .testTag("home_add_station_button")
-                                .accessibleFocusRing()
-                                .semantics { contentDescription = submitBtnDesc },
+                                .accessibleFocusRing(),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
@@ -2077,7 +2086,7 @@ private fun HomeCatalogSection(
                         ) { country ->
                             CatalogFolderCard(
                                 title = country.label,
-                                subtitle = stringResource(R.string.catalog_folder_stations_count, country.count),
+                                subtitle = PluralFormatter.formatStationCount(country.count, languageTag),
                                 onClick = {
                                     onOpenFolder(
                                         CatalogFolderNode.CountryFolder(
@@ -2096,7 +2105,7 @@ private fun HomeCatalogSection(
                                 CatalogFolderCard(
                                     title = stringResource(R.string.catalog_folder_exyu),
                                     subtitle = if (exYuCount > 0) {
-                                        stringResource(R.string.catalog_folder_stations_count, exYuCount)
+                                        PluralFormatter.formatStationCount(exYuCount, languageTag)
                                     } else {
                                         ""
                                     },
@@ -2107,9 +2116,9 @@ private fun HomeCatalogSection(
                         item(key = "folder_world_root", contentType = "folder") {
                             CatalogFolderCard(
                                 title = stringResource(R.string.catalog_folder_world),
-                                subtitle = stringResource(
-                                    R.string.catalog_folder_stations_count,
+                                subtitle = PluralFormatter.formatStationCount(
                                     uiState.continents.sumOf { it.count },
+                                    languageTag,
                                 ),
                                 onClick = { onOpenFolder(CatalogFolderNode.WorldContinents) },
                             )
@@ -2213,7 +2222,7 @@ private fun HomeCatalogSection(
                         ) { country ->
                             CatalogFolderCard(
                                 title = country.label,
-                                subtitle = stringResource(R.string.catalog_folder_stations_count, country.count),
+                                subtitle = PluralFormatter.formatStationCount(country.count, languageTag),
                                 onClick = {
                                     onOpenFolder(
                                         CatalogFolderNode.CountryFolder(
@@ -2236,7 +2245,7 @@ private fun HomeCatalogSection(
                     ) { continent ->
                         CatalogFolderCard(
                             title = localizedContinentLabel(continent.key),
-                            subtitle = stringResource(R.string.catalog_folder_stations_count, continent.count),
+                            subtitle = PluralFormatter.formatStationCount(continent.count, languageTag),
                             onClick = {
                                 onOpenFolder(CatalogFolderNode.ContinentCountries(continent.key))
                             },
@@ -2259,7 +2268,7 @@ private fun HomeCatalogSection(
                     ) { country ->
                         CatalogFolderCard(
                             title = country.label,
-                            subtitle = stringResource(R.string.catalog_folder_stations_count, country.count),
+                            subtitle = PluralFormatter.formatStationCount(country.count, languageTag),
                             onClick = {
                                 onOpenFolder(
                                     CatalogFolderNode.CountryFolder(
@@ -2314,7 +2323,7 @@ private fun HomeCatalogSection(
                         ) { city ->
                             CatalogFolderCard(
                                 title = city.label,
-                                subtitle = stringResource(R.string.catalog_folder_stations_count, city.count),
+                                subtitle = PluralFormatter.formatStationCount(city.count, languageTag),
                                 onClick = {
                                     onOpenFolder(
                                         CatalogFolderNode.CityStations(
@@ -2545,9 +2554,7 @@ private fun CatalogFolderCard(
             .heightIn(min = 52.dp)
             .accessibleFocusRing()
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                contentDescription = if (subtitle.isNotBlank()) "$title, $subtitle" else title
-            },
+            .semantics(mergeDescendants = true) {},
     ) {
         Row(
             modifier = Modifier
@@ -2793,8 +2800,9 @@ private fun SearchSection(
                     Text(stringResource(R.string.catalog_scroll_top))
                 }
             }
+            val searchLangTag = LocalConfiguration.current.locales[0]?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
             Text(
-                text = stringResource(R.string.search_results_count, results.size),
+                text = PluralFormatter.formatSearchResultsCount(results.size, searchLangTag),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -2898,8 +2906,9 @@ private fun FavoritesAndCustomSection(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.accessibleHeading(),
             )
+            val favLangTag = LocalConfiguration.current.locales[0]?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
             Text(
-                text = stringResource(R.string.favorites_count, favorites.size),
+                text = PluralFormatter.formatFavoritesCount(favorites.size, favLangTag),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),

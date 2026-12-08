@@ -1,8 +1,62 @@
 {
   "schemaVersion": 1,
   "updatedAtUtc": "2026-12-08T00:00:00Z",
-  "latestVersion": "3.4.0",
+  "latestVersion": "3.5.0",
   "releases": [
+    {
+      "version": "3.5.0",
+      "releaseDate": "2026-12-08",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "title": {
+        "sr": "Ispravka automatskog ažuriranja, deljenje radio-stanica, TalkBack/NVDA ispravke i slovenačka dvojina",
+        "en": "Auto-update fix & direct download links, Share Radio Station, TalkBack/NVDA fixes & Slovenian dual grammar"
+      },
+      "summary": {
+        "sr": "Ispravljena je greška sa automatskim ažuriranjem i dodati su direktni linkovi za preuzimanje (Windows i Android), uvedena je funkcija „Podeli radio-stanicu“ sa direktnim dareworldradio:// linkom na obe platforme, uklonjeno duplirano čitanje TalkBacka u Android podešavanjima, uvedena pravilna slovenačka dvojina i uklonjeno nepotrebno izgovaranje „Status obaveštenja“ na Windowsu.",
+        "en": "Fixed auto-update detection with direct Windows & Android download links, added cross-platform 'Share radio station' with dareworldradio:// deep links, removed Android TalkBack double-reading in Settings, added full Slovenian dual grammar, and removed extraneous 'Status obaveštenja' NVDA/JAWS announcements on Windows."
+      },
+      "entries": [
+        {
+          "category": "fixed",
+          "platform": "both",
+          "sr": "Ispravljen sistem automatskog ažuriranja na Androidu i Windowsu: aplikacija sada pouzdano proverava najnovije stabilno izdanje (sa zaštitom od keša i ograničenja GitHub API-ja) i nikada ne prikazuje da je ažurirana ako provera nije uspela.",
+          "en": "Fixed auto-update checks on Android and Windows: the app now reliably queries the newest stable release (with no-cache headers and rate-limit-free fallback) and never reports up-to-date when a check fails."
+        },
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Dodati direktni linkovi za ručno preuzimanje najnovijih verzija za Android i Windows direktno u sekciji Ažuriranja i u dijalogu za ažuriranje.",
+          "en": "Added direct manual download links for the latest Android and Windows releases inside the Updates screen and update dialog."
+        },
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Nova funkcija „Podeli radio-stanicu“ na Androidu i Windowsu: deli naziv stanice, državu, direktan strim, poseban dareworldradio:// link za otvaranje stanice u aplikaciji i linkove za preuzimanje aplikacije preko Telegrama, Vibera, WhatsAppa, SMS-a i drugih aplikacija.",
+          "en": "New 'Share radio station' feature on Android and Windows: shares station name, country, stream URL, a dareworldradio:// deep link that opens the station directly in the app, and app download links via Telegram, Viber, WhatsApp, SMS, email, or clipboard."
+        },
+        {
+          "category": "fixed",
+          "platform": "android",
+          "sr": "Uklonjeno duplirano izgovaranje stavki u Android podešavanjima i na karticama foldera uz TalkBack — svaka stavka se sada izgovara tačno jednom, jasno i pravilnim redosledom.",
+          "en": "Eliminated TalkBack double-reading on Android Settings items and folder cards — every item is now announced cleanly once in logical order."
+        },
+        {
+          "category": "fixed",
+          "platform": "android",
+          "sr": "Implementirana pravilna slovenačka gramatika za dvojinu (1 postaja, 2 postaji, 3 postaje, 4 postaje, 5 postaj; država/državi/države/držav; mesto/mesti/mesta/mest; različica/različici/različice/različic) u svim folderima i brojčanim oznakama.",
+          "en": "Implemented full Slovenian dual (dvojina) pluralization rules (1 postaja, 2 postaji, 3 postaje, 4 postaje, 5 postaj, plus countries, cities, favorites, and versions) across all folders and counters."
+        },
+        {
+          "category": "fixed",
+          "platform": "windows",
+          "sr": "Uklonjeno nepotrebno izgovaranje teksta „Status obaveštenja“ pre naziva države i drugih stavki u listama uz NVDA i JAWS, dok prava obaveštenja o akcijama (omiljene, greške, ažuriranje) ostaju potpuno pristupačna.",
+          "en": "Removed unnecessary 'Status obaveštenja' NVDA/JAWS announcement before country names and list items while keeping real action announcements (favorites, errors, updates) fully accessible."
+        }
+      ]
+    },
     {
       "version": "3.4.0",
       "releaseDate": "2026-12-08",

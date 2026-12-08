@@ -23,8 +23,8 @@ class Version330AndroidTests {
     @Test
     fun bundledVersionHistoryParsesAllRealReleasesChronologicallyNewestFirst() {
         val releases = VersionHistoryRepository.parseJson(readBundledHistoryJson())
-        assertTrue("Expected at least 20 real releases", releases.size >= 20)
-        assertEquals("3.4.0", releases.first().version)
+        assertTrue("Expected at least 21 real releases", releases.size >= 21)
+        assertEquals("3.5.0", releases.first().version)
         assertEquals("2.0.0", releases.last().version)
         releases.forEach { rel ->
             assertTrue("Release ${rel.version} must have date", rel.releaseDate.isNotBlank())

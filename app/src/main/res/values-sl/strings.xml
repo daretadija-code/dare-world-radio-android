@@ -637,4 +637,12 @@
     <string name="whats_new_sec_shared">Skupne spremembe (Windows in Android)</string>
     <string name="whats_new_sec_windows">Windows spremembe (Samo Windows)</string>
     <string name="whats_new_sec_android">Android spremembe (Samo Android)</string>
+    <string name="update_status_error_detail">Preverjanje posodobitev ni uspelo: %1$s</string>
+    <string name="update_direct_links_heading">Neposredne povezave za prenos (ročna posodobitev)</string>
+    <string name="update_direct_download_android">Prenesi najnovejšo različico za Android</string>
+    <string name="update_direct_download_windows">Prenesi najnovejšo različico za Windows</string>
+    <string name="action_share_station_title">Deli radijsko postajo</string>
+    <string name="action_share_station_desc">Deli radijsko postajo %1$s</string>
+    <string name="share_open_in_app_label">Odpri v Dare World Radio</string>
+    <string name="announce_shared_station_opened">Odprta deljena radijska postaja: %1$s</string>
 </resources>

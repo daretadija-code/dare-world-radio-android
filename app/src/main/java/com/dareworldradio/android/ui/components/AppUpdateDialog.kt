@@ -1,5 +1,7 @@
 package com.dareworldradio.android.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +33,7 @@ import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.data.update.ApkVerificationResult
 import com.dareworldradio.android.data.update.AppReleaseInfo
 import com.dareworldradio.android.data.update.AppUpdateUiState
+import com.dareworldradio.android.data.update.GitHubReleaseChecker
 import com.dareworldradio.android.data.update.UpdateDownloadPhase
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
@@ -52,12 +56,22 @@ fun AppUpdateDialog(
     onRemindLater: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
     val isNewer = updateState.hasNewerVersion
     val phase = updateState.downloadPhase
     val progress = updateState.downloadProgress
     val appName = stringResource(R.string.app_name)
     val formattedDate = formatUpdateDate(release.publishedAtUtc)
     val formattedSize = formatBytesHuman(release.apkSizeBytes)
+    val androidDirectUrl = release.apkDownloadUrl.ifBlank { GitHubReleaseChecker.ANDROID_LATEST_DOWNLOAD_URL }
+    val windowsDirectUrl = GitHubReleaseChecker.WINDOWS_LATEST_DOWNLOAD_URL
+    val openExternalUrl: (String) -> Unit = { url ->
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
 
     AlertDialog(
         onDismissRequest = {
@@ -215,6 +229,44 @@ fun AppUpdateDialog(
                         stringResource(R.string.update_dialog_no_changelog)
                     },
                     style = MaterialTheme.typography.bodySmall,
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                Text(
+                    text = stringResource(R.string.update_direct_links_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.accessibleHeading(),
+                )
+                OutlinedButton(
+                    onClick = { openExternalUrl(androidDirectUrl) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("update_direct_link_android_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.update_direct_download_android))
+                }
+                Text(
+                    text = androidDirectUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = { openExternalUrl(windowsDirectUrl) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("update_direct_link_windows_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.update_direct_download_windows))
+                }
+                Text(
+                    text = windowsDirectUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
