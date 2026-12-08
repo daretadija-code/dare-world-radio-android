@@ -63,8 +63,8 @@ object StationShareHelper {
         return RadioStation(
             stationUuid = uuid,
             name = name,
-            url = streamUrl,
-            urlResolved = streamUrl,
+            streamUrl = streamUrl,
+            resolvedUrl = streamUrl,
             country = country,
             city = city,
         )

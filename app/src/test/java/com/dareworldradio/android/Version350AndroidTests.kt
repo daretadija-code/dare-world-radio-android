@@ -117,8 +117,8 @@ class Version350AndroidTests {
         val station = RadioStation(
             stationUuid = "dwr-share-test-1",
             name = "Radio Beograd 1",
-            url = "https://rtsradio-live.morescreens.com/RTS_1_001/playlist.m3u8",
-            urlResolved = "https://rtsradio-live.morescreens.com/RTS_1_001/playlist.m3u8",
+            streamUrl = "https://rtsradio-live.morescreens.com/RTS_1_001/playlist.m3u8",
+            resolvedUrl = "https://rtsradio-live.morescreens.com/RTS_1_001/playlist.m3u8",
             country = "Serbia",
             city = "Beograd",
         )
