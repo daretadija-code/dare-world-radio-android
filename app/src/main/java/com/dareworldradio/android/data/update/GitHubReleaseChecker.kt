@@ -38,7 +38,10 @@ class GitHubReleaseChecker(
         runCatching {
             val parsedCandidates = fetchLatestCandidates()
             val latest = parsedCandidates.firstOrNull()
-                ?: throw IOException("No valid stable Android release found on GitHub.")
+                ?: return@runCatching ReleaseCheckOutcome(
+                    latestStableRelease = null,
+                    isUpdateAvailable = false,
+                )
 
             // Resolve SHA-256 and compatibility manifest when available
             val enriched = enrichReleaseMetadata(latest)
@@ -58,16 +61,23 @@ class GitHubReleaseChecker(
 
     private fun fetchLatestCandidates(): List<ParsedGitHubRelease> {
         val merged = mutableListOf<ParsedGitHubRelease>()
+        var anySourceSucceeded = false
         var lastError: Throwable? = null
 
         runCatching { parseReleasesJson(textFetcher(releasesApiUrl)) }
-            .onSuccess { merged.addAll(it) }
+            .onSuccess {
+                anySourceSucceeded = true
+                merged.addAll(it)
+            }
             .onFailure { lastError = it }
 
         val fallbackUrl = fallbackReleasesApiUrl?.takeIf { it.isNotBlank() && it != releasesApiUrl }
         if (fallbackUrl != null) {
             runCatching { parseReleasesJson(textFetcher(fallbackUrl)) }
-                .onSuccess { merged.addAll(it) }
+                .onSuccess {
+                    anySourceSucceeded = true
+                    merged.addAll(it)
+                }
                 .onFailure { if (lastError == null) lastError = it }
         }
 
@@ -78,6 +88,7 @@ class GitHubReleaseChecker(
                     .onSuccess { raw ->
                         parseUpdateManifest(raw)?.let { m ->
                             if (m.versionName.isNotBlank() && m.apkName.isNotBlank()) {
+                                anySourceSucceeded = true
                                 val tag = "v${m.versionName}"
                                 merged.add(
                                     ParsedGitHubRelease(
@@ -103,7 +114,7 @@ class GitHubReleaseChecker(
             }
         }
 
-        if (merged.isEmpty()) {
+        if (merged.isEmpty() && !anySourceSucceeded) {
             throw (lastError ?: IOException("Unable to check for updates."))
         }
 
