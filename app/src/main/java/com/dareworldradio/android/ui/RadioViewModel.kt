@@ -844,7 +844,7 @@ class RadioViewModel(
         val savedSettings = runCatching { settingsRepository.settingsFlow.first() }.getOrNull() ?: return
         if (!savedSettings.autoPlayLastStation) return
         if (playbackState.value.isActive) return
-        if (radioAlarmManager.ringingState.value.isRinging) return
+        if (alarmRingingState.value.isRinging) return
 
         val snapshotStation = decodeStationSnapshotJson(savedSettings.lastPlayedStationJson)
             ?: userDataRepository.recentHistory.value.firstOrNull()?.let { hist ->

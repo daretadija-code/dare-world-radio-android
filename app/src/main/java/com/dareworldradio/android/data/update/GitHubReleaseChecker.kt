@@ -134,9 +134,10 @@ class GitHubReleaseChecker(
         }
 
         // 4. Secondary rate-limit-free fallback: follow /releases/latest 302 redirect -> /releases/tag/vX.Y.Z
-        if (merged.isEmpty() && !primaryAndroidSourceSucceeded && latestRedirectResolver != null) {
+        val redirectResolver = latestRedirectResolver
+        if (merged.isEmpty() && !primaryAndroidSourceSucceeded && redirectResolver != null) {
             runCatching {
-                val redirected = latestRedirectResolver.invoke(ANDROID_LATEST_DOWNLOAD_URL)
+                val redirected = redirectResolver.invoke(ANDROID_LATEST_DOWNLOAD_URL)
                 val tag = redirected?.substringAfter("/releases/tag/", "")?.substringBefore('?')?.trim().orEmpty()
                 val version = normalizeVersionName(tag)
                 if (tag.isNotBlank() && version.isNotBlank() && !prereleaseTagSuffixRegex.containsMatchIn(tag)) {

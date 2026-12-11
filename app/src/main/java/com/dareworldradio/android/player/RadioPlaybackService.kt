@@ -73,9 +73,7 @@ class RadioPlaybackService : MediaSessionService() {
     private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         val player = exoPlayer ?: return@OnAudioFocusChangeListener
         when (focusChange) {
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_EXCLUSIVE,
-            -> {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 if ((player.playWhenReady || isPlayerActive()) && player.mediaItemCount > 0) {
                     pausedByTransientFocusLoss = true
                     isInternalFocusPause = true
