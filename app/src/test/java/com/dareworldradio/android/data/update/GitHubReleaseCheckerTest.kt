@@ -149,6 +149,7 @@ class GitHubReleaseCheckerTest {
     fun handlesOfflineAndGitHubUnreachableGracefully() = runTest {
         val checker = GitHubReleaseChecker(
             releasesApiUrl = "https://example.test/releases",
+            latestRedirectResolver = null,
             textFetcher = { throw IOException("Unable to resolve host api.github.com") },
         )
 

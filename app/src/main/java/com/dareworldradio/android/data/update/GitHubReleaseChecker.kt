@@ -119,9 +119,9 @@ class GitHubReleaseChecker(
             }
             .onFailure { if (lastError == null) lastError = it }
 
-        // 3. Fallback unified repo API ONLY if primary Android sources yielded no APK candidate
+        // 3. Cross-check fallback unified repo API (only counts when it contains real Android APK releases)
         val fallbackUrl = fallbackReleasesApiUrl?.takeIf { it.isNotBlank() && it != releasesApiUrl }
-        if (merged.isEmpty() && fallbackUrl != null) {
+        if (fallbackUrl != null) {
             runCatching { parseReleasesJson(textFetcher(fallbackUrl)) }
                 .onSuccess { releases ->
                     // Only count unified repo as authoritative if it actually contained Android APK releases;

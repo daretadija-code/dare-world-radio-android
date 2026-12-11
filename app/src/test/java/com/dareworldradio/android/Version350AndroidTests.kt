@@ -76,6 +76,7 @@ class Version350AndroidTests {
             releasesApiUrl = "https://primary.test/releases",
             fallbackReleasesApiUrl = "https://fallback.test/releases",
             directManifestFallbackUrl = null,
+            latestRedirectResolver = null,
             textFetcher = { url ->
                 if (url.contains("primary")) unifiedRepoOldApkJson else androidRepoJson
             },
@@ -92,6 +93,7 @@ class Version350AndroidTests {
             releasesApiUrl = "https://api.fail/1",
             fallbackReleasesApiUrl = "https://api.fail/2",
             directManifestFallbackUrl = "https://direct.test/update-manifest.json",
+            latestRedirectResolver = null,
             textFetcher = { url ->
                 if (url.contains("update-manifest.json")) manifestJson else throw IOException("HTTP 403")
             },
@@ -106,6 +108,7 @@ class Version350AndroidTests {
             releasesApiUrl = "https://api.fail/1",
             fallbackReleasesApiUrl = "https://api.fail/2",
             directManifestFallbackUrl = "https://api.fail/3",
+            latestRedirectResolver = null,
             textFetcher = { throw IOException("Network offline") },
         )
         val errRes = failingChecker.checkForStableUpdate("3.5.0", 30500)
