@@ -275,7 +275,7 @@ fun ReportStationProblemDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_close))
+                Text(stringResource(R.string.update_action_close))
             }
         },
     )
@@ -515,7 +515,7 @@ fun AdminReportsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_close))
+                Text(stringResource(R.string.update_action_close))
             }
         },
     )
