@@ -139,6 +139,106 @@ object VersionHistoryRepository {
         return if (tag.contains("cyrl")) latinToCyrillic(raw) else raw
     }
 
+    data class CopyLabels(
+        val allVersionsHeading: String,
+        val sectionNew: String,
+        val sectionFixed: String,
+        val sectionChanged: String,
+        val sectionRemoved: String,
+        val platformBoth: String,
+        val platformWindows: String,
+        val platformAndroid: String,
+    )
+
+    fun normalizeToFourSectionBucket(category: String): String = when (category.trim().lowercase()) {
+        "added" -> "added"
+        "fixed" -> "fixed"
+        "removed" -> "removed"
+        else -> "changed"
+    }
+
+    private fun bucketHeading(bucket: String, labels: CopyLabels): String = when (bucket) {
+        "added" -> labels.sectionNew
+        "fixed" -> labels.sectionFixed
+        "removed" -> labels.sectionRemoved
+        else -> labels.sectionChanged
+    }
+
+    private fun platformBadge(platform: String, labels: CopyLabels): String = when (platform.trim().lowercase()) {
+        "windows" -> labels.platformWindows
+        "android" -> labels.platformAndroid
+        else -> labels.platformBoth
+    }
+
+    fun formatSingleVersionForCopy(
+        release: VersionReleaseRecord,
+        filter: VersionPlatformFilter,
+        languageTag: String,
+        labels: CopyLabels,
+    ): String {
+        val entries = filterReleases(listOf(release), filter).firstOrNull()?.second ?: emptyList()
+        val title = localizedText(release.titleSr, release.titleEn, languageTag)
+        val summary = localizedText(release.summarySr, release.summaryEn, languageTag)
+        val sb = StringBuilder()
+        sb.appendLine("Dare World Radio ${release.version} (${release.releaseDate})")
+        if (title.isNotBlank()) sb.appendLine(title)
+        if (summary.isNotBlank()) {
+            sb.appendLine()
+            sb.appendLine(summary)
+        }
+        for (bucket in listOf("added", "fixed", "changed", "removed")) {
+            val items = entries.filter { normalizeToFourSectionBucket(it.category) == bucket }
+            if (items.isEmpty()) continue
+            sb.appendLine()
+            sb.appendLine("${bucketHeading(bucket, labels)}:")
+            items.forEach { item ->
+                val text = localizedText(item.sr, item.en, languageTag)
+                sb.appendLine("- [${platformBadge(item.platform, labels)}] $text")
+            }
+        }
+        return sb.toString().trim()
+    }
+
+    fun formatSectionForCopy(
+        release: VersionReleaseRecord,
+        sectionBucket: String,
+        filter: VersionPlatformFilter,
+        languageTag: String,
+        labels: CopyLabels,
+    ): String {
+        val bucket = normalizeToFourSectionBucket(sectionBucket)
+        val entries = filterReleases(listOf(release), filter).firstOrNull()?.second
+            ?.filter { normalizeToFourSectionBucket(it.category) == bucket }
+            .orEmpty()
+        if (entries.isEmpty()) return ""
+        val sb = StringBuilder()
+        sb.appendLine("Dare World Radio ${release.version} (${release.releaseDate}) — ${bucketHeading(bucket, labels)}:")
+        entries.forEach { item ->
+            val text = localizedText(item.sr, item.en, languageTag)
+            sb.appendLine("- [${platformBadge(item.platform, labels)}] $text")
+        }
+        return sb.toString().trim()
+    }
+
+    fun formatAllVersionsForCopy(
+        releases: List<VersionReleaseRecord>,
+        filter: VersionPlatformFilter,
+        languageTag: String,
+        labels: CopyLabels,
+    ): String {
+        val filtered = filterReleases(releases, filter)
+        val sb = StringBuilder()
+        sb.appendLine("Dare World Radio — ${labels.allVersionsHeading}")
+        sb.appendLine("================================================")
+        filtered.forEach { (rel, _) ->
+            sb.appendLine()
+            sb.appendLine(formatSingleVersionForCopy(rel, filter, languageTag, labels))
+            sb.appendLine()
+            sb.appendLine("----------------------------------------")
+        }
+        return sb.toString().trim()
+    }
+
     fun latinToCyrillic(input: String): String {
         if (input.isEmpty()) return input
         val sb = StringBuilder(input.length)

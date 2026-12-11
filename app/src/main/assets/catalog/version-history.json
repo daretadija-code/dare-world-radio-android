@@ -1,1003 +1,1063 @@
 {
-  "schemaVersion": 1,
-  "updatedAtUtc": "2026-12-11T15:00:00Z",
-  "latestVersion": "3.6.0",
-  "releases": [
-    {
-      "version": "3.6.0",
-      "releaseDate": "2026-12-11",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Bolji kvalitet zvuka, popravljen ekvilajzer, pouzdano Android ažuriranje, kontekstni meni omiljenih i pronalazak strima sa sajta",
-        "en": "Cleaner audio quality, working real-time equalizer, reliable Android auto-update, Favorites context menu & website stream discovery"
-      },
-      "summary": {
-        "sr": "Veliko ažuriranje 3.6.0 donosi čistiji i prirodniji zvuk sa prisutnijim vokalima, opštu podršku za HLS i SHOUTcast-over-HTTPS strimove na Windowsu (uključujući BH Radio 1 i Radio Romano Ilo Obrenovac), potpuno popravljeno automatsko ažuriranje na Androidu, stvarno čujan 10-pojasni ekvilajzer na obe platforme, ispravku dodavanja više omiljenih stanica, automatski nastavak posle telefonskog poziva, automatsko pokretanje poslednje stanice, kontekstni meni omiljenih, swipe navigaciju bez konflikta sa TalkBackom, prikaz izvođača i pesme (uz Windows SMTC i Android MediaSession) i pronalaženje strima sa zvanične web-stranice.",
-        "en": "Major release 3.6.0 brings cleaner, fuller audio with clearer vocals, universal HLS and SHOUTcast-over-HTTPS playback compatibility on Windows (including BH Radio 1 and Radio Romano Ilo Obrenovac), a rock-solid Android auto-update flow, truly audible real-time 10-band equalizer on both platforms, fixed multi-favorite selection, automatic resume after phone calls, auto-play last station on startup, streamlined Favorites context menu, TalkBack-safe swipe navigation, live Artist & Song Title display (with Windows SMTC & Android MediaSession), and automatic stream discovery from official station websites."
-      },
-      "entries": [
-        {
-          "category": "improved",
-          "platform": "both",
-          "sr": "Značajno poboljšan kvalitet zvuka i srednje frekvencije (vokali): na Windowsu je isključen LibVLC time-stretch (WSOLA) koji je zamućivao vokale, podignut kvalitet resamplinga na maksimum (Speex 10/10) i obezbeđen čist stereo WASAPI signal; na Androidu je uveden bit-veran 32-bitni float PCM audio lanac bez sukoba sa OEM efektima.",
-          "en": "Significantly improved audio clarity and vocal presence: disabled LibVLC WSOLA time-stretching on Windows, enabled maximum quality resampling (Speex 10/10) with clean stereo WASAPI output, and introduced a bit-transparent 32-bit float PCM pipeline on Android free of OEM effect conflicts."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Popravljena opšta kompatibilnost radio-strimova na Windowsu (uključujući BH Radio 1 i Radio Romano Ilo Obrenovac): dodat standardan HTTP User-Agent za servere koji odbijaju VLC zaglavlje, optimizovan HLS bafer i implementiran lokalni Windows Schannel HTTP/ICY bridge za SHOUTcast-over-HTTPS strimove.",
-          "en": "Fixed general stream compatibility on Windows (including BH Radio 1 and Radio Romano Ilo Obrenovac): added standard HTTP User-Agent support for strict servers, tuned HLS caching, and built a local Windows Schannel HTTP/ICY compatibility bridge for SHOUTcast-over-HTTPS streams."
-        },
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Rešen kritičan problem lažne poruke „Nema internet konekcije“ prilikom ažuriranja na Windowsu i Androidu: proverava se stvarna dostupnost interneta nezavisno od GitHub servera, uvedeni su direktni update-manifest.json izvori bez API ograničenja (CGNAT/HTTP 403), pojedinačni timeout-i, automatski ponovni pokušaji sa HTTP Range nastavkom preuzimanja i jasne poruke o stvarnom uzroku greške (offline, GitHub ograničenje, nedostupan server, timeout, TLS).",
-          "en": "Fixed the critical false 'No internet connection' update error on Windows and Android: real internet connectivity is now separated from GitHub server availability, rate-limit-free direct update-manifest.json sources were added for both platforms (bypassing CGNAT/HTTP 403 limits), per-request timeouts and automatic retries with HTTP Range download resume were implemented, and users always see the real error reason."
-        },
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Popravljen 10-pojasni ekvilajzer (EQ) na Windowsu i Androidu: pomeranje klizača sada automatski uključuje EQ i pravi trenutnu čujnu promenu zvuka u realnom vremenu (32-bit float PCM biquad DSP na Androidu uključujući Samsung Galaxy A55; tačno mapiranje opsega i siguran audio filter lanac na Windowsu).",
-          "en": "Fixed the 10-band Equalizer (EQ) on Windows and Android: moving sliders now auto-enables EQ and applies immediate audible real-time DSP changes (32-bit float PCM biquad engine on Android including Samsung Galaxy A55; accurate ISO band mapping and thread-safe LibVLC filter application on Windows)."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Popravljeno dodavanje više omiljenih stanica na Androidu: označavanje više stanica i potvrda dodavanja sada pouzdano čuva sve označene stanice odjednom, a traka za grupne akcije je fiksirana na dnu iznad plejera radi lakšeg pristupa.",
-          "en": "Fixed adding multiple favorite stations on Android: selecting multiple stations and adding to favorites now reliably saves every selected station atomically, with the bulk action bar docked conveniently above the mini-player."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Popravljen automatski nastavak reprodukcije nakon telefonskog poziva na Androidu: aplikacija sada pamti da je radio bio aktivan pre poziva, zadržava Audio Focus tokom poziva i čisto nastavlja istu stanicu po završetku razgovora (poštujući ručnu pauzu korisnika).",
-          "en": "Fixed automatic playback resume after phone calls on Android: preserves transient Audio Focus across calls and cleanly reconnects the live stream when the call ends while respecting manual user pauses."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Dodata opcija „Automatski pokreni poslednju slušanu stanicu pri pokretanju aplikacije“ na Windowsu i Androidu, uz čuvanje rezervnog zapisa stanice i bezbednu poruku ako strim trenutno nije dostupan.",
-          "en": "Added 'Automatically play last listened station on startup' on both Windows and Android, with fallback station snapshot persistence and graceful handling if a stream is unavailable."
-        },
-        {
-          "category": "improved",
-          "platform": "both",
-          "sr": "Pojednostavljeno upravljanje omiljenim stanicama kroz kontekstni meni (Premesti na početak, Pomeri gore, Pomeri dole, Premesti na kraj, Ukloni iz omiljenih) — na Androidu dostupno u gornjem desnom uglu, dugim pritiskom, diskretnim dugmetom Opcije i kroz TalkBack prilagođene radnje.",
-          "en": "Streamlined Favorites management with a unified context menu (Move to top, Move up, Move down, Move to bottom, Remove from favorites) — accessible on Android from the top-right corner, long-press, compact Options button, and TalkBack custom actions."
-        },
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Dodata swipe navigacija na mini-plejeru i Now Playing prikazu (prevlačenje udesno = sledeća stanica, ulevo = prethodna stanica), koja se automatski isključuje kada je aktivan TalkBack kako ne bi ometala navigaciju čitačem ekrana.",
-          "en": "Added swipe navigation on the mini-player and Now Playing dialog (swipe right = next station, swipe left = previous station), automatically disabled whenever TalkBack is active."
-        },
-        {
-          "category": "improved",
-          "platform": "both",
-          "sr": "Unapređen prikaz izvođača i naziva pesme iz ICY/ID3 metapodataka na glavnom ekranu, u kontrolama reprodukcije, Windows SMTC sistemskom prikazu i Android media notifikaciji/Bluetooth prikazu, sa ispravkom kodiranja slova.",
-          "en": "Enhanced Artist & Song Title display from ICY/ID3 metadata on the main screen, playback controls, Windows SMTC system media display, and Android MediaSession notifications/Bluetooth screens, with Balkan character-encoding repair."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Nova funkcija „Pronađi strim sa stranice“ u dijalogu za dodavanje stanice na Windowsu i Androidu: analizira javno dostupan HTML i ugrađene plejere zvanične internet-stranice radio-stanice (MP3, AAC, AAC+, OGG, HLS) i omogućava izbor između više pronađenih strimova.",
-          "en": "New 'Find stream from website' tool in Add Station on Windows and Android: scans public HTML and embedded players on a station's official website (MP3, AAC, AAC+, OGG, HLS) and lets users choose among multiple discovered streams."
-        }
-      ]
-    },
-    {
-      "version": "3.5.0",
-      "releaseDate": "2026-12-08",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Ispravka automatskog ažuriranja, deljenje radio-stanica, TalkBack/NVDA ispravke i slovenačka dvojina",
-        "en": "Auto-update fix & direct download links, Share Radio Station, TalkBack/NVDA fixes & Slovenian dual grammar"
-      },
-      "summary": {
-        "sr": "Ispravljena je greška sa automatskim ažuriranjem i dodati su direktni linkovi za preuzimanje (Windows i Android), uvedena je funkcija „Podeli radio-stanicu“ sa direktnim dareworldradio:// linkom na obe platforme, uklonjeno duplirano čitanje TalkBacka u Android podešavanjima, uvedena pravilna slovenačka dvojina i uklonjeno nepotrebno izgovaranje „Status obaveštenja“ na Windowsu.",
-        "en": "Fixed auto-update detection with direct Windows & Android download links, added cross-platform 'Share radio station' with dareworldradio:// deep links, removed Android TalkBack double-reading in Settings, added full Slovenian dual grammar, and removed extraneous 'Status obaveštenja' NVDA/JAWS announcements on Windows."
-      },
-      "entries": [
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Ispravljen sistem automatskog ažuriranja na Androidu i Windowsu: aplikacija sada pouzdano proverava najnovije stabilno izdanje (sa zaštitom od keša i ograničenja GitHub API-ja) i nikada ne prikazuje da je ažurirana ako provera nije uspela.",
-          "en": "Fixed auto-update checks on Android and Windows: the app now reliably queries the newest stable release (with no-cache headers and rate-limit-free fallback) and never reports up-to-date when a check fails."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Dodati direktni linkovi za ručno preuzimanje najnovijih verzija za Android i Windows direktno u sekciji Ažuriranja i u dijalogu za ažuriranje.",
-          "en": "Added direct manual download links for the latest Android and Windows releases inside the Updates screen and update dialog."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Nova funkcija „Podeli radio-stanicu“ na Androidu i Windowsu: deli naziv stanice, državu, direktan strim, poseban dareworldradio:// link za otvaranje stanice u aplikaciji i linkove za preuzimanje aplikacije preko Telegrama, Vibera, WhatsAppa, SMS-a i drugih aplikacija.",
-          "en": "New 'Share radio station' feature on Android and Windows: shares station name, country, stream URL, a dareworldradio:// deep link that opens the station directly in the app, and app download links via Telegram, Viber, WhatsApp, SMS, email, or clipboard."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Uklonjeno duplirano izgovaranje stavki u Android podešavanjima i na karticama foldera uz TalkBack — svaka stavka se sada izgovara tačno jednom, jasno i pravilnim redosledom.",
-          "en": "Eliminated TalkBack double-reading on Android Settings items and folder cards — every item is now announced cleanly once in logical order."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Implementirana pravilna slovenačka gramatika za dvojinu (1 postaja, 2 postaji, 3 postaje, 4 postaje, 5 postaj; država/državi/države/držav; mesto/mesti/mesta/mest; različica/različici/različice/različic) u svim folderima i brojčanim oznakama.",
-          "en": "Implemented full Slovenian dual (dvojina) pluralization rules (1 postaja, 2 postaji, 3 postaje, 4 postaje, 5 postaj, plus countries, cities, favorites, and versions) across all folders and counters."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Uklonjeno nepotrebno izgovaranje teksta „Status obaveštenja“ pre naziva države i drugih stavki u listama uz NVDA i JAWS, dok prava obaveštenja o akcijama (omiljene, greške, ažuriranje) ostaju potpuno pristupačna.",
-          "en": "Removed unnecessary 'Status obaveštenja' NVDA/JAWS announcement before country names and list items while keeping real action announcements (favorites, errors, updates) fully accessible."
-        }
-      ]
-    },
-    {
-      "version": "3.4.0",
-      "releaseDate": "2026-12-08",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "„Šta je novo i izmenjeno“ (kartica #19, Podešavanja, skupljene verzije) i pouzdana Windows deinstalacija i izlaz",
-        "en": "What's New & Changed (Card #19, Settings tab, collapsible versions) & clean Windows uninstall/exit"
-      },
-      "summary": {
-        "sr": "Kompletno je dorađena funkcija „Šta je novo i izmenjeno“ na Windows i Android platformi sa karticom na početnom meniju (broj 19 na Windowsu), posebnom karticom u Podešavanjima, nezavisnim širenjem i skupljanjem svake verzije i jasno razdvojenim izmenama po platformama. Na Windowsu je potpuno rešen problem deinstalacije, ponovne instalacije i čistog gašenja aplikacije.",
-        "en": "Completed 'What's New & Changed' on Windows and Android with Home menu Card #19, a dedicated Settings tab, independent expand/collapse per version, and clear platform separation. On Windows, resolved uninstall/reinstall folder and background process issues with clean exit."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Kartica „Šta je novo i izmenjeno“ na početnom meniju (redni broj 19 na Windows-u bez pomeranja postojećih stavki 1–18, kao i istaknuta kartica na početnom ekranu Android aplikacije) sa brzim pregledom najnovije verzije i dugmetom „Pogledaj sve izmene“.",
-          "en": "Dedicated 'What's New & Changed' card on the Home menu (item #19 on Windows without moving items 1–18, and prominently on Android Home) showing the latest release highlights and a 'View all changes' button."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Posebna kartica „Šta je novo i izmenjeno“ u Podešavanjima (kartica #13 u Windows Podešavanjima i sekcija u Android Podešavanjima) sa kompletnom hronološkom istorijom svih stvarnih verzija od 3.4.0 do prvog javnog izdanja.",
-          "en": "Dedicated 'What's New & Changed' tab inside Settings (Tab #13 on Windows and dedicated category on Android) providing the full chronological history of all real releases from 3.4.0 down to the first public release."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Nezavisno proširivanje i skupljanje svake verzije (najnovija verzija je podrazumevano proširena, a sve starije verzije su podrazumevano skupljene) uz dugmad za proširivanje svih izmena ili skupljanje starijih verzija.",
-          "en": "Independent expand/collapse per version (latest version expanded by default; all older versions collapsed by default) with one-click expand-all and collapse-older actions."
-        },
-        {
-          "category": "improved",
-          "platform": "both",
-          "sr": "Unutar svake otvorene verzije izmene su jasno i odvojeno grupisane na Zajedničke izmene (Windows i Android), Windows izmene (Samo Windows) i Android izmene (Samo Android), sa podsekcijama po vrsti izmene.",
-          "en": "Inside every expanded version, changes are cleanly separated into Shared changes (Windows & Android), Windows-only changes, and Android-only changes, organized by change category."
-        },
-        {
-          "category": "improved",
-          "platform": "windows",
-          "sr": "Svaka verzija koristi nativnu WPF Expander kontrolu tako da NVDA, JAWS i Windows Narrator automatski izgovaraju broj verzije i stanje Prošireno / Skupljeno, uz puno upravljanje tastaturom.",
-          "en": "Each version uses a native WPF Expander so NVDA, JAWS, and Windows Narrator automatically announce version number and Expanded/Collapsed state with full keyboard navigation."
-        },
-        {
-          "category": "improved",
-          "platform": "android",
-          "sr": "Svaka verzija na Androidu ima puno TalkBack navođenje (jasna stanja Prošireno / Skupljeno, zvučne oznake akcija Proširi/Skupi i 48 dp dodirne površine).",
-          "en": "Every version card on Android exposes explicit TalkBack state descriptions (Expanded/Collapsed), action labels, and 48 dp touch targets."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Rešen problem sa deinstalacijom i ponovnom instalacijom na Windowsu (greške „mapa već postoji“ i „još neke aplikacije su otvorene“): instalater sada bezbedno gasi pokrenutu aplikaciju, potpuno uklanja stare fajlove i omogućava čistu ponovnu instalaciju ili ažuriranje bez gubitka korisničkih podešavanja i omiljenih stanica.",
-          "en": "Fixed Windows uninstall and reinstall issues ('folder already exists' and 'applications still open'): installer safely terminates running instances, removes stale application files cleanly, and supports reinstall/upgrade while preserving user data."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Rešena blokada gašenja LibVLC plejera i zaostalih pozadinskih procesa — aplikacija se sada potpuno i pouzdano zatvara za manje od sekunde bez ikakvog procesa u pozadini.",
-          "en": "Fixed LibVLC shutdown hang and lingering background processes — the app now exits cleanly in under a second with zero background processes left behind."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Dodato vidljivo dugme „Izlaz“ u glavnom meniju i pouzdano potpuno zatvaranje aplikacije prečicom Alt+F4 (čak i kada je uključeno minimizovanje u sistemsku traku).",
-          "en": "Added a visible Exit button in the main sidebar and made Alt+F4 always perform a clean full exit (even when minimize-to-tray is enabled)."
-        }
-      ]
-    },
-    {
-      "version": "3.3.0",
-      "releaseDate": "2026-12-07",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Sekcija „Šta je novo / Istorija verzija“ i centralna evidencija izmena",
-        "en": "What's New / Version History section and centralized release log"
-      },
-      "summary": {
-        "sr": "Dodata je nova pristupačna sekcija „Šta je novo / Istorija verzija“ sa pregledom svih dosadašnjih izdanja za Windows i Android, filterima po platformi i kratkim obaveštenjem o novostima na početnom ekranu.",
-        "en": "Added an accessible What's New / Version History section with complete release history for Windows and Android, platform filters, and a concise latest-update notice on the Home screen."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Nova sekcija „Šta je novo / Istorija verzija“ sa hronološkim pregledom svih stvarnih verzija aplikacije od prvog javnog izdanja do najnovije verzije.",
-          "en": "New What's New / Version History section showing the full chronological history of all real releases from the first public release to the latest version."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Dugme „Pogledaj sve izmene“ unutar sekcije „Šta je novo“ za otvaranje kompletnog pregleda starijih verzija, uz vizuelno i govorno isticanje najnovije verzije na vrhu.",
-          "en": "Dedicated 'View all changes' button inside What's New to expand all older releases, with visual and screen-reader highlighting of the latest release at the top."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Kratko obaveštenje o novostima poslednjeg ažuriranja na početnom ekranu sa brzim ulaskom u „Šta je novo“, bez potrebe traženja informacija po Telegram grupi ili GitHubu.",
-          "en": "Compact latest-update announcement banner on the Home screen with quick navigation into What's New, removing the need to check Telegram or GitHub."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Filteri po platformi (Sve platforme, Windows, Android, Zajedničke funkcije) i jasne oznake za svaku stavku (Windows i Android, Samo Windows, Samo Android).",
-          "en": "Platform filters (All platforms, Windows, Android, Shared features) and explicit per-item platform badges (Windows & Android, Windows only, Android only)."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Zajednička centralna evidencija verzija (Catalog/version-history.json) za Windows i Android sa alatom za tačno evidentiranje budućih izmena (Add-VersionHistoryEntry.ps1) i proverom pri izradi izdanja.",
-          "en": "Unified central release history registry (Catalog/version-history.json) shared by Windows and Android, plus Add-VersionHistoryEntry.ps1 and release-build verification for future updates."
-        },
-        {
-          "category": "improved",
-          "platform": "windows",
-          "sr": "Potpuna pristupačnost sekcije „Šta je novo“ tastaturom i za čitače ekrana NVDA, JAWS i Windows Narrator (prečica, jasni naslovi i čitljiv prikaz po kategorijama).",
-          "en": "Full keyboard navigation and NVDA, JAWS, and Windows Narrator screen-reader support in What's New (clear headings, shortcut access, and categorized reading)."
-        },
-        {
-          "category": "improved",
-          "platform": "android",
-          "sr": "Potpuna Android TalkBack pristupačnost u sekciji „Šta je novo“ sa jasnim naslovima, 48 dp dugmadima, filterima po platformi i najavama stanja.",
-          "en": "Full Android TalkBack accessibility in What's New with semantic headings, 48 dp controls, platform filters, and live announcements."
-        }
-      ]
-    },
-    {
-      "version": "3.2.0",
-      "releaseDate": "2026-12-07",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Grupno označavanje radio stanica i neograničeno Bluetooth Next/Previous prebacivanje",
-        "en": "Bulk radio station multi-selection & unlimited Bluetooth Next/Previous favorites playback"
-      },
-      "summary": {
-        "sr": "Uvedeno je grupno označavanje stanica (checkbox pored svake stanice) i rešen problem Bluetooth Next/Previous prebacivanja — sada sve omiljene stanice rade kao jedna neograničena lista.",
-        "en": "Added bulk station checkbox multi-selection and fixed Bluetooth Next/Previous switching so all favorites across every country and folder play as one unlimited unified playlist."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Checkbox polje pored svake radio-stanice za označavanje jedne, više ili neograničenog broja stanica u katalogu, pretrazi, omiljenim i nedavno slušanim stanicama.",
-          "en": "Checkbox beside every radio station allowing selection of one, multiple, or an unlimited number of stations across catalog, search, favorites, and recent lists."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Grupne akcije: „Označi sve“, „Poništi označavanje“, „Dodaj u omiljene“ i „Ukloni iz omiljenih“ (sa obaveznom potvrdom i 30-dnevnom arhivom obrisanih).",
-          "en": "Bulk actions: 'Select all', 'Clear selection', 'Add to favorites', and 'Remove from favorites' (with confirmation and 30-day deleted history archive)."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Brzo označavanje tastaturom na Windows-u (Space za fokusiranu stanicu, Ctrl+A za sve prikazane) bez narušavanja jednostavne navigacije strelicama i Tabom, kao i globalna podrška za Bluetooth/medijske tastere (WM_APPCOMMAND i RegisterHotKey).",
-          "en": "Fast keyboard multi-selection on Windows (Space for focused station, Ctrl+A for all visible) preserving simple Arrow/Tab navigation, plus global Bluetooth/hardware media key support (WM_APPCOMMAND & RegisterHotKey)."
-        },
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Rešen problem zastoja Next/Previous tastera preko Bluetooth zvučnika, slušalica i auto multimedije posle 50 ili 100 omiljenih stanica — ukinuto je svako ograničenje veličine reda.",
-          "en": "Fixed Bluetooth speaker, headphone, and car multimedia Next/Previous stopping around 50 or 100 favorites — removed all numeric queue caps."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Sprečeno je da pozadinsko učitavanje kataloga ili otvaranje foldera prepiše aktivnu listu omiljenih stanica; sve omiljene stanice iz svih država i foldera sada se reprodukuju kao jedna jedinstvena lista bez otvaranja EX-YU foldera.",
-          "en": "Prevented background catalog loads and folder switches from overwriting the active Favorites queue; all favorites across every country and folder now play as one unified playlist without opening EX-YU folders."
-        },
-        {
-          "category": "changed",
-          "platform": "windows",
-          "sr": "Prečica za Ekvilajzer pomerena je na Ctrl+Shift+E kako bi se izbeglo poklapanje sa prečicom Ctrl+E za snimke.",
-          "en": "Moved the Equalizer keyboard shortcut to Ctrl+Shift+E to avoid colliding with Ctrl+E for Recordings."
-        },
-        {
-          "category": "improved",
-          "platform": "both",
-          "sr": "Potpuna pristupačnost grupnog označavanja za NVDA, JAWS, Narrator i Android TalkBack (jasna stanja Označeno / Nije označeno i zvučne potvrde).",
-          "en": "Full screen-reader accessibility for bulk selection across NVDA, JAWS, Narrator, and Android TalkBack with checked/unchecked states and live announcements."
-        }
-      ]
-    },
-    {
-      "version": "3.1.0",
-      "releaseDate": "2026-12-07",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Stvarni 10-opsežni ekvilajzer, napredno sortiranje omiljenih i pametnija pretraga",
-        "en": "Real 10-band equalizer, 5-mode favorites sorting & smarter search"
-      },
-      "summary": {
-        "sr": "Uveden je pravi 10-opsežni ekvilajzer sa 18 gotovih i ličnim profilima, 5 režima sortiranja omiljenih, pametnija pretraga bez dijakritika i popravka Android Bluetooth kontrole sa zaključanog ekrana.",
-        "en": "Introduced a real 10-band DSP equalizer with 18 presets and custom profiles, 5 favorites sort modes, diacritic-insensitive search, and Android Bluetooth lock-screen control fixes."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Stvarni 10-opsežni ekvilajzer (31 Hz – 16 kHz, -12 dB do +12 dB), Pretpojačanje (Preamp), Bas/Srednji/Visoki tonovi i 18 gotovih profila zvuka (Normal, Pop, Rock, Jazz, Classical, Dance, Electronic, Hip-Hop, Bass Boost, Deep Bass, Vocal, Treble Boost, Acoustic, Podcast, Speech, Radio, Soft, Loudness).",
-          "en": "Real 10-band equalizer (31 Hz – 16 kHz, -12 dB to +12 dB), Preamp, Bass/Mid/Treble controls, and 18 built-in sound presets."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Čuvanje više ličnih imenovanih profila ekvilajzera, Bass Boost, Virtual Surround, Loudness, Balans (Levo/Desno), Mono/Stereo režim i vraćanje na fabrička podešavanja.",
-          "en": "Multiple named custom equalizer profiles, Bass Boost, Virtual Surround, Loudness, Left/Right Balance, Mono/Stereo mode, and factory reset."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Napredno sortiranje omiljenih stanica u 5 režima (Poslednja dodata prvo, Prva dodata prvo, Azbučno A–Š, Obrnuto Š–A, Ručni redosled) sa pamćenjem izbora i opcijom „Obriši sve omiljene stanice“ uz potvrdu.",
-          "en": "5-mode favorites sorting (Newest first, Oldest first, Serbian A–Š, Reverse Š–A, Manual reorder) persisted across restarts, plus 'Clear all favorites' with confirmation."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Zajednički katalog ažuriran na 63.247 stanica dodavanjem 8 proverenih srpskih radio-stanica (Radio 014 Valjevo, Radio 4 Bajina Bašta, Radio Đorđe Balašević, Radio 12 Kruševac, Radio Bum 018 Niš, Focus Radio, Focus Folk Radio, Radio AS Šabac).",
-          "en": "Shared catalog updated to 63,247 stations with 8 verified Serbian stations."
-        },
-        {
-          "category": "improved",
-          "platform": "both",
-          "sr": "Pametnija pretraga bez obzira na dijakritike (č, ć, š, ž, đ uključujući d ↔ dj ↔ đ) i ćirilicu/latinicu po nazivu, državi, gradu i žanru.",
-          "en": "Smarter diacritic-insensitive search (č, ć, š, ž, đ including d ↔ dj ↔ đ) and Cyrillic/Latin matching across name, country, city, and genre."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Registrovan MediaButtonReceiver i unapređen RadioSessionForwardingPlayer kako bi Bluetooth Play/Pause i prebacivanje stanica radili pouzdano dok je ekran zaključan.",
-          "en": "Registered MediaButtonReceiver and upgraded RadioSessionForwardingPlayer so Bluetooth Play/Pause and track controls work reliably while the screen is locked."
-        },
-        {
-          "category": "optimizations",
-          "platform": "both",
-          "sr": "Unapređeno baferovanje audio-strima, manje prekida i strogo zaustavljanje prethodnog strima pre pokretanja novog.",
-          "en": "Improved live stream buffering, fewer dropouts, and strict stopping of the previous stream before starting a new station."
-        }
-      ]
-    },
-    {
-      "version": "3.0.0",
-      "releaseDate": "2026-12-07",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Zajednički centralni katalog, predlaganje stanica i Istorija obrisanih omiljenih",
-        "en": "Unified central catalog, serverless station submissions & Deleted Favorites History"
-      },
-      "summary": {
-        "sr": "Ujedinjeno izdanje Windows + Android 3.0.0 sa identičnim katalogom, predlaganjem novih stanica bez servera, 30-dnevnom istorijom obrisanih omiljenih i novim Android podešavanjima.",
-        "en": "Unified Windows + Android 3.0.0 release with identical central catalog, serverless GitHub station submissions, 30-day Deleted Favorites History, and categorized Android Settings."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Sistem za predlaganje i administraciju radio-stanica bez servera (GitHub Issues + GitHub Actions): dugme „Dodaj radio-stanicu“, pregled predloga, provera strima i duplikata i automatska objava odobrenih stanica.",
-          "en": "Serverless station submission and moderation workflow (GitHub Issues + GitHub Actions): 'Add radio station' form, submissions browser, stream & duplicate verification, and automated catalog publishing on approval."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Istorija obrisanih omiljenih stanica sa čuvanjem 30 dana, mogućnošću vraćanja na vrh liste ili trajnog brisanja.",
-          "en": "Deleted Favorites History with 30-day retention, one-click restore to top of favorites, and permanent purge."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Uvoz lokalnih fajlova sa stanicama (M3U, M3U8, JSON, CSV) uz automatsku proveru duplikata (uključujući Android Share Intent).",
-          "en": "Local station file import (M3U, M3U8, JSON, CSV) with duplicate detection (including Android Share Intent support)."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Dodate i uživo verifikovane slovenačke stanice (Radio Kranj, Radio 1 Slovenija, Val 202, Radio Prvi, Radio Ars, Radio Aktual, Radio Veseljak, Radio Celje, Radio Ptuj, Radio Triglav) i Sportsko Radio 90.3 FM (Skopsko Radio).",
-          "en": "Added live-verified Slovenian stations (Radio Kranj, Radio 1, Val 202, Radio Prvi, Radio Ars, Radio Aktual, Radio Veseljak, Radio Celje, Radio Ptuj, Radio Triglav) and Sportsko Radio 90.3 FM (Skopsko Radio)."
-        },
-        {
-          "category": "changed",
-          "platform": "android",
-          "sr": "Reorganizovana Android podešavanja u 11 preglednih kategorija sa dugmetom „Nazad“ u gornjem levom uglu, sortiranjem kataloga (Popularno / A–Ž) i odvojenim opcijama za ažuriranje aplikacije i kataloga.",
-          "en": "Reorganized Android Settings into 11 clear categories with a top-left Back button, catalog sort toggle (Popular / A–Z), and separate toggles for app updates and catalog updates."
-        },
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Ispravljen prikaz „Crna Gora“ u EX-YU grupi (umesto „Montenegro“), bez dupliranja EX-YU država u svetskoj listi; novododate omiljene stanice odmah idu na vrh liste.",
-          "en": "Fixed 'Crna Gora' display inside the EX-YU group without duplicating EX-YU countries in the world list; newly added favorites now appear immediately at the top."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Dodato dugme za snimanje u gornjem meniju, ispravljen prvi ICY naslov i nastavak snimanja pri razdvajanju po pesmama, mapiranje kategorija pri uvozu omiljenih i potvrda brisanja korisničke stanice.",
-          "en": "Added top-bar recording button, fixed initial ICY song metadata and song-split continuation, favorites category import mapping, and custom station delete confirmation."
-        }
-      ]
-    },
-    {
-      "version": "2.8.2",
-      "releaseDate": "2026-12-06",
-      "platforms": [
-        "android"
-      ],
-      "title": {
-        "sr": "Skopsko / Sportsko Radio 90.3 FM i popravka hladnog pokretanja kataloga",
-        "en": "Sportsko Radio 90.3 FM (Skopsko Radio) & catalog cold-start fix"
-      },
-      "summary": {
-        "sr": "Ažurirana makedonska stanica Sportsko Radio 90.3 FM (Skopsko Radio) i otklonjena greška pri prvom pokretanju kataloga na Androidu.",
-        "en": "Verified Sportsko Radio 90.3 FM (Skopsko Radio) in North Macedonia / Skoplje and fixed a catalog cold-start race condition on Android."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Uživo proverena i dodata makedonska stanica Sportsko Radio 90.3 FM (Skopsko Radio) u kategoriju Severna Makedonija / Skoplje.",
-          "en": "Live-verified and added Sportsko Radio 90.3 FM (Skopsko Radio) under North Macedonia / Skoplje."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Ispravljena race-condition greška pri hladnom pokretanju kataloga i zadržana kompaktna veličina ugrađene baze.",
-          "en": "Fixed a catalog cold-start race condition while keeping the bundled catalog compact."
-        }
-      ]
-    },
-    {
-      "version": "2.8.1",
-      "releaseDate": "2026-12-06",
-      "platforms": [
-        "android"
-      ],
-      "title": {
-        "sr": "Optimizacija performansi za starije Android telefone",
-        "en": "Performance optimization for older Android devices"
-      },
-      "summary": {
-        "sr": "Veliko ubrzanje pokretanja, listanja kataloga i potrošnje memorije na starijim i hardverski slabijim Android uređajima.",
-        "en": "Major startup, scrolling, and memory performance improvements for older and lower-end Android phones."
-      },
-      "entries": [
-        {
-          "category": "optimizations",
-          "platform": "android",
-          "sr": "Uvedena postepena paginacija kataloga (50 početnih + 60 po stranici), kompozitni SQLite indeksi i LRU keš za trenutno otvaranje država i gradova.",
-          "en": "Introduced incremental catalog pagination (50 initial + 60 per page), composite SQLite indexes, and an LRU facet cache for instant country and city browsing."
-        },
-        {
-          "category": "optimizations",
-          "platform": "android",
-          "sr": "Zamenjeno sporo učitavanje logotipa stanica optimizovanim Coil AsyncImage (96×96 px) i uključena R8 optimizacija koda za manji i brži APK.",
-          "en": "Replaced heavy logo rendering with 96×96 px Coil AsyncImage and enabled R8 code shrinking/optimization for faster runtime performance."
-        },
-        {
-          "category": "improved",
-          "platform": "android",
-          "sr": "Smanjene rekompozicije kartica stanica tokom reprodukcije i unapređeno listanje velikih lista uz TalkBack.",
-          "en": "Eliminated unnecessary StationCard recompositions during playback and improved scrolling fluidity with TalkBack."
-        }
-      ]
-    },
-    {
-      "version": "2.8.0",
-      "releaseDate": "2026-12-06",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Stabilnost ažuriranja, snimanje po pesmama, slovenački jezik i Android alati",
-        "en": "Update stability, song-split recording, Slovenian language & Android tools"
-      },
-      "summary": {
-        "sr": "Popravljena greška pokretanja posle ažuriranja, dodato snimanje sa razdvajanjem po pesmama, slovenački jezik, univerzalni uvoz/izvoz omiljenih i veliki paket Android funkcija.",
-        "en": "Fixed post-update launch errors, added song-split recording, full Slovenian translation, universal favorites import/export, and major Android capabilities."
-      },
-      "entries": [
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Rešena greška pri pokretanju posle ažuriranja („Dare World Radio not start properly“): instalirana verzija uvek koristi kompletni tihi Setup.exe uz WAL bekap baze, rollback i čisto zatvaranje iz sistemske trake (WM_QUERYENDSESSION).",
-          "en": "Fixed post-update startup failure ('Dare World Radio not start properly'): installed builds always update via full silent Setup.exe with WAL database backup, rollback, and clean tray shutdown."
-        },
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Trenutni prikaz novododatih omiljenih stanica, normalizovana deduplikacija po URL-u i UUID-u, potvrda uklanjanja i potpune NVDA/JAWS/TalkBack najave.",
-          "en": "Immediate visibility of newly added favorites, normalized URL/UUID deduplication, remove confirmation, and complete NVDA/JAWS/TalkBack announcements."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Napredno snimanje radio-programa u dva režima (jedan fajl ili automatsko razdvajanje po pesmama na osnovu ICY metapodataka) i univerzalni uvoz/izvoz omiljenih (JSON, CSV, M3U, PLS).",
-          "en": "Two-mode radio recording (single file or automatic ICY song-splitting) and universal favorites import/export (JSON, CSV, M3U, PLS)."
-        },
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Kompletan prevod interfejsa na slovenački jezik (Slovenščina) na Windows i Android platformi.",
-          "en": "Complete Slovenian language translation across both Windows and Android."
-        },
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Katalog organizovan u fascikle sa izborom prikaza (Sve / Domaće / Svetske), automatsko pauziranje tokom poziva, snimanje u pozadini, tajmer snimanja, radio-alarm, 5-pojasni ekvilajzer i ALC.",
-          "en": "Folder-organized catalog with scope selector (All / Domestic / World), auto-pause during phone calls, background recorder, scheduled recording timer, radio alarm, 5-band equalizer, and ALC."
-        },
-        {
-          "category": "fixed",
-          "platform": "both",
-          "sr": "Popravljen zvanični strim za BN Radio Bijeljina i sinhronizovan zajednički katalog od 63.244 stanice.",
-          "en": "Fixed the official stream for BN Radio Bijeljina and synchronized the 63,244-station shared catalog."
-        }
-      ]
-    },
-    {
-      "version": "2.7.0",
-      "releaseDate": "2026-12-05",
-      "platforms": [
-        "android"
-      ],
-      "title": {
-        "sr": "Ujedinjeno verzionisanje, EX-YU meni, Dijaspora i APK ažuriranje",
-        "en": "Unified versioning, EX-YU menu, Diaspora filter & APK updater"
-      },
-      "summary": {
-        "sr": "Uveden EX-YU meni država, filter Dijaspora, automatsko preuzimanje APK ažuriranja sa GitHub Releases i detekcija Google Play prodavnice.",
-        "en": "Added the EX-YU countries menu, Diaspora filter, GitHub Releases APK auto-updater, and Google Play detection."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Dodat EX-YU meni država, filter Dijaspora i prošireni katalog od 63.247 stanica (uključujući Belami Radio Niš i Delfin Radio Prokuplje).",
-          "en": "Added EX-YU countries menu, Diaspora filter, and expanded 63,247-station catalog (including Belami Radio Niš and Delfin Radio Prokuplje)."
-        },
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Automatsko ažuriranje APK paketa preko GitHub Releases sa SHA-256 proverom potpisa i detekcijom instalacije sa Google Play prodavnice.",
-          "en": "GitHub Releases APK auto-updater with SHA-256 and signature verification plus Google Play installation detection."
-        }
-      ]
-    },
-    {
-      "version": "2.6.4",
-      "releaseDate": "2026-12-05",
-      "platforms": [
-        "android"
-      ],
-      "title": {
-        "sr": "Potpuni izlaz, Bluetooth zaustavljanje i Radio NiM",
-        "en": "Full exit mode, Bluetooth disconnect auto-stop & Radio NiM"
-      },
-      "summary": {
-        "sr": "Dodata nezavisna opcija potpunog zatvaranja aplikacije, automatsko zaustavljanje pri prekidu Bluetooth veze i stanica Radio NiM Tešanj.",
-        "en": "Added independent full-exit mode, automatic playback stop on Bluetooth disconnect, and Radio NiM Tešanj."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Nezavisna opcija ponašanja pri izlasku (Nastavi u pozadini ili Potpuno zaustavi aplikaciju) i automatsko zaustavljanje reprodukcije pri prekidu Bluetooth veze.",
-          "en": "Independent exit behavior option (Continue in background vs. Stop completely) and automatic playback stop when Bluetooth disconnects."
-        },
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Dodata radio-stanica Radio NiM (Tešanj) u zajednički katalog v2.6.4.",
-          "en": "Added Radio NiM (Tešanj) to shared catalog v2.6.4."
-        }
-      ]
-    },
-    {
-      "version": "2.6.3",
-      "releaseDate": "2026-12-05",
-      "platforms": [
-        "android"
-      ],
-      "title": {
-        "sr": "Zajednički centralni katalog v2.6.3 i ispravke pretrage",
-        "en": "Shared central catalog v2.6.3 & search/TalkBack fixes"
-      },
-      "summary": {
-        "sr": "Uvedena centralna deduplikovana baza od 62.525 stanica na Androidu, popravke uređivanja pretrage i dinamičko razrešavanje za MRT 4 Sat.",
-        "en": "Adopted the 62,525-station deduplicated central catalog on Android with search editing fixes and MRT 4 Sat support."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Zajednički centralni katalog v2.6.3 sa 62.525 jedinstvenih stanica i podrškom za Makedonsko Radio Sat (MRT 4).",
-          "en": "Shared central catalog v2.6.3 with 62,525 unique stations and Makedonsko Radio Sat (MRT 4) support."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Popravljeno uređivanje teksta u polju za pretragu, TalkBack najave i sinhronizacija URL adresa omiljenih stanica.",
-          "en": "Fixed search text editing, TalkBack announcements, and favorite stream URL synchronization."
-        }
-      ]
-    },
-    {
-      "version": "2.6.2",
-      "releaseDate": "2026-12-05",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Zajednička baza, uklanjanje 2.855 duplikata i popravka Android pokretanja",
-        "en": "Shared central database, 2,855 duplicates removed & Android launch fix"
-      },
-      "summary": {
-        "sr": "Objedinjena centralna baza radio-stanica bez duplikata, popravljene prijavljene regionalne stanice, pretraga na Windows-u i pad pri pokretanju na Androidu.",
-        "en": "Unified deduplicated radio database, fixed reported regional stations and Windows search editing, and resolved the Android 2.6.1 launch crash."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "both",
-          "sr": "Uvedena zajednička centralna baza (Catalog/) za Windows i Android sa automatskim ažuriranjem u pozadini i potpunim radom bez interneta.",
-          "en": "Introduced the unified central catalog (Catalog/) for Windows and Android with background sync and full offline operation."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Uklonjeno 2.855 duplikata i 17 neispravnih zapisa; popravljeni strimovi za Antena Zagreb, BH Radio 1, Federalni Radio, Radio Kameleon, Radio 7 Tuzla i dodat MRT 4 Sat.",
-          "en": "Removed 2,855 duplicates and 17 broken entries; fixed Antena Zagreb, BH Radio 1, Federalni Radio, Radio Kameleon, Radio 7 Tuzla, and added MRT 4 Sat."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Ispravljeno brisanje pojedinačnih slova i pomeranje kursora u polju za pretragu uz NVDA pristupačnost i dugme za brisanje unosa.",
-          "en": "Fixed single-character deletion and cursor movement in the Windows search box with NVDA accessibility and a clear button."
-        },
-        {
-          "category": "fixed",
-          "platform": "android",
-          "sr": "Ispravljen pad aplikacije pri pokretanju iz verzije 2.6.1 i popravljeno pakovanje ugrađenog kataloga (.bin) u APK.",
-          "en": "Fixed the startup crash from Android 2.6.1 and hardened bundled catalog (.bin) packaging inside the APK."
-        }
-      ]
-    },
-    {
-      "version": "2.6.1",
-      "releaseDate": "2026-12-04",
-      "platforms": [
-        "windows",
-        "android"
-      ],
-      "title": {
-        "sr": "Prvo javno izdanje za Android i pristupačan dijalog ažuriranja na Windows-u",
-        "en": "First public Android release & accessible Windows update prompt"
-      },
-      "summary": {
-        "sr": "Objavljeno prvo javno stabilno izdanje Dare World Radio za Android, dok je Windows verzija dobila trenutni pristupačan dijalog ažuriranja sa fokusom na „Da“.",
-        "en": "Launched the first public stable Dare World Radio for Android, while Windows added an instant accessible startup update dialog focused on Yes."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "android",
-          "sr": "Prvo javno stabilno izdanje Dare World Radio za Android (Android 8.0+): ugrađeni Media3/ExoPlayer motor, katalog radio-stanica, pretraga, omiljene stanice, istorija slušanja, tajmer za spavanje i potpuna TalkBack pristupačnost.",
-          "en": "First public stable release of Dare World Radio for Android (Android 8.0+): Media3/ExoPlayer engine, station catalog, search, favorites, listening history, sleep timer, and full TalkBack accessibility."
-        },
-        {
-          "category": "improved",
-          "platform": "windows",
-          "sr": "Trenutni pristupačan modalni dijalog pri pokretanju kada je dostupna nova verzija sa automatskim fokusom tastature na dugme „Da“ i punom UIA podrškom za NVDA, JAWS i Narrator.",
-          "en": "Instant accessible modal update dialog on startup with automatic keyboard focus on Yes and full UIA support for NVDA, JAWS, and Narrator."
-        }
-      ]
-    },
-    {
-      "version": "2.6.0",
-      "releaseDate": "2026-12-03",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "SQLite FTS5 trenutna pretraga, 65.377 stanica i ujedinjeno dugme Pusti/Zaustavi",
-        "en": "SQLite FTS5 instant search, 65,377 stations & unified Play/Stop"
-      },
-      "summary": {
-        "sr": "Baza proširena na 65.377 stanica iz više izvora, uvedena FTS5 trenutna pretraga i usklađeno dugme Pusti/Zaustavi sa tasterom Enter.",
-        "en": "Expanded catalog to 65,377 stations from multiple sources, added SQLite FTS5 instant search, and unified Play/Stop with Enter."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Proširena SQLite baza na 65.377 jedinstvenih stanica iz 234 države (uključujući regionalne izvore i kategoriju „Najnovije dodate radio-stanice“).",
-          "en": "Expanded SQLite database to 65,377 unique stations across 234 countries (including regional sources and a 'Newest added stations' view)."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Uveden SQLite FTS5 indeks za trenutnu pretragu tokom kucanja, novi opseg pretrage „Jezik“ i dugme za brisanje pretrage.",
-          "en": "Added SQLite FTS5 full-text search index for instant search-as-you-type, new Language scope, and clear search button."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Dugme „Pusti / Zaustavi“ u svim sekcijama potpuno je usklađeno sa tasterom Enter bez dvostrukog pokretanja strima.",
-          "en": "Unified the Play/Stop button across all sections with the Enter key, eliminating double stream launches."
-        },
-        {
-          "category": "improved",
-          "platform": "windows",
-          "sr": "Unapređeno automatsko ažuriranje sa prikazom napretka 0–100%, SHA-256 proverom i automatskim ponovnim pokretanjem.",
-          "en": "Upgraded auto-updater with 0–100% progress reporting, SHA-256 verification, and automatic restart."
-        }
-      ]
-    },
-    {
-      "version": "2.5.0",
-      "releaseDate": "2026-12-02",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "Ugrađena baza od 60.432 stanice i upravljanje tasterom Enter",
-        "en": "Bundled 60,432-station database & Enter key playback control"
-      },
-      "summary": {
-        "sr": "Ugrađena deduplikovana baza od 60.432 stanice i uvedeno brzo pokretanje/zaustavljanje/promena stanice tasterom Enter uz NVDA/JAWS najave.",
-        "en": "Bundled a deduplicated 60,432-station database and added Enter-key play/stop/switch control with NVDA/JAWS announcements."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Ugrađena SQLite baza sa 60.432 jedinstvene radio-stanice iz 234 države (uklonjeno 4.653 duplikata) uz automatsko osvežavanje pri nadogradnji.",
-          "en": "Bundled SQLite catalog with 60,432 unique radio stations across 234 countries (4,653 duplicates removed) with safe upgrade refresh."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Taster Enter pokreće, zaustavlja ili prebacuje fokusiranu radio-stanicu bez ometanja unosa teksta i dijaloga.",
-          "en": "Enter key starts, stops, or switches the focused radio station without interfering with text inputs or dialogs."
-        },
-        {
-          "category": "improved",
-          "platform": "windows",
-          "sr": "Trenutno govorno najavljivanje povezivanja, promene i zaustavljanja stanice putem UIA LiveRegion za NVDA i JAWS.",
-          "en": "Immediate UIA LiveRegion announcements for connecting, switching, and stopping stations in NVDA and JAWS."
-        }
-      ]
-    },
-    {
-      "version": "2.4.0",
-      "releaseDate": "2026-12-01",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "17 jezika (18 varijanti), TXT/PDF uputstvo, brže učitavanje i rollback ažuriranja",
-        "en": "17 languages (18 variants), TXT/PDF user guide, speedups & safe rollback"
-      },
-      "summary": {
-        "sr": "Dodato 10 novih jezika (ukupno 17 jezika / 18 varijanti sa RTL i CJK), preuzimanje TXT/PDF uputstva, pamćenje pozicije kursora i bezbedan rollback ažuriranja.",
-        "en": "Added 10 new languages (17 languages / 18 variants with RTL & CJK), TXT/PDF user manual export, cursor position memory, and verified update rollback."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Podrška za 17 jezika (18 varijanti uključujući srpsku latinicu/ćirilicu, arapski RTL i CJK) sa automatskim prepoznavanjem jezika Windows sistema.",
-          "en": "Support for 17 languages (18 locale variants including Serbian Latin/Cyrillic, Arabic RTL, and CJK) with automatic Windows language detection."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Preuzimanje kompletnog korisničkog uputstva u pristupačnom TXT i Unicode PDF formatu u Podešavanja → Pomoć.",
-          "en": "Export of the complete user manual in accessible TXT and Unicode PDF formats from Settings → Help."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Lokalno pamćenje poslednje otvorene kartice, države, grada i pozicije kursora, kao i završni dijalog potvrde uspešnog ažuriranja sa automatskim čišćenjem starih paketa.",
-          "en": "Local navigation & cursor position persistence, plus a post-update confirmation dialog and automatic cleanup of old downloaded packages."
-        },
-        {
-          "category": "improved",
-          "platform": "windows",
-          "sr": "Automatski fokus na navigacione kartice pri pokretanju i dijalog potvrde pri odbijanju licence u instaleru.",
-          "en": "Automatic focus on navigation tabs at startup and an accessible confirmation dialog when declining the installer license."
-        },
-        {
-          "category": "optimizations",
-          "platform": "windows",
-          "sr": "Kompozitni SQLite indeksi, veći keš, memorijsko keširanje brojača i grupno ažuriranje lista za brže učitavanje kontinenata, država i stanica.",
-          "en": "Composite SQLite indexes, larger cache, facet caching, and bulk UI collection updates for faster browsing."
-        }
-      ]
-    },
-    {
-      "version": "2.3.0",
-      "releaseDate": "2026-12-01",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "Čistiji početni ekran, kartice Pomoć i Tastaturne prečice i tiha ažuriranja",
-        "en": "Cleaner Home bar, Help & Keyboard Shortcuts tabs, and silent updates"
-      },
-      "summary": {
-        "sr": "Dodate kartice Pomoć i Tastaturne prečice u Podešavanjima, ispravljeno preskakanje kartica, uvedena tiha ažuriranja bez čarobnjaka i uklonjena suvišna dugmad ažuriranja sa gornje trake.",
-        "en": "Added Help and Keyboard Shortcuts tabs in Settings, fixed tab jumping, added wizardless silent updates, and removed redundant top-bar update buttons."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Deveta kartica „Pomoć“ sa pristupačnim uputstvom i deseta kartica „Tastaturne prečice“ sa izmenom svih 18 prečica i proverom duplikata.",
-          "en": "New Help tab with accessible user guide and Keyboard Shortcuts tab supporting customization and conflict checking for all 18 shortcuts."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Zaštita od pokretanja dve instance programa (SingleInstance) i potpuno tiha ažuriranja bez ponovnog instalacionog čarobnjaka.",
-          "en": "SingleInstance launch protection and fully silent updates without re-running the installer wizard."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Otklonjeno preskakanje kartica pri kretanju strelicama u Podešavanjima — svih 10 kartica sada imaju stalan redosled sa NVDA/JAWS najavom „X od 10“.",
-          "en": "Fixed jumping tabs during Left/Right arrow navigation in Settings — all 10 tabs now keep a deterministic order announced as 'X of 10'."
-        },
-        {
-          "category": "removed",
-          "platform": "windows",
-          "sr": "Sa gornje trake glavnog prozora uklonjena su dva dugmeta za ažuriranje („Proveri i instaliraj ažuriranje“ i „Preuzmi novu verziju“) radi čistijeg interfejsa; ažuriranja su ostala u Podešavanja → Ažuriranja (Ctrl+U).",
-          "en": "Removed two redundant update buttons from the top window toolbar for a cleaner Home screen; updates remain in Settings → Updates (Ctrl+U)."
-        }
-      ]
-    },
-    {
-      "version": "2.2.0",
-      "releaseDate": "2026-11-30",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "Glasovne komande, pouzdana reprodukcija, kopiranje URL-a i kategorije stanica",
-        "en": "Voice commands, reliable playback, stream URL copy & station categories"
-      },
-      "summary": {
-        "sr": "Uvedene lokalne glasovne komande (srpski i engleski), kopiranje direktne URL adrese strima, nasumična stanica, kategorije stanica i potpuna NVDA/JAWS pristupačnost listi.",
-        "en": "Added offline voice commands (Serbian & English), direct stream URL copy, random station, station categories, and full NVDA/JAWS list accessibility."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Lokalne glasovne komande na srpskom i engleskom jeziku (NAudio + Whisper.net, Ctrl+Shift+V) bez slanja glasa na eksterne servise.",
-          "en": "Offline voice commands in Serbian and English (NAudio + Whisper.net, Ctrl+Shift+V) without sending audio to external servers."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Kopiranje direktne URL adrese audio-strima (Ctrl+Shift+C), nasumična stanica (Ctrl+L), dugme Nazad (Alt+Levo) i nova sekcija Kategorije stanica.",
-          "en": "Direct stream URL copy (Ctrl+Shift+C), random station (Ctrl+L), Back button (Alt+Left), and Station Categories section."
-        },
-        {
-          "category": "fixed",
-          "platform": "windows",
-          "sr": "Pouzdana reprodukcija .pls/.m3u/.asx/.xspf plejlisti sa istekom povezivanja od 15 s, ispravljeno čuvanje podešavanja („Sačuvaj promene“) i uklonjena beskonačna Tab petlja u NVDA i JAWS.",
-          "en": "Reliable .pls/.m3u/.asx/.xspf playlist playback with 15 s timeout, fixed Settings save/auto-close, and eliminated infinite Tab loops in NVDA and JAWS."
-        }
-      ]
-    },
-    {
-      "version": "2.1.0",
-      "releaseDate": "2026-11-30",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "Snimanje radio-programa, GitHub automatsko ažuriranje i Podrži razvoj",
-        "en": "Radio recording, GitHub auto-updater & Support Development"
-      },
-      "summary": {
-        "sr": "Dodato nezavisno MP3 snimanje radio-stanica, sistem automatskog ažuriranja sa SHA-256 proverom za Setup i Portable verziju i sekcija Podrži razvoj.",
-        "en": "Added independent MP3 radio recording, SHA-256 verified GitHub auto-updater for Setup and Portable editions, and Support Development section."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Snimanje internet radio-stanica u MP3 (128/192/320 kbps) sa ugrađenim plejerom snimaka, prikazom trajanja/veličine i AVI zaštitom za audio-only strimove.",
-          "en": "Internet radio recording to MP3 (128/192/320 kbps) with built-in recordings player, live duration/size tracking, and AVI guard for audio-only streams."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Automatsko ažuriranje preko zvaničnog GitHub Releases repozitorijuma uz obaveznu SHA-256 proveru integriteta i podršku za instalacionu (EXE) i Portable (ZIP) verziju.",
-          "en": "Automatic updates via official GitHub Releases with mandatory SHA-256 verification for both Installed (EXE) and Portable (ZIP) editions."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Sekcija „Podrži razvoj“ sa dobrovoljnim donacijama (PayPal) i prevod na 8 jezika uz punu NVDA/JAWS/Narrator podršku.",
-          "en": "'Support Development' section with voluntary PayPal donations and 8-language localization with full NVDA/JAWS/Narrator support."
-        }
-      ]
-    },
-    {
-      "version": "2.0.0",
-      "releaseDate": "2026-11-29",
-      "platforms": [
-        "windows"
-      ],
-      "title": {
-        "sr": "Prvo javno stabilno izdanje Dare World Radio za Windows",
-        "en": "First public stable release of Dare World Radio for Windows"
-      },
-      "summary": {
-        "sr": "Prva zvanična javna verzija aplikacije Dare World Radio za Windows 10/11 (x64) sa globalnim katalogom, LibVLC plejerom, omiljenim stanicama i punom podrškom za čitače ekrana.",
-        "en": "First official public release of Dare World Radio for Windows 10/11 (x64) with global catalog, LibVLC player, categorized favorites, and full screen-reader support."
-      },
-      "entries": [
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Globalni katalog internet radio-stanica preko Radio Browser API-ja i lokalne SQLite baze u WAL režimu.",
-          "en": "Global internet radio catalog backed by Radio Browser API and a local SQLite database in WAL mode."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Ugrađeni LibVLC audio motor sa prikazom ICY metapodataka pesme, automatskim ponovnim povezivanjem i prelaskom na alternativni strim.",
-          "en": "Embedded LibVLC audio engine with live ICY song metadata, automatic reconnect, and fallback stream support."
-        },
-        {
-          "category": "added",
-          "platform": "windows",
-          "sr": "Omiljene stanice po kategorijama, Moje radio-stanice, Istorija slušanja, 5 vizuelnih tema, 8 jezika i puna pristupačnost za NVDA i JAWS.",
-          "en": "Categorized Favorites, My Stations, Listening History, 5 visual themes, 8 languages, and full NVDA and JAWS accessibility."
-        }
-      ]
-    }
-  ]
+    "schemaVersion":  1,
+    "updatedAtUtc":  "2026-12-11T18:50:00Z",
+    "latestVersion":  "3.7.0",
+    "releases":  [
+                     {
+                         "version":  "3.7.0",
+                         "releaseDate":  "2026-12-11",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Revizija zajedničkog kataloga, centralni sistem prijava problema i administracija, i kopiranje istorije verzija",
+                                       "en":  "Shared catalog deduplication audit, central problem reporting \u0026 admin review system, and version history copy"
+                                   },
+                         "summary":  {
+                                         "sr":  "Verzija 3.7.0 donosi detaljno očišćen zajednički centralni katalog za Windows i Android (63.165 proverenih stanica: uklonjeno 159 potvrđenih duplikata uključujući OK Radio u Srbiji, ispravljene 44 stanice uključujući Klik FM Kula, obrađena kompletna arhiva EX_YU_radio_stanice.7z sa 1.368 fajlova i dodato 77 novih uživo potvrđenih stanica), novi centralni sistem za prijavljivanje problema sa radio-stanicama, autentifikovani administratorski sistem sa istorijom obrade i obaveštenjima na dare.tadija@gmail.com, kao i unapređenu karticu „Šta je novo“ sa opcijama za kopiranje trenutne verzije, pojedinačnih odeljaka i kompletne istorije svih verzija.",
+                                         "en":  "Version 3.7.0 delivers a thoroughly audited shared catalog for Windows and Android (63,165 verified stations: 159 confirmed duplicates removed including OK Radio in Serbia, 44 stations fixed including Klik FM Kula, and full 1,368-file EX_YU_radio_stanice.7z archive audited with 77 newly live-verified stations added), a new central station problem reporting workflow, an authenticated administrator review panel with permanent audit history and notifications to dare.tadija@gmail.com, and an upgraded Whats New view with one-tap copy for the current version, individual sections, and full version history."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Detaljna revizija zajedničkog centralnog kataloga (Windows + Android): uklonjeno 159 potvrđenih duplikata (uključujući 2 potvrđena duplikata OK Radija u Srbiji i 1 duplikat OK Radio Boem, uz očuvanje posebnih stanica OK Radio Prelo i OK Radio Plus), ispravljene 44 stanice (uključujući Klik FM Kula -> Kula / Srbija sa zvaničnim strimom) i obrađena kompletna arhiva EX_YU_radio_stanice.7z (1.368 fajlova) uz dodavanje 77 novih uživo potvrđenih radio-stanica.",
+                                             "en":  "Comprehensive shared central catalog audit (Windows + Android): removed 159 confirmed duplicates (including 2 confirmed duplicates of OK Radio in Serbia and 1 of OK Radio Boem while preserving distinct OK Radio Prelo and OK Radio Plus stations), fixed 44 stations (including Klik FM Kula -> Kula / Serbia with its verified official stream), and audited the full 1,368-file EX_YU_radio_stanice.7z archive adding 77 newly live-verified stations."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nova funkcija „Prijavi problem sa stanicom“: korisnici mogu prijaviti dupliranu, neispravnu ili nedostupnu stanicu, pogrešan naziv, grad, državu, URL strima ili drugi problem i predložiti ispravke, uz jasnu potvrdu slanja ili poruku o grešci ako nema interneta.",
+                                             "en":  "New Report station problem feature: users can report duplicate, broken, or offline stations, wrong name, city, country, stream URL, or other issues with optional proposed corrections and honest success/error feedback."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Centralni sistem prijava i zaštićeni administratorski panel: sve prijave stižu u jedinstvenu bazu sa jedinstvenim ID-jem (DWR-REP-#), datumom i obaveštenjem administratoru (dare.tadija@gmail.com); samo autentifikovani administrator može izmeniti, odobriti, odbiti ili označiti prijavu kao rešenu uz trajnu istoriju obrade.",
+                                             "en":  "Central problem reporting and authenticated administrator panel: all reports land in one shared database with unique IDs (DWR-REP-#), timestamps, and notifications to dare.tadija@gmail.com; only an authenticated administrator can edit, approve, reject, or resolve proposals with permanent audit logging."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Unapređena kartica „Šta je novo“ sa opcijama „Kopiraj šta je novo“, „Kopiraj istoriju svih verzija“ i kopiranjem pojedinačnih odeljaka (Šta je novo, Šta je popravljeno, Šta je izmenjeno), uz potvrdu „Sadržaj je uspešno kopiran.“ za NVDA, JAWS, Narrator i TalkBack.",
+                                             "en":  "Upgraded Whats New history with Copy Whats New, Copy Full Version History, and per-section copy buttons (Whats New, Whats Fixed, Whats Changed), announcing confirmation for NVDA, JAWS, Narrator, and TalkBack."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Očuvanje svih korisničkih podataka pri ažuriranju kataloga i aplikacije: postojeće omiljene stanice, podešavanja, lokalni rezervni katalog za offline rad i kompletne funkcionalnosti verzije 3.6.0 ostaju netaknuti.",
+                                             "en":  "Full preservation of user data across catalog and app upgrades: existing favorites, settings, last valid offline catalog copy, and all 3.6.0 features remain fully intact."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Windows administratorski panel sa DPAPI šifrovanom lokalnom sesijom vlasnika, pristupačnim WPF dijalogom za prijavu problema (NVDA/JAWS/Narrator) i opcijama za kopiranje u glavnom meniju i Podešavanjima.",
+                                             "en":  "Windows administrator review panel with DPAPI-encrypted local owner session, accessible WPF problem report dialog (NVDA/JAWS/Narrator), and version history copy buttons in Main and Settings views."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Android TalkBack prilagođene radnje za prijavu problema na svakoj kartici stanice, zaštićeni administratorski dijalog i jednododirno kopiranje istorije verzija sa govornom potvrdom.",
+                                             "en":  "Android TalkBack custom actions for reporting station problems on every station card, authenticated administrator dialog, and one-tap version history copy with spoken confirmation."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.6.0",
+                         "releaseDate":  "2026-12-11",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Bolji kvalitet zvuka, popravljen ekvilajzer, pouzdano Android ažuriranje, kontekstni meni omiljenih i pronalazak strima sa sajta",
+                                       "en":  "Cleaner audio quality, working real-time equalizer, reliable Android auto-update, Favorites context menu \u0026 website stream discovery"
+                                   },
+                         "summary":  {
+                                         "sr":  "Veliko ažuriranje 3.6.0 donosi čistiji i prirodniji zvuk sa prisutnijim vokalima, opštu podršku za HLS i SHOUTcast-over-HTTPS strimove na Windowsu (uključujući BH Radio 1 i Radio Romano Ilo Obrenovac), potpuno popravljeno automatsko ažuriranje na Androidu, stvarno čujan 10-pojasni ekvilajzer na obe platforme, ispravku dodavanja više omiljenih stanica, automatski nastavak posle telefonskog poziva, automatsko pokretanje poslednje stanice, kontekstni meni omiljenih, swipe navigaciju bez konflikta sa TalkBackom, prikaz izvođača i pesme (uz Windows SMTC i Android MediaSession) i pronalaženje strima sa zvanične web-stranice.",
+                                         "en":  "Major release 3.6.0 brings cleaner, fuller audio with clearer vocals, universal HLS and SHOUTcast-over-HTTPS playback compatibility on Windows (including BH Radio 1 and Radio Romano Ilo Obrenovac), a rock-solid Android auto-update flow, truly audible real-time 10-band equalizer on both platforms, fixed multi-favorite selection, automatic resume after phone calls, auto-play last station on startup, streamlined Favorites context menu, TalkBack-safe swipe navigation, live Artist \u0026 Song Title display (with Windows SMTC \u0026 Android MediaSession), and automatic stream discovery from official station websites."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Značajno poboljšan kvalitet zvuka i srednje frekvencije (vokali): na Windowsu je isključen LibVLC time-stretch (WSOLA) koji je zamućivao vokale, podignut kvalitet resamplinga na maksimum (Speex 10/10) i obezbeđen čist stereo WASAPI signal; na Androidu je uveden bit-veran 32-bitni float PCM audio lanac bez sukoba sa OEM efektima.",
+                                             "en":  "Significantly improved audio clarity and vocal presence: disabled LibVLC WSOLA time-stretching on Windows, enabled maximum quality resampling (Speex 10/10) with clean stereo WASAPI output, and introduced a bit-transparent 32-bit float PCM pipeline on Android free of OEM effect conflicts."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Popravljena opšta kompatibilnost radio-strimova na Windowsu (uključujući BH Radio 1 i Radio Romano Ilo Obrenovac): dodat standardan HTTP User-Agent za servere koji odbijaju VLC zaglavlje, optimizovan HLS bafer i implementiran lokalni Windows Schannel HTTP/ICY bridge za SHOUTcast-over-HTTPS strimove.",
+                                             "en":  "Fixed general stream compatibility on Windows (including BH Radio 1 and Radio Romano Ilo Obrenovac): added standard HTTP User-Agent support for strict servers, tuned HLS caching, and built a local Windows Schannel HTTP/ICY compatibility bridge for SHOUTcast-over-HTTPS streams."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Rešen kritičan problem lažne poruke „Nema internet konekcije“ prilikom ažuriranja na Windowsu i Androidu: proverava se stvarna dostupnost interneta nezavisno od GitHub servera, uvedeni su direktni update-manifest.json izvori bez API ograničenja (CGNAT/HTTP 403), pojedinačni timeout-i, automatski ponovni pokušaji sa HTTP Range nastavkom preuzimanja i jasne poruke o stvarnom uzroku greške (offline, GitHub ograničenje, nedostupan server, timeout, TLS).",
+                                             "en":  "Fixed the critical false \u0027No internet connection\u0027 update error on Windows and Android: real internet connectivity is now separated from GitHub server availability, rate-limit-free direct update-manifest.json sources were added for both platforms (bypassing CGNAT/HTTP 403 limits), per-request timeouts and automatic retries with HTTP Range download resume were implemented, and users always see the real error reason."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Popravljen 10-pojasni ekvilajzer (EQ) na Windowsu i Androidu: pomeranje klizača sada automatski uključuje EQ i pravi trenutnu čujnu promenu zvuka u realnom vremenu (32-bit float PCM biquad DSP na Androidu uključujući Samsung Galaxy A55; tačno mapiranje opsega i siguran audio filter lanac na Windowsu).",
+                                             "en":  "Fixed the 10-band Equalizer (EQ) on Windows and Android: moving sliders now auto-enables EQ and applies immediate audible real-time DSP changes (32-bit float PCM biquad engine on Android including Samsung Galaxy A55; accurate ISO band mapping and thread-safe LibVLC filter application on Windows)."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Popravljeno dodavanje više omiljenih stanica na Androidu: označavanje više stanica i potvrda dodavanja sada pouzdano čuva sve označene stanice odjednom, a traka za grupne akcije je fiksirana na dnu iznad plejera radi lakšeg pristupa.",
+                                             "en":  "Fixed adding multiple favorite stations on Android: selecting multiple stations and adding to favorites now reliably saves every selected station atomically, with the bulk action bar docked conveniently above the mini-player."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Popravljen automatski nastavak reprodukcije nakon telefonskog poziva na Androidu: aplikacija sada pamti da je radio bio aktivan pre poziva, zadržava Audio Focus tokom poziva i čisto nastavlja istu stanicu po završetku razgovora (poštujući ručnu pauzu korisnika).",
+                                             "en":  "Fixed automatic playback resume after phone calls on Android: preserves transient Audio Focus across calls and cleanly reconnects the live stream when the call ends while respecting manual user pauses."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Dodata opcija „Automatski pokreni poslednju slušanu stanicu pri pokretanju aplikacije“ na Windowsu i Androidu, uz čuvanje rezervnog zapisa stanice i bezbednu poruku ako strim trenutno nije dostupan.",
+                                             "en":  "Added \u0027Automatically play last listened station on startup\u0027 on both Windows and Android, with fallback station snapshot persistence and graceful handling if a stream is unavailable."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Pojednostavljeno upravljanje omiljenim stanicama kroz kontekstni meni (Premesti na početak, Pomeri gore, Pomeri dole, Premesti na kraj, Ukloni iz omiljenih) — na Androidu dostupno u gornjem desnom uglu, dugim pritiskom, diskretnim dugmetom Opcije i kroz TalkBack prilagođene radnje.",
+                                             "en":  "Streamlined Favorites management with a unified context menu (Move to top, Move up, Move down, Move to bottom, Remove from favorites) — accessible on Android from the top-right corner, long-press, compact Options button, and TalkBack custom actions."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Dodata swipe navigacija na mini-plejeru i Now Playing prikazu (prevlačenje udesno = sledeća stanica, ulevo = prethodna stanica), koja se automatski isključuje kada je aktivan TalkBack kako ne bi ometala navigaciju čitačem ekrana.",
+                                             "en":  "Added swipe navigation on the mini-player and Now Playing dialog (swipe right = next station, swipe left = previous station), automatically disabled whenever TalkBack is active."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Unapređen prikaz izvođača i naziva pesme iz ICY/ID3 metapodataka na glavnom ekranu, u kontrolama reprodukcije, Windows SMTC sistemskom prikazu i Android media notifikaciji/Bluetooth prikazu, sa ispravkom kodiranja slova.",
+                                             "en":  "Enhanced Artist \u0026 Song Title display from ICY/ID3 metadata on the main screen, playback controls, Windows SMTC system media display, and Android MediaSession notifications/Bluetooth screens, with Balkan character-encoding repair."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nova funkcija „Pronađi strim sa stranice“ u dijalogu za dodavanje stanice na Windowsu i Androidu: analizira javno dostupan HTML i ugrađene plejere zvanične internet-stranice radio-stanice (MP3, AAC, AAC+, OGG, HLS) i omogućava izbor između više pronađenih strimova.",
+                                             "en":  "New \u0027Find stream from website\u0027 tool in Add Station on Windows and Android: scans public HTML and embedded players on a station\u0027s official website (MP3, AAC, AAC+, OGG, HLS) and lets users choose among multiple discovered streams."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.5.0",
+                         "releaseDate":  "2026-12-08",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Ispravka automatskog ažuriranja, deljenje radio-stanica, TalkBack/NVDA ispravke i slovenačka dvojina",
+                                       "en":  "Auto-update fix \u0026 direct download links, Share Radio Station, TalkBack/NVDA fixes \u0026 Slovenian dual grammar"
+                                   },
+                         "summary":  {
+                                         "sr":  "Ispravljena je greška sa automatskim ažuriranjem i dodati su direktni linkovi za preuzimanje (Windows i Android), uvedena je funkcija „Podeli radio-stanicu“ sa direktnim dareworldradio:// linkom na obe platforme, uklonjeno duplirano čitanje TalkBacka u Android podešavanjima, uvedena pravilna slovenačka dvojina i uklonjeno nepotrebno izgovaranje „Status obaveštenja“ na Windowsu.",
+                                         "en":  "Fixed auto-update detection with direct Windows \u0026 Android download links, added cross-platform \u0027Share radio station\u0027 with dareworldradio:// deep links, removed Android TalkBack double-reading in Settings, added full Slovenian dual grammar, and removed extraneous \u0027Status obaveštenja\u0027 NVDA/JAWS announcements on Windows."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Ispravljen sistem automatskog ažuriranja na Androidu i Windowsu: aplikacija sada pouzdano proverava najnovije stabilno izdanje (sa zaštitom od keša i ograničenja GitHub API-ja) i nikada ne prikazuje da je ažurirana ako provera nije uspela.",
+                                             "en":  "Fixed auto-update checks on Android and Windows: the app now reliably queries the newest stable release (with no-cache headers and rate-limit-free fallback) and never reports up-to-date when a check fails."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Dodati direktni linkovi za ručno preuzimanje najnovijih verzija za Android i Windows direktno u sekciji Ažuriranja i u dijalogu za ažuriranje.",
+                                             "en":  "Added direct manual download links for the latest Android and Windows releases inside the Updates screen and update dialog."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nova funkcija „Podeli radio-stanicu“ na Androidu i Windowsu: deli naziv stanice, državu, direktan strim, poseban dareworldradio:// link za otvaranje stanice u aplikaciji i linkove za preuzimanje aplikacije preko Telegrama, Vibera, WhatsAppa, SMS-a i drugih aplikacija.",
+                                             "en":  "New \u0027Share radio station\u0027 feature on Android and Windows: shares station name, country, stream URL, a dareworldradio:// deep link that opens the station directly in the app, and app download links via Telegram, Viber, WhatsApp, SMS, email, or clipboard."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Uklonjeno duplirano izgovaranje stavki u Android podešavanjima i na karticama foldera uz TalkBack — svaka stavka se sada izgovara tačno jednom, jasno i pravilnim redosledom.",
+                                             "en":  "Eliminated TalkBack double-reading on Android Settings items and folder cards — every item is now announced cleanly once in logical order."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Implementirana pravilna slovenačka gramatika za dvojinu (1 postaja, 2 postaji, 3 postaje, 4 postaje, 5 postaj; država/državi/države/držav; mesto/mesti/mesta/mest; različica/različici/različice/različic) u svim folderima i brojčanim oznakama.",
+                                             "en":  "Implemented full Slovenian dual (dvojina) pluralization rules (1 postaja, 2 postaji, 3 postaje, 4 postaje, 5 postaj, plus countries, cities, favorites, and versions) across all folders and counters."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Uklonjeno nepotrebno izgovaranje teksta „Status obaveštenja“ pre naziva države i drugih stavki u listama uz NVDA i JAWS, dok prava obaveštenja o akcijama (omiljene, greške, ažuriranje) ostaju potpuno pristupačna.",
+                                             "en":  "Removed unnecessary \u0027Status obaveštenja\u0027 NVDA/JAWS announcement before country names and list items while keeping real action announcements (favorites, errors, updates) fully accessible."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.4.0",
+                         "releaseDate":  "2026-12-08",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "„Šta je novo i izmenjeno“ (kartica #19, Podešavanja, skupljene verzije) i pouzdana Windows deinstalacija i izlaz",
+                                       "en":  "What\u0027s New \u0026 Changed (Card #19, Settings tab, collapsible versions) \u0026 clean Windows uninstall/exit"
+                                   },
+                         "summary":  {
+                                         "sr":  "Kompletno je dorađena funkcija „Šta je novo i izmenjeno“ na Windows i Android platformi sa karticom na početnom meniju (broj 19 na Windowsu), posebnom karticom u Podešavanjima, nezavisnim širenjem i skupljanjem svake verzije i jasno razdvojenim izmenama po platformama. Na Windowsu je potpuno rešen problem deinstalacije, ponovne instalacije i čistog gašenja aplikacije.",
+                                         "en":  "Completed \u0027What\u0027s New \u0026 Changed\u0027 on Windows and Android with Home menu Card #19, a dedicated Settings tab, independent expand/collapse per version, and clear platform separation. On Windows, resolved uninstall/reinstall folder and background process issues with clean exit."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Kartica „Šta je novo i izmenjeno“ na početnom meniju (redni broj 19 na Windows-u bez pomeranja postojećih stavki 1–18, kao i istaknuta kartica na početnom ekranu Android aplikacije) sa brzim pregledom najnovije verzije i dugmetom „Pogledaj sve izmene“.",
+                                             "en":  "Dedicated \u0027What\u0027s New \u0026 Changed\u0027 card on the Home menu (item #19 on Windows without moving items 1–18, and prominently on Android Home) showing the latest release highlights and a \u0027View all changes\u0027 button."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Posebna kartica „Šta je novo i izmenjeno“ u Podešavanjima (kartica #13 u Windows Podešavanjima i sekcija u Android Podešavanjima) sa kompletnom hronološkom istorijom svih stvarnih verzija od 3.4.0 do prvog javnog izdanja.",
+                                             "en":  "Dedicated \u0027What\u0027s New \u0026 Changed\u0027 tab inside Settings (Tab #13 on Windows and dedicated category on Android) providing the full chronological history of all real releases from 3.4.0 down to the first public release."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nezavisno proširivanje i skupljanje svake verzije (najnovija verzija je podrazumevano proširena, a sve starije verzije su podrazumevano skupljene) uz dugmad za proširivanje svih izmena ili skupljanje starijih verzija.",
+                                             "en":  "Independent expand/collapse per version (latest version expanded by default; all older versions collapsed by default) with one-click expand-all and collapse-older actions."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Unutar svake otvorene verzije izmene su jasno i odvojeno grupisane na Zajedničke izmene (Windows i Android), Windows izmene (Samo Windows) i Android izmene (Samo Android), sa podsekcijama po vrsti izmene.",
+                                             "en":  "Inside every expanded version, changes are cleanly separated into Shared changes (Windows \u0026 Android), Windows-only changes, and Android-only changes, organized by change category."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Svaka verzija koristi nativnu WPF Expander kontrolu tako da NVDA, JAWS i Windows Narrator automatski izgovaraju broj verzije i stanje Prošireno / Skupljeno, uz puno upravljanje tastaturom.",
+                                             "en":  "Each version uses a native WPF Expander so NVDA, JAWS, and Windows Narrator automatically announce version number and Expanded/Collapsed state with full keyboard navigation."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Svaka verzija na Androidu ima puno TalkBack navođenje (jasna stanja Prošireno / Skupljeno, zvučne oznake akcija Proširi/Skupi i 48 dp dodirne površine).",
+                                             "en":  "Every version card on Android exposes explicit TalkBack state descriptions (Expanded/Collapsed), action labels, and 48 dp touch targets."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Rešen problem sa deinstalacijom i ponovnom instalacijom na Windowsu (greške „mapa već postoji“ i „još neke aplikacije su otvorene“): instalater sada bezbedno gasi pokrenutu aplikaciju, potpuno uklanja stare fajlove i omogućava čistu ponovnu instalaciju ili ažuriranje bez gubitka korisničkih podešavanja i omiljenih stanica.",
+                                             "en":  "Fixed Windows uninstall and reinstall issues (\u0027folder already exists\u0027 and \u0027applications still open\u0027): installer safely terminates running instances, removes stale application files cleanly, and supports reinstall/upgrade while preserving user data."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Rešena blokada gašenja LibVLC plejera i zaostalih pozadinskih procesa — aplikacija se sada potpuno i pouzdano zatvara za manje od sekunde bez ikakvog procesa u pozadini.",
+                                             "en":  "Fixed LibVLC shutdown hang and lingering background processes — the app now exits cleanly in under a second with zero background processes left behind."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Dodato vidljivo dugme „Izlaz“ u glavnom meniju i pouzdano potpuno zatvaranje aplikacije prečicom Alt+F4 (čak i kada je uključeno minimizovanje u sistemsku traku).",
+                                             "en":  "Added a visible Exit button in the main sidebar and made Alt+F4 always perform a clean full exit (even when minimize-to-tray is enabled)."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.3.0",
+                         "releaseDate":  "2026-12-07",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Sekcija „Šta je novo / Istorija verzija“ i centralna evidencija izmena",
+                                       "en":  "What\u0027s New / Version History section and centralized release log"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dodata je nova pristupačna sekcija „Šta je novo / Istorija verzija“ sa pregledom svih dosadašnjih izdanja za Windows i Android, filterima po platformi i kratkim obaveštenjem o novostima na početnom ekranu.",
+                                         "en":  "Added an accessible What\u0027s New / Version History section with complete release history for Windows and Android, platform filters, and a concise latest-update notice on the Home screen."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nova sekcija „Šta je novo / Istorija verzija“ sa hronološkim pregledom svih stvarnih verzija aplikacije od prvog javnog izdanja do najnovije verzije.",
+                                             "en":  "New What\u0027s New / Version History section showing the full chronological history of all real releases from the first public release to the latest version."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Dugme „Pogledaj sve izmene“ unutar sekcije „Šta je novo“ za otvaranje kompletnog pregleda starijih verzija, uz vizuelno i govorno isticanje najnovije verzije na vrhu.",
+                                             "en":  "Dedicated \u0027View all changes\u0027 button inside What\u0027s New to expand all older releases, with visual and screen-reader highlighting of the latest release at the top."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Kratko obaveštenje o novostima poslednjeg ažuriranja na početnom ekranu sa brzim ulaskom u „Šta je novo“, bez potrebe traženja informacija po Telegram grupi ili GitHubu.",
+                                             "en":  "Compact latest-update announcement banner on the Home screen with quick navigation into What\u0027s New, removing the need to check Telegram or GitHub."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Filteri po platformi (Sve platforme, Windows, Android, Zajedničke funkcije) i jasne oznake za svaku stavku (Windows i Android, Samo Windows, Samo Android).",
+                                             "en":  "Platform filters (All platforms, Windows, Android, Shared features) and explicit per-item platform badges (Windows \u0026 Android, Windows only, Android only)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Zajednička centralna evidencija verzija (Catalog/version-history.json) za Windows i Android sa alatom za tačno evidentiranje budućih izmena (Add-VersionHistoryEntry.ps1) i proverom pri izradi izdanja.",
+                                             "en":  "Unified central release history registry (Catalog/version-history.json) shared by Windows and Android, plus Add-VersionHistoryEntry.ps1 and release-build verification for future updates."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Potpuna pristupačnost sekcije „Šta je novo“ tastaturom i za čitače ekrana NVDA, JAWS i Windows Narrator (prečica, jasni naslovi i čitljiv prikaz po kategorijama).",
+                                             "en":  "Full keyboard navigation and NVDA, JAWS, and Windows Narrator screen-reader support in What\u0027s New (clear headings, shortcut access, and categorized reading)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Potpuna Android TalkBack pristupačnost u sekciji „Šta je novo“ sa jasnim naslovima, 48 dp dugmadima, filterima po platformi i najavama stanja.",
+                                             "en":  "Full Android TalkBack accessibility in What\u0027s New with semantic headings, 48 dp controls, platform filters, and live announcements."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.2.0",
+                         "releaseDate":  "2026-12-07",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Grupno označavanje radio stanica i neograničeno Bluetooth Next/Previous prebacivanje",
+                                       "en":  "Bulk radio station multi-selection \u0026 unlimited Bluetooth Next/Previous favorites playback"
+                                   },
+                         "summary":  {
+                                         "sr":  "Uvedeno je grupno označavanje stanica (checkbox pored svake stanice) i rešen problem Bluetooth Next/Previous prebacivanja — sada sve omiljene stanice rade kao jedna neograničena lista.",
+                                         "en":  "Added bulk station checkbox multi-selection and fixed Bluetooth Next/Previous switching so all favorites across every country and folder play as one unlimited unified playlist."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Checkbox polje pored svake radio-stanice za označavanje jedne, više ili neograničenog broja stanica u katalogu, pretrazi, omiljenim i nedavno slušanim stanicama.",
+                                             "en":  "Checkbox beside every radio station allowing selection of one, multiple, or an unlimited number of stations across catalog, search, favorites, and recent lists."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Grupne akcije: „Označi sve“, „Poništi označavanje“, „Dodaj u omiljene“ i „Ukloni iz omiljenih“ (sa obaveznom potvrdom i 30-dnevnom arhivom obrisanih).",
+                                             "en":  "Bulk actions: \u0027Select all\u0027, \u0027Clear selection\u0027, \u0027Add to favorites\u0027, and \u0027Remove from favorites\u0027 (with confirmation and 30-day deleted history archive)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Brzo označavanje tastaturom na Windows-u (Space za fokusiranu stanicu, Ctrl+A za sve prikazane) bez narušavanja jednostavne navigacije strelicama i Tabom, kao i globalna podrška za Bluetooth/medijske tastere (WM_APPCOMMAND i RegisterHotKey).",
+                                             "en":  "Fast keyboard multi-selection on Windows (Space for focused station, Ctrl+A for all visible) preserving simple Arrow/Tab navigation, plus global Bluetooth/hardware media key support (WM_APPCOMMAND \u0026 RegisterHotKey)."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Rešen problem zastoja Next/Previous tastera preko Bluetooth zvučnika, slušalica i auto multimedije posle 50 ili 100 omiljenih stanica — ukinuto je svako ograničenje veličine reda.",
+                                             "en":  "Fixed Bluetooth speaker, headphone, and car multimedia Next/Previous stopping around 50 or 100 favorites — removed all numeric queue caps."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Sprečeno je da pozadinsko učitavanje kataloga ili otvaranje foldera prepiše aktivnu listu omiljenih stanica; sve omiljene stanice iz svih država i foldera sada se reprodukuju kao jedna jedinstvena lista bez otvaranja EX-YU foldera.",
+                                             "en":  "Prevented background catalog loads and folder switches from overwriting the active Favorites queue; all favorites across every country and folder now play as one unified playlist without opening EX-YU folders."
+                                         },
+                                         {
+                                             "category":  "changed",
+                                             "platform":  "windows",
+                                             "sr":  "Prečica za Ekvilajzer pomerena je na Ctrl+Shift+E kako bi se izbeglo poklapanje sa prečicom Ctrl+E za snimke.",
+                                             "en":  "Moved the Equalizer keyboard shortcut to Ctrl+Shift+E to avoid colliding with Ctrl+E for Recordings."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Potpuna pristupačnost grupnog označavanja za NVDA, JAWS, Narrator i Android TalkBack (jasna stanja Označeno / Nije označeno i zvučne potvrde).",
+                                             "en":  "Full screen-reader accessibility for bulk selection across NVDA, JAWS, Narrator, and Android TalkBack with checked/unchecked states and live announcements."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.1.0",
+                         "releaseDate":  "2026-12-07",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Stvarni 10-opsežni ekvilajzer, napredno sortiranje omiljenih i pametnija pretraga",
+                                       "en":  "Real 10-band equalizer, 5-mode favorites sorting \u0026 smarter search"
+                                   },
+                         "summary":  {
+                                         "sr":  "Uveden je pravi 10-opsežni ekvilajzer sa 18 gotovih i ličnim profilima, 5 režima sortiranja omiljenih, pametnija pretraga bez dijakritika i popravka Android Bluetooth kontrole sa zaključanog ekrana.",
+                                         "en":  "Introduced a real 10-band DSP equalizer with 18 presets and custom profiles, 5 favorites sort modes, diacritic-insensitive search, and Android Bluetooth lock-screen control fixes."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Stvarni 10-opsežni ekvilajzer (31 Hz – 16 kHz, -12 dB do +12 dB), Pretpojačanje (Preamp), Bas/Srednji/Visoki tonovi i 18 gotovih profila zvuka (Normal, Pop, Rock, Jazz, Classical, Dance, Electronic, Hip-Hop, Bass Boost, Deep Bass, Vocal, Treble Boost, Acoustic, Podcast, Speech, Radio, Soft, Loudness).",
+                                             "en":  "Real 10-band equalizer (31 Hz – 16 kHz, -12 dB to +12 dB), Preamp, Bass/Mid/Treble controls, and 18 built-in sound presets."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Čuvanje više ličnih imenovanih profila ekvilajzera, Bass Boost, Virtual Surround, Loudness, Balans (Levo/Desno), Mono/Stereo režim i vraćanje na fabrička podešavanja.",
+                                             "en":  "Multiple named custom equalizer profiles, Bass Boost, Virtual Surround, Loudness, Left/Right Balance, Mono/Stereo mode, and factory reset."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Napredno sortiranje omiljenih stanica u 5 režima (Poslednja dodata prvo, Prva dodata prvo, Azbučno A–Š, Obrnuto Š–A, Ručni redosled) sa pamćenjem izbora i opcijom „Obriši sve omiljene stanice“ uz potvrdu.",
+                                             "en":  "5-mode favorites sorting (Newest first, Oldest first, Serbian A–Š, Reverse Š–A, Manual reorder) persisted across restarts, plus \u0027Clear all favorites\u0027 with confirmation."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Zajednički katalog ažuriran na 63.247 stanica dodavanjem 8 proverenih srpskih radio-stanica (Radio 014 Valjevo, Radio 4 Bajina Bašta, Radio Đorđe Balašević, Radio 12 Kruševac, Radio Bum 018 Niš, Focus Radio, Focus Folk Radio, Radio AS Šabac).",
+                                             "en":  "Shared catalog updated to 63,247 stations with 8 verified Serbian stations."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Pametnija pretraga bez obzira na dijakritike (č, ć, š, ž, đ uključujući d ↔ dj ↔ đ) i ćirilicu/latinicu po nazivu, državi, gradu i žanru.",
+                                             "en":  "Smarter diacritic-insensitive search (č, ć, š, ž, đ including d ↔ dj ↔ đ) and Cyrillic/Latin matching across name, country, city, and genre."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Registrovan MediaButtonReceiver i unapređen RadioSessionForwardingPlayer kako bi Bluetooth Play/Pause i prebacivanje stanica radili pouzdano dok je ekran zaključan.",
+                                             "en":  "Registered MediaButtonReceiver and upgraded RadioSessionForwardingPlayer so Bluetooth Play/Pause and track controls work reliably while the screen is locked."
+                                         },
+                                         {
+                                             "category":  "optimizations",
+                                             "platform":  "both",
+                                             "sr":  "Unapređeno baferovanje audio-strima, manje prekida i strogo zaustavljanje prethodnog strima pre pokretanja novog.",
+                                             "en":  "Improved live stream buffering, fewer dropouts, and strict stopping of the previous stream before starting a new station."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "3.0.0",
+                         "releaseDate":  "2026-12-07",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Zajednički centralni katalog, predlaganje stanica i Istorija obrisanih omiljenih",
+                                       "en":  "Unified central catalog, serverless station submissions \u0026 Deleted Favorites History"
+                                   },
+                         "summary":  {
+                                         "sr":  "Ujedinjeno izdanje Windows + Android 3.0.0 sa identičnim katalogom, predlaganjem novih stanica bez servera, 30-dnevnom istorijom obrisanih omiljenih i novim Android podešavanjima.",
+                                         "en":  "Unified Windows + Android 3.0.0 release with identical central catalog, serverless GitHub station submissions, 30-day Deleted Favorites History, and categorized Android Settings."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Sistem za predlaganje i administraciju radio-stanica bez servera (GitHub Issues + GitHub Actions): dugme „Dodaj radio-stanicu“, pregled predloga, provera strima i duplikata i automatska objava odobrenih stanica.",
+                                             "en":  "Serverless station submission and moderation workflow (GitHub Issues + GitHub Actions): \u0027Add radio station\u0027 form, submissions browser, stream \u0026 duplicate verification, and automated catalog publishing on approval."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Istorija obrisanih omiljenih stanica sa čuvanjem 30 dana, mogućnošću vraćanja na vrh liste ili trajnog brisanja.",
+                                             "en":  "Deleted Favorites History with 30-day retention, one-click restore to top of favorites, and permanent purge."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Uvoz lokalnih fajlova sa stanicama (M3U, M3U8, JSON, CSV) uz automatsku proveru duplikata (uključujući Android Share Intent).",
+                                             "en":  "Local station file import (M3U, M3U8, JSON, CSV) with duplicate detection (including Android Share Intent support)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Dodate i uživo verifikovane slovenačke stanice (Radio Kranj, Radio 1 Slovenija, Val 202, Radio Prvi, Radio Ars, Radio Aktual, Radio Veseljak, Radio Celje, Radio Ptuj, Radio Triglav) i Sportsko Radio 90.3 FM (Skopsko Radio).",
+                                             "en":  "Added live-verified Slovenian stations (Radio Kranj, Radio 1, Val 202, Radio Prvi, Radio Ars, Radio Aktual, Radio Veseljak, Radio Celje, Radio Ptuj, Radio Triglav) and Sportsko Radio 90.3 FM (Skopsko Radio)."
+                                         },
+                                         {
+                                             "category":  "changed",
+                                             "platform":  "android",
+                                             "sr":  "Reorganizovana Android podešavanja u 11 preglednih kategorija sa dugmetom „Nazad“ u gornjem levom uglu, sortiranjem kataloga (Popularno / A–Ž) i odvojenim opcijama za ažuriranje aplikacije i kataloga.",
+                                             "en":  "Reorganized Android Settings into 11 clear categories with a top-left Back button, catalog sort toggle (Popular / A–Z), and separate toggles for app updates and catalog updates."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Ispravljen prikaz „Crna Gora“ u EX-YU grupi (umesto „Montenegro“), bez dupliranja EX-YU država u svetskoj listi; novododate omiljene stanice odmah idu na vrh liste.",
+                                             "en":  "Fixed \u0027Crna Gora\u0027 display inside the EX-YU group without duplicating EX-YU countries in the world list; newly added favorites now appear immediately at the top."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Dodato dugme za snimanje u gornjem meniju, ispravljen prvi ICY naslov i nastavak snimanja pri razdvajanju po pesmama, mapiranje kategorija pri uvozu omiljenih i potvrda brisanja korisničke stanice.",
+                                             "en":  "Added top-bar recording button, fixed initial ICY song metadata and song-split continuation, favorites category import mapping, and custom station delete confirmation."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.8.2",
+                         "releaseDate":  "2026-12-06",
+                         "platforms":  [
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Skopsko / Sportsko Radio 90.3 FM i popravka hladnog pokretanja kataloga",
+                                       "en":  "Sportsko Radio 90.3 FM (Skopsko Radio) \u0026 catalog cold-start fix"
+                                   },
+                         "summary":  {
+                                         "sr":  "Ažurirana makedonska stanica Sportsko Radio 90.3 FM (Skopsko Radio) i otklonjena greška pri prvom pokretanju kataloga na Androidu.",
+                                         "en":  "Verified Sportsko Radio 90.3 FM (Skopsko Radio) in North Macedonia / Skoplje and fixed a catalog cold-start race condition on Android."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Uživo proverena i dodata makedonska stanica Sportsko Radio 90.3 FM (Skopsko Radio) u kategoriju Severna Makedonija / Skoplje.",
+                                             "en":  "Live-verified and added Sportsko Radio 90.3 FM (Skopsko Radio) under North Macedonia / Skoplje."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Ispravljena race-condition greška pri hladnom pokretanju kataloga i zadržana kompaktna veličina ugrađene baze.",
+                                             "en":  "Fixed a catalog cold-start race condition while keeping the bundled catalog compact."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.8.1",
+                         "releaseDate":  "2026-12-06",
+                         "platforms":  [
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Optimizacija performansi za starije Android telefone",
+                                       "en":  "Performance optimization for older Android devices"
+                                   },
+                         "summary":  {
+                                         "sr":  "Veliko ubrzanje pokretanja, listanja kataloga i potrošnje memorije na starijim i hardverski slabijim Android uređajima.",
+                                         "en":  "Major startup, scrolling, and memory performance improvements for older and lower-end Android phones."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "optimizations",
+                                             "platform":  "android",
+                                             "sr":  "Uvedena postepena paginacija kataloga (50 početnih + 60 po stranici), kompozitni SQLite indeksi i LRU keš za trenutno otvaranje država i gradova.",
+                                             "en":  "Introduced incremental catalog pagination (50 initial + 60 per page), composite SQLite indexes, and an LRU facet cache for instant country and city browsing."
+                                         },
+                                         {
+                                             "category":  "optimizations",
+                                             "platform":  "android",
+                                             "sr":  "Zamenjeno sporo učitavanje logotipa stanica optimizovanim Coil AsyncImage (96×96 px) i uključena R8 optimizacija koda za manji i brži APK.",
+                                             "en":  "Replaced heavy logo rendering with 96×96 px Coil AsyncImage and enabled R8 code shrinking/optimization for faster runtime performance."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Smanjene rekompozicije kartica stanica tokom reprodukcije i unapređeno listanje velikih lista uz TalkBack.",
+                                             "en":  "Eliminated unnecessary StationCard recompositions during playback and improved scrolling fluidity with TalkBack."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.8.0",
+                         "releaseDate":  "2026-12-06",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Stabilnost ažuriranja, snimanje po pesmama, slovenački jezik i Android alati",
+                                       "en":  "Update stability, song-split recording, Slovenian language \u0026 Android tools"
+                                   },
+                         "summary":  {
+                                         "sr":  "Popravljena greška pokretanja posle ažuriranja, dodato snimanje sa razdvajanjem po pesmama, slovenački jezik, univerzalni uvoz/izvoz omiljenih i veliki paket Android funkcija.",
+                                         "en":  "Fixed post-update launch errors, added song-split recording, full Slovenian translation, universal favorites import/export, and major Android capabilities."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Rešena greška pri pokretanju posle ažuriranja („Dare World Radio not start properly“): instalirana verzija uvek koristi kompletni tihi Setup.exe uz WAL bekap baze, rollback i čisto zatvaranje iz sistemske trake (WM_QUERYENDSESSION).",
+                                             "en":  "Fixed post-update startup failure (\u0027Dare World Radio not start properly\u0027): installed builds always update via full silent Setup.exe with WAL database backup, rollback, and clean tray shutdown."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Trenutni prikaz novododatih omiljenih stanica, normalizovana deduplikacija po URL-u i UUID-u, potvrda uklanjanja i potpune NVDA/JAWS/TalkBack najave.",
+                                             "en":  "Immediate visibility of newly added favorites, normalized URL/UUID deduplication, remove confirmation, and complete NVDA/JAWS/TalkBack announcements."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Napredno snimanje radio-programa u dva režima (jedan fajl ili automatsko razdvajanje po pesmama na osnovu ICY metapodataka) i univerzalni uvoz/izvoz omiljenih (JSON, CSV, M3U, PLS).",
+                                             "en":  "Two-mode radio recording (single file or automatic ICY song-splitting) and universal favorites import/export (JSON, CSV, M3U, PLS)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Kompletan prevod interfejsa na slovenački jezik (Slovenščina) na Windows i Android platformi.",
+                                             "en":  "Complete Slovenian language translation across both Windows and Android."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Katalog organizovan u fascikle sa izborom prikaza (Sve / Domaće / Svetske), automatsko pauziranje tokom poziva, snimanje u pozadini, tajmer snimanja, radio-alarm, 5-pojasni ekvilajzer i ALC.",
+                                             "en":  "Folder-organized catalog with scope selector (All / Domestic / World), auto-pause during phone calls, background recorder, scheduled recording timer, radio alarm, 5-band equalizer, and ALC."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Popravljen zvanični strim za BN Radio Bijeljina i sinhronizovan zajednički katalog od 63.244 stanice.",
+                                             "en":  "Fixed the official stream for BN Radio Bijeljina and synchronized the 63,244-station shared catalog."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.7.0",
+                         "releaseDate":  "2026-12-05",
+                         "platforms":  [
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Ujedinjeno verzionisanje, EX-YU meni, Dijaspora i APK ažuriranje",
+                                       "en":  "Unified versioning, EX-YU menu, Diaspora filter \u0026 APK updater"
+                                   },
+                         "summary":  {
+                                         "sr":  "Uveden EX-YU meni država, filter Dijaspora, automatsko preuzimanje APK ažuriranja sa GitHub Releases i detekcija Google Play prodavnice.",
+                                         "en":  "Added the EX-YU countries menu, Diaspora filter, GitHub Releases APK auto-updater, and Google Play detection."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Dodat EX-YU meni država, filter Dijaspora i prošireni katalog od 63.247 stanica (uključujući Belami Radio Niš i Delfin Radio Prokuplje).",
+                                             "en":  "Added EX-YU countries menu, Diaspora filter, and expanded 63,247-station catalog (including Belami Radio Niš and Delfin Radio Prokuplje)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Automatsko ažuriranje APK paketa preko GitHub Releases sa SHA-256 proverom potpisa i detekcijom instalacije sa Google Play prodavnice.",
+                                             "en":  "GitHub Releases APK auto-updater with SHA-256 and signature verification plus Google Play installation detection."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.6.4",
+                         "releaseDate":  "2026-12-05",
+                         "platforms":  [
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Potpuni izlaz, Bluetooth zaustavljanje i Radio NiM",
+                                       "en":  "Full exit mode, Bluetooth disconnect auto-stop \u0026 Radio NiM"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dodata nezavisna opcija potpunog zatvaranja aplikacije, automatsko zaustavljanje pri prekidu Bluetooth veze i stanica Radio NiM Tešanj.",
+                                         "en":  "Added independent full-exit mode, automatic playback stop on Bluetooth disconnect, and Radio NiM Tešanj."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Nezavisna opcija ponašanja pri izlasku (Nastavi u pozadini ili Potpuno zaustavi aplikaciju) i automatsko zaustavljanje reprodukcije pri prekidu Bluetooth veze.",
+                                             "en":  "Independent exit behavior option (Continue in background vs. Stop completely) and automatic playback stop when Bluetooth disconnects."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Dodata radio-stanica Radio NiM (Tešanj) u zajednički katalog v2.6.4.",
+                                             "en":  "Added Radio NiM (Tešanj) to shared catalog v2.6.4."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.6.3",
+                         "releaseDate":  "2026-12-05",
+                         "platforms":  [
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Zajednički centralni katalog v2.6.3 i ispravke pretrage",
+                                       "en":  "Shared central catalog v2.6.3 \u0026 search/TalkBack fixes"
+                                   },
+                         "summary":  {
+                                         "sr":  "Uvedena centralna deduplikovana baza od 62.525 stanica na Androidu, popravke uređivanja pretrage i dinamičko razrešavanje za MRT 4 Sat.",
+                                         "en":  "Adopted the 62,525-station deduplicated central catalog on Android with search editing fixes and MRT 4 Sat support."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Zajednički centralni katalog v2.6.3 sa 62.525 jedinstvenih stanica i podrškom za Makedonsko Radio Sat (MRT 4).",
+                                             "en":  "Shared central catalog v2.6.3 with 62,525 unique stations and Makedonsko Radio Sat (MRT 4) support."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Popravljeno uređivanje teksta u polju za pretragu, TalkBack najave i sinhronizacija URL adresa omiljenih stanica.",
+                                             "en":  "Fixed search text editing, TalkBack announcements, and favorite stream URL synchronization."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.6.2",
+                         "releaseDate":  "2026-12-05",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Zajednička baza, uklanjanje 2.855 duplikata i popravka Android pokretanja",
+                                       "en":  "Shared central database, 2,855 duplicates removed \u0026 Android launch fix"
+                                   },
+                         "summary":  {
+                                         "sr":  "Objedinjena centralna baza radio-stanica bez duplikata, popravljene prijavljene regionalne stanice, pretraga na Windows-u i pad pri pokretanju na Androidu.",
+                                         "en":  "Unified deduplicated radio database, fixed reported regional stations and Windows search editing, and resolved the Android 2.6.1 launch crash."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Uvedena zajednička centralna baza (Catalog/) za Windows i Android sa automatskim ažuriranjem u pozadini i potpunim radom bez interneta.",
+                                             "en":  "Introduced the unified central catalog (Catalog/) for Windows and Android with background sync and full offline operation."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Uklonjeno 2.855 duplikata i 17 neispravnih zapisa; popravljeni strimovi za Antena Zagreb, BH Radio 1, Federalni Radio, Radio Kameleon, Radio 7 Tuzla i dodat MRT 4 Sat.",
+                                             "en":  "Removed 2,855 duplicates and 17 broken entries; fixed Antena Zagreb, BH Radio 1, Federalni Radio, Radio Kameleon, Radio 7 Tuzla, and added MRT 4 Sat."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Ispravljeno brisanje pojedinačnih slova i pomeranje kursora u polju za pretragu uz NVDA pristupačnost i dugme za brisanje unosa.",
+                                             "en":  "Fixed single-character deletion and cursor movement in the Windows search box with NVDA accessibility and a clear button."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Ispravljen pad aplikacije pri pokretanju iz verzije 2.6.1 i popravljeno pakovanje ugrađenog kataloga (.bin) u APK.",
+                                             "en":  "Fixed the startup crash from Android 2.6.1 and hardened bundled catalog (.bin) packaging inside the APK."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.6.1",
+                         "releaseDate":  "2026-12-04",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Prvo javno izdanje za Android i pristupačan dijalog ažuriranja na Windows-u",
+                                       "en":  "First public Android release \u0026 accessible Windows update prompt"
+                                   },
+                         "summary":  {
+                                         "sr":  "Objavljeno prvo javno stabilno izdanje Dare World Radio za Android, dok je Windows verzija dobila trenutni pristupačan dijalog ažuriranja sa fokusom na „Da“.",
+                                         "en":  "Launched the first public stable Dare World Radio for Android, while Windows added an instant accessible startup update dialog focused on Yes."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Prvo javno stabilno izdanje Dare World Radio za Android (Android 8.0+): ugrađeni Media3/ExoPlayer motor, katalog radio-stanica, pretraga, omiljene stanice, istorija slušanja, tajmer za spavanje i potpuna TalkBack pristupačnost.",
+                                             "en":  "First public stable release of Dare World Radio for Android (Android 8.0+): Media3/ExoPlayer engine, station catalog, search, favorites, listening history, sleep timer, and full TalkBack accessibility."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Trenutni pristupačan modalni dijalog pri pokretanju kada je dostupna nova verzija sa automatskim fokusom tastature na dugme „Da“ i punom UIA podrškom za NVDA, JAWS i Narrator.",
+                                             "en":  "Instant accessible modal update dialog on startup with automatic keyboard focus on Yes and full UIA support for NVDA, JAWS, and Narrator."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.6.0",
+                         "releaseDate":  "2026-12-03",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "SQLite FTS5 trenutna pretraga, 65.377 stanica i ujedinjeno dugme Pusti/Zaustavi",
+                                       "en":  "SQLite FTS5 instant search, 65,377 stations \u0026 unified Play/Stop"
+                                   },
+                         "summary":  {
+                                         "sr":  "Baza proširena na 65.377 stanica iz više izvora, uvedena FTS5 trenutna pretraga i usklađeno dugme Pusti/Zaustavi sa tasterom Enter.",
+                                         "en":  "Expanded catalog to 65,377 stations from multiple sources, added SQLite FTS5 instant search, and unified Play/Stop with Enter."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Proširena SQLite baza na 65.377 jedinstvenih stanica iz 234 države (uključujući regionalne izvore i kategoriju „Najnovije dodate radio-stanice“).",
+                                             "en":  "Expanded SQLite database to 65,377 unique stations across 234 countries (including regional sources and a \u0027Newest added stations\u0027 view)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Uveden SQLite FTS5 indeks za trenutnu pretragu tokom kucanja, novi opseg pretrage „Jezik“ i dugme za brisanje pretrage.",
+                                             "en":  "Added SQLite FTS5 full-text search index for instant search-as-you-type, new Language scope, and clear search button."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Dugme „Pusti / Zaustavi“ u svim sekcijama potpuno je usklađeno sa tasterom Enter bez dvostrukog pokretanja strima.",
+                                             "en":  "Unified the Play/Stop button across all sections with the Enter key, eliminating double stream launches."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Unapređeno automatsko ažuriranje sa prikazom napretka 0–100%, SHA-256 proverom i automatskim ponovnim pokretanjem.",
+                                             "en":  "Upgraded auto-updater with 0–100% progress reporting, SHA-256 verification, and automatic restart."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.5.0",
+                         "releaseDate":  "2026-12-02",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Ugrađena baza od 60.432 stanice i upravljanje tasterom Enter",
+                                       "en":  "Bundled 60,432-station database \u0026 Enter key playback control"
+                                   },
+                         "summary":  {
+                                         "sr":  "Ugrađena deduplikovana baza od 60.432 stanice i uvedeno brzo pokretanje/zaustavljanje/promena stanice tasterom Enter uz NVDA/JAWS najave.",
+                                         "en":  "Bundled a deduplicated 60,432-station database and added Enter-key play/stop/switch control with NVDA/JAWS announcements."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Ugrađena SQLite baza sa 60.432 jedinstvene radio-stanice iz 234 države (uklonjeno 4.653 duplikata) uz automatsko osvežavanje pri nadogradnji.",
+                                             "en":  "Bundled SQLite catalog with 60,432 unique radio stations across 234 countries (4,653 duplicates removed) with safe upgrade refresh."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Taster Enter pokreće, zaustavlja ili prebacuje fokusiranu radio-stanicu bez ometanja unosa teksta i dijaloga.",
+                                             "en":  "Enter key starts, stops, or switches the focused radio station without interfering with text inputs or dialogs."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Trenutno govorno najavljivanje povezivanja, promene i zaustavljanja stanice putem UIA LiveRegion za NVDA i JAWS.",
+                                             "en":  "Immediate UIA LiveRegion announcements for connecting, switching, and stopping stations in NVDA and JAWS."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.4.0",
+                         "releaseDate":  "2026-12-01",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "17 jezika (18 varijanti), TXT/PDF uputstvo, brže učitavanje i rollback ažuriranja",
+                                       "en":  "17 languages (18 variants), TXT/PDF user guide, speedups \u0026 safe rollback"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dodato 10 novih jezika (ukupno 17 jezika / 18 varijanti sa RTL i CJK), preuzimanje TXT/PDF uputstva, pamćenje pozicije kursora i bezbedan rollback ažuriranja.",
+                                         "en":  "Added 10 new languages (17 languages / 18 variants with RTL \u0026 CJK), TXT/PDF user manual export, cursor position memory, and verified update rollback."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Podrška za 17 jezika (18 varijanti uključujući srpsku latinicu/ćirilicu, arapski RTL i CJK) sa automatskim prepoznavanjem jezika Windows sistema.",
+                                             "en":  "Support for 17 languages (18 locale variants including Serbian Latin/Cyrillic, Arabic RTL, and CJK) with automatic Windows language detection."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Preuzimanje kompletnog korisničkog uputstva u pristupačnom TXT i Unicode PDF formatu u Podešavanja → Pomoć.",
+                                             "en":  "Export of the complete user manual in accessible TXT and Unicode PDF formats from Settings → Help."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Lokalno pamćenje poslednje otvorene kartice, države, grada i pozicije kursora, kao i završni dijalog potvrde uspešnog ažuriranja sa automatskim čišćenjem starih paketa.",
+                                             "en":  "Local navigation \u0026 cursor position persistence, plus a post-update confirmation dialog and automatic cleanup of old downloaded packages."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Automatski fokus na navigacione kartice pri pokretanju i dijalog potvrde pri odbijanju licence u instaleru.",
+                                             "en":  "Automatic focus on navigation tabs at startup and an accessible confirmation dialog when declining the installer license."
+                                         },
+                                         {
+                                             "category":  "optimizations",
+                                             "platform":  "windows",
+                                             "sr":  "Kompozitni SQLite indeksi, veći keš, memorijsko keširanje brojača i grupno ažuriranje lista za brže učitavanje kontinenata, država i stanica.",
+                                             "en":  "Composite SQLite indexes, larger cache, facet caching, and bulk UI collection updates for faster browsing."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.3.0",
+                         "releaseDate":  "2026-12-01",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Čistiji početni ekran, kartice Pomoć i Tastaturne prečice i tiha ažuriranja",
+                                       "en":  "Cleaner Home bar, Help \u0026 Keyboard Shortcuts tabs, and silent updates"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dodate kartice Pomoć i Tastaturne prečice u Podešavanjima, ispravljeno preskakanje kartica, uvedena tiha ažuriranja bez čarobnjaka i uklonjena suvišna dugmad ažuriranja sa gornje trake.",
+                                         "en":  "Added Help and Keyboard Shortcuts tabs in Settings, fixed tab jumping, added wizardless silent updates, and removed redundant top-bar update buttons."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Deveta kartica „Pomoć“ sa pristupačnim uputstvom i deseta kartica „Tastaturne prečice“ sa izmenom svih 18 prečica i proverom duplikata.",
+                                             "en":  "New Help tab with accessible user guide and Keyboard Shortcuts tab supporting customization and conflict checking for all 18 shortcuts."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Zaštita od pokretanja dve instance programa (SingleInstance) i potpuno tiha ažuriranja bez ponovnog instalacionog čarobnjaka.",
+                                             "en":  "SingleInstance launch protection and fully silent updates without re-running the installer wizard."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Otklonjeno preskakanje kartica pri kretanju strelicama u Podešavanjima — svih 10 kartica sada imaju stalan redosled sa NVDA/JAWS najavom „X od 10“.",
+                                             "en":  "Fixed jumping tabs during Left/Right arrow navigation in Settings — all 10 tabs now keep a deterministic order announced as \u0027X of 10\u0027."
+                                         },
+                                         {
+                                             "category":  "removed",
+                                             "platform":  "windows",
+                                             "sr":  "Sa gornje trake glavnog prozora uklonjena su dva dugmeta za ažuriranje („Proveri i instaliraj ažuriranje“ i „Preuzmi novu verziju“) radi čistijeg interfejsa; ažuriranja su ostala u Podešavanja → Ažuriranja (Ctrl+U).",
+                                             "en":  "Removed two redundant update buttons from the top window toolbar for a cleaner Home screen; updates remain in Settings → Updates (Ctrl+U)."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.2.0",
+                         "releaseDate":  "2026-11-30",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Glasovne komande, pouzdana reprodukcija, kopiranje URL-a i kategorije stanica",
+                                       "en":  "Voice commands, reliable playback, stream URL copy \u0026 station categories"
+                                   },
+                         "summary":  {
+                                         "sr":  "Uvedene lokalne glasovne komande (srpski i engleski), kopiranje direktne URL adrese strima, nasumična stanica, kategorije stanica i potpuna NVDA/JAWS pristupačnost listi.",
+                                         "en":  "Added offline voice commands (Serbian \u0026 English), direct stream URL copy, random station, station categories, and full NVDA/JAWS list accessibility."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Lokalne glasovne komande na srpskom i engleskom jeziku (NAudio + Whisper.net, Ctrl+Shift+V) bez slanja glasa na eksterne servise.",
+                                             "en":  "Offline voice commands in Serbian and English (NAudio + Whisper.net, Ctrl+Shift+V) without sending audio to external servers."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Kopiranje direktne URL adrese audio-strima (Ctrl+Shift+C), nasumična stanica (Ctrl+L), dugme Nazad (Alt+Levo) i nova sekcija Kategorije stanica.",
+                                             "en":  "Direct stream URL copy (Ctrl+Shift+C), random station (Ctrl+L), Back button (Alt+Left), and Station Categories section."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Pouzdana reprodukcija .pls/.m3u/.asx/.xspf plejlisti sa istekom povezivanja od 15 s, ispravljeno čuvanje podešavanja („Sačuvaj promene“) i uklonjena beskonačna Tab petlja u NVDA i JAWS.",
+                                             "en":  "Reliable .pls/.m3u/.asx/.xspf playlist playback with 15 s timeout, fixed Settings save/auto-close, and eliminated infinite Tab loops in NVDA and JAWS."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.1.0",
+                         "releaseDate":  "2026-11-30",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Snimanje radio-programa, GitHub automatsko ažuriranje i Podrži razvoj",
+                                       "en":  "Radio recording, GitHub auto-updater \u0026 Support Development"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dodato nezavisno MP3 snimanje radio-stanica, sistem automatskog ažuriranja sa SHA-256 proverom za Setup i Portable verziju i sekcija Podrži razvoj.",
+                                         "en":  "Added independent MP3 radio recording, SHA-256 verified GitHub auto-updater for Setup and Portable editions, and Support Development section."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Snimanje internet radio-stanica u MP3 (128/192/320 kbps) sa ugrađenim plejerom snimaka, prikazom trajanja/veličine i AVI zaštitom za audio-only strimove.",
+                                             "en":  "Internet radio recording to MP3 (128/192/320 kbps) with built-in recordings player, live duration/size tracking, and AVI guard for audio-only streams."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Automatsko ažuriranje preko zvaničnog GitHub Releases repozitorijuma uz obaveznu SHA-256 proveru integriteta i podršku za instalacionu (EXE) i Portable (ZIP) verziju.",
+                                             "en":  "Automatic updates via official GitHub Releases with mandatory SHA-256 verification for both Installed (EXE) and Portable (ZIP) editions."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Sekcija „Podrži razvoj“ sa dobrovoljnim donacijama (PayPal) i prevod na 8 jezika uz punu NVDA/JAWS/Narrator podršku.",
+                                             "en":  "\u0027Support Development\u0027 section with voluntary PayPal donations and 8-language localization with full NVDA/JAWS/Narrator support."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "2.0.0",
+                         "releaseDate":  "2026-11-29",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Prvo javno stabilno izdanje Dare World Radio za Windows",
+                                       "en":  "First public stable release of Dare World Radio for Windows"
+                                   },
+                         "summary":  {
+                                         "sr":  "Prva zvanična javna verzija aplikacije Dare World Radio za Windows 10/11 (x64) sa globalnim katalogom, LibVLC plejerom, omiljenim stanicama i punom podrškom za čitače ekrana.",
+                                         "en":  "First official public release of Dare World Radio for Windows 10/11 (x64) with global catalog, LibVLC player, categorized favorites, and full screen-reader support."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Globalni katalog internet radio-stanica preko Radio Browser API-ja i lokalne SQLite baze u WAL režimu.",
+                                             "en":  "Global internet radio catalog backed by Radio Browser API and a local SQLite database in WAL mode."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Ugrađeni LibVLC audio motor sa prikazom ICY metapodataka pesme, automatskim ponovnim povezivanjem i prelaskom na alternativni strim.",
+                                             "en":  "Embedded LibVLC audio engine with live ICY song metadata, automatic reconnect, and fallback stream support."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Omiljene stanice po kategorijama, Moje radio-stanice, Istorija slušanja, 5 vizuelnih tema, 8 jezika i puna pristupačnost za NVDA i JAWS.",
+                                             "en":  "Categorized Favorites, My Stations, Listening History, 5 visual themes, 8 languages, and full NVDA and JAWS accessibility."
+                                         }
+                                     ]
+                     }
+                 ]
 }

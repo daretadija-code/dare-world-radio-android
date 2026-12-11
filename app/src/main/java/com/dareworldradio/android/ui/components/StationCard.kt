@@ -163,11 +163,21 @@ fun StationCard(
     onMoveDown: (() -> Unit)? = null,
     onMoveToBottom: (() -> Unit)? = null,
     useCompactContextMenu: Boolean = false,
+    onReportProblem: ((RadioStation) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
     val shareContext = LocalContext.current
     var contextMenuExpanded by remember(station.stationUuid) { mutableStateOf(false) }
+    var showReportDialog by remember(station.stationUuid) { mutableStateOf(false) }
+    val triggerReportProblem: () -> Unit = {
+        if (onReportProblem != null) {
+            onReportProblem(station)
+        } else {
+            showReportDialog = true
+        }
+    }
+    val reportProblemActionLabel = stringResource(R.string.rep_action_station_desc, station.name)
     val triggerShare: () -> Unit = {
         if (onShareStation != null) {
             onShareStation(station)
@@ -350,6 +360,12 @@ fun StationCard(
                             }
                         )
                         actions.add(
+                            CustomAccessibilityAction(reportProblemActionLabel) {
+                                triggerReportProblem()
+                                true
+                            }
+                        )
+                        actions.add(
                             CustomAccessibilityAction(copyUrlActionLabel) {
                                 onCopyStreamUrl(station)
                                 true
@@ -481,6 +497,13 @@ fun StationCard(
                         )
                         HorizontalDivider()
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.rep_btn_report_problem)) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                triggerReportProblem()
+                            },
+                        )
+                        DropdownMenuItem(
                             text = {
                                 Text(
                                     text = stringResource(R.string.favorites_menu_remove),
@@ -574,6 +597,16 @@ fun StationCard(
                 }
             }
         }
+    }
+
+    if (showReportDialog) {
+        ReportStationProblemDialog(
+            station = station,
+            onDismiss = { showReportDialog = false },
+            onAnnounce = { msg ->
+                android.widget.Toast.makeText(shareContext, msg, android.widget.Toast.LENGTH_SHORT).show()
+            },
+        )
     }
 }
 

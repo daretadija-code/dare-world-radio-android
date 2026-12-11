@@ -260,21 +260,30 @@ jobs:
 
           ---
 
+          ## Direktni linkovi za preuzimanje / Direct Download Links
+
+          - **Android APK (direktno preuzimanje):** [${APK_NAME}](https://github.com/daretadija-code/dare-world-radio-android/releases/download/${TAG}/${APK_NAME})
+          - **Windows instalacija (Setup EXE):** [Dare.World.Radio.${VERSION}.Setup.exe](https://github.com/daretadija-code/dare-world-radio/releases/download/${TAG}/Dare.World.Radio.${VERSION}.Setup.exe)
+          - **Windows prenosiva verzija (Portable ZIP):** [Dare.World.Radio.${VERSION}.Portable.zip](https://github.com/daretadija-code/dare-world-radio/releases/download/${TAG}/Dare.World.Radio.${VERSION}.Portable.zip)
+          - **Stalni linkovi / Latest:** [Android (Latest)](https://github.com/daretadija-code/dare-world-radio-android/releases/latest) | [Windows (Latest)](https://github.com/daretadija-code/dare-world-radio/releases/latest)
+
+          ---
+
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Bolji kvalitet zvuka i stvarno čujan 10-pojasni ekvilajzer (EQ):** bit-veran 32-bit float PCM DSP lanac direktno u ExoPlayeru (radi na svim Android telefonima uključujući Samsung Galaxy A55, zvučnik, slušalice i Bluetooth), uz automatsko uključivanje EQ-a pri pomeranju klizača.
-          - **Kritična ispravka automatskog ažuriranja i lažne poruke „Nema internet konekcije“:** razdvojeno stvarno offline stanje od grešaka GitHub-a (API rate-limit 403/429, nedostupan server, timeout, TLS), primarna provera preko direktnog \`update-manifest.json\` bez API ograničenja, eksplicitno praćenje preusmeravanja, automatski ponovni pokušaji sa HTTP Range nastavkom preuzimanja, tačno poređenje \`versionCode\` (30600) + semver, i bez lažnih „ažurirana“ ili „nema interneta“ poruka.
-          - **Dodavanje više omiljenih stanica i nastavak posle telefonskog poziva:** popravljeno masovno čuvanje označenih stanica (uz donju traku iznad plejera) i pouzdan automatski nastavak reprodukcije nakon poziva uz očuvan Audio Focus.
-          - **Kontekstni meni omiljenih, swipe navigacija, ICY izvođač/pesma, automatsko pokretanje poslednje stanice i pronalaženje strima sa web-stranice** — sve potpuno usklađeno sa **TalkBackom**.
+          - **Detaljna revizija zajedničkog centralnog kataloga (63.088 stanica, identičan SHA-256 na Androidu i Windowsu):** uklonjeno 159 potvrđenih duplikata (uključujući 2 potvrđena duplikata *OK Radija* u Srbiji i 1 *OK Radio Boem*, uz očuvanje zasebnih stanica *OK Radio Prelo* i *OK Radio Plus*), ispravljene 43 stanice i provereno 34 makedonske radio-stanice bez dodavanja neispravnih strimova.
+          - **Prijavljivanje problema sa radio-stanicama:** nova pristupačna forma (*Prijavi problem sa stanicom*) iz kontekstnog menija i TalkBack prilagođenih radnji za svih 8 vrsta problema i predloge ispravki, uz jasnu potvrdu ili poruku o grešci ako nema interneta.
+          - **Centralni sistem prijava i zaštićeni administratorski pregled:** jedinstvena baza prijava za Android i Windows (`DWR-REP-#`), obaveštenja na `dare.tadija@gmail.com`, autentifikacija vlasnika za izmenu/odobravanje/odbijanje/rešavanje i trajna istorija obrade (`problem-reports-audit.json`).
+          - **Kopiranje izmena verzija u sekciji „Šta je novo“:** dugmad **„Kopiraj šta je novo“**, **„Kopiraj istoriju svih verzija“** i kopiranje pojedinačnih odeljaka uz TalkBack potvrdu **„Sadržaj je uspešno kopiran.“**.
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Cleaner Audio & Real-Time 10-Band PCM Equalizer:** 32-bit float PCM biquad DSP directly inside ExoPlayer (works on all Android devices including Samsung Galaxy A55, speakers, headphones & Bluetooth), auto-enabling when sliders move.
-          - **Critical Auto-Update & False "No Internet" Fix:** separates real offline state from GitHub server/rate-limit/timeout/TLS errors, prioritizes rate-limit-free \`update-manifest.json\`, handles cross-host redirects & HTTP Range resume retries, compares \`versionCode\` (30600) + semantic version, and never falsely reports up-to-date or no-internet on GitHub errors.
-          - **Multi-Favorite Selection & Phone Call Auto-Resume:** saves all checked stations atomically with a bottom bulk bar, and cleanly resumes playback after phone calls while respecting manual pauses.
-          - **Favorites Context Menu, TalkBack-Safe Swipe Navigation, Artist & Song Title Metadata, Auto-Play Last Station & Website Stream Discovery.**
+          - **Comprehensive Shared Central Catalog Audit (63,088 stations, byte-identical SHA-256 with Windows):** removed 159 confirmed duplicates (including OK Radio duplicates in Serbia), fixed 43 stations, and live-audited 34 Macedonian station files without adding dead streams.
+          - **Station Problem Reporting:** accessible report form from station menus and TalkBack custom actions supporting all 8 problem types and proposed corrections with honest offline/error handling.
+          - **Central Problem Reporting & Authenticated Admin Review:** shared database across Android & Windows (`DWR-REP-#`), notifications to `dare.tadija@gmail.com`, owner-only authenticated review/edit/approve/reject/resolve actions, and permanent audit history.
+          - **One-Tap Version History Copy:** **Copy What's New**, **Copy Full Version History**, and per-section copy buttons with TalkBack confirmation.
 
           ---
 

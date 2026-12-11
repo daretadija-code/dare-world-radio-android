@@ -1,12 +1,18 @@
 package com.dareworldradio.android.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -103,6 +110,7 @@ import com.dareworldradio.android.domain.model.TextScaleOption
 import com.dareworldradio.android.recording.IcyStreamTrackSplitter
 import com.dareworldradio.android.recording.RecordingUiState
 import com.dareworldradio.android.recording.ScheduledRecordingConfig
+import com.dareworldradio.android.ui.components.AdminReportsDialog
 import com.dareworldradio.android.ui.accessibility.PluralFormatter
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
@@ -1172,6 +1180,26 @@ fun SettingsScreen(
             }
 
             SettingsCategory.ADMIN_PROPOSALS -> {
+                var showProblemAdminDialog by remember { mutableStateOf(false) }
+                Button(
+                    onClick = { showProblemAdminDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("admin_open_problem_reports_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.admin_btn_open_reports))
+                }
+                if (showProblemAdminDialog) {
+                    val hostContext = LocalContext.current
+                    AdminReportsDialog(
+                        onDismiss = { showProblemAdminDialog = false },
+                        onAnnounce = { msg ->
+                            Toast.makeText(hostContext, msg, Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                }
                 AdminProposalsSubScreen(
                     submissions = stationSubmissions,
                     isLoading = isLoadingSubmissions,
@@ -1693,6 +1721,7 @@ private fun statusLabelFor(status: SubmissionStatus): String = when (status) {
     SubmissionStatus.REJECTED -> stringResource(R.string.admin_status_rejected)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WhatsNewCategoryContent(
     versionHistory: List<VersionReleaseRecord>,
@@ -1702,6 +1731,31 @@ private fun WhatsNewCategoryContent(
     selectedState: String,
     notSelectedState: String,
 ) {
+    val context = LocalContext.current
+    val hostView = LocalView.current
+    val copiedMsg = stringResource(R.string.whats_new_msg_copied)
+    var copyFeedback by remember { mutableStateOf("") }
+    val copyLabels = VersionHistoryRepository.CopyLabels(
+        allVersionsHeading = stringResource(R.string.whats_new_all_versions_heading),
+        sectionNew = stringResource(R.string.whats_new_sec4_new),
+        sectionFixed = stringResource(R.string.whats_new_sec4_fixed),
+        sectionChanged = stringResource(R.string.whats_new_sec4_changed),
+        sectionRemoved = stringResource(R.string.whats_new_sec4_removed),
+        platformBoth = stringResource(R.string.whats_new_platform_both),
+        platformWindows = stringResource(R.string.whats_new_platform_windows_only),
+        platformAndroid = stringResource(R.string.whats_new_platform_android_only),
+    )
+
+    fun copyToClipboard(text: String) {
+        if (text.isBlank()) return
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("Dare World Radio", text))
+        copyFeedback = copiedMsg
+        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+        @Suppress("DEPRECATION")
+        hostView.announceForAccessibility(copiedMsg)
+    }
+
     var platformFilterName by rememberSaveable { mutableStateOf(VersionPlatformFilter.ALL.name) }
     val activeFilter = VersionPlatformFilter.entries.firstOrNull { it.name == platformFilterName }
         ?: VersionPlatformFilter.ALL
@@ -1789,6 +1843,52 @@ private fun WhatsNewCategoryContent(
         }
     }
 
+    // Copy buttons (3.7.0): "Kopiraj šta je novo" & "Kopiraj istoriju svih verzija"
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        OutlinedButton(
+            onClick = {
+                val target = filtered.firstOrNull { it.first.version in expandedVersions }?.first
+                    ?: filtered.firstOrNull()?.first
+                if (target != null) {
+                    copyToClipboard(
+                        VersionHistoryRepository.formatSingleVersionForCopy(target, activeFilter, languageTag, copyLabels)
+                    )
+                }
+            },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("whats_new_copy_current_btn")
+                .accessibleFocusRing(),
+        ) {
+            Text(stringResource(R.string.whats_new_btn_copy_current))
+        }
+        OutlinedButton(
+            onClick = {
+                copyToClipboard(
+                    VersionHistoryRepository.formatAllVersionsForCopy(versionHistory, activeFilter, languageTag, copyLabels)
+                )
+            },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("whats_new_copy_all_btn")
+                .accessibleFocusRing(),
+        ) {
+            Text(stringResource(R.string.whats_new_btn_copy_all))
+        }
+    }
+
+    if (copyFeedback.isNotBlank()) {
+        Text(
+            text = copyFeedback,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+
     Text(
         text = stringResource(R.string.whats_new_all_versions_heading),
         style = MaterialTheme.typography.titleMedium,
@@ -1811,11 +1911,22 @@ private fun WhatsNewCategoryContent(
                     expandedVersions + rel.version
                 }
             },
+            onCopyVersion = {
+                copyToClipboard(
+                    VersionHistoryRepository.formatSingleVersionForCopy(rel, activeFilter, languageTag, copyLabels)
+                )
+            },
+            onCopySection = { bucket ->
+                copyToClipboard(
+                    VersionHistoryRepository.formatSectionForCopy(rel, bucket, activeFilter, languageTag, copyLabels)
+                )
+            },
             languageTag = languageTag,
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VersionReleaseCard(
     release: VersionReleaseRecord,
@@ -1823,6 +1934,8 @@ private fun VersionReleaseCard(
     isLatest: Boolean,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
+    onCopyVersion: () -> Unit,
+    onCopySection: (String) -> Unit,
     languageTag: String,
 ) {
     val platformBadge = formatReleasePlatformBadge(release.platforms)
@@ -1916,6 +2029,46 @@ private fun VersionReleaseCard(
                             text = summary,
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                    }
+
+                    val hasNew = entries.any { VersionHistoryRepository.normalizeToFourSectionBucket(it.category) == "added" }
+                    val hasFixed = entries.any { VersionHistoryRepository.normalizeToFourSectionBucket(it.category) == "fixed" }
+                    val hasChanged = entries.any { VersionHistoryRepository.normalizeToFourSectionBucket(it.category) == "changed" }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onCopyVersion,
+                            modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.whats_new_btn_copy_current))
+                        }
+                        if (hasNew) {
+                            OutlinedButton(
+                                onClick = { onCopySection("added") },
+                                modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.whats_new_btn_copy_sec_new))
+                            }
+                        }
+                        if (hasFixed) {
+                            OutlinedButton(
+                                onClick = { onCopySection("fixed") },
+                                modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.whats_new_btn_copy_sec_fixed))
+                            }
+                        }
+                        if (hasChanged) {
+                            OutlinedButton(
+                                onClick = { onCopySection("changed") },
+                                modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
+                            ) {
+                                Text(stringResource(R.string.whats_new_btn_copy_sec_changed))
+                            }
+                        }
                     }
 
                     val platformGroups = listOf(
