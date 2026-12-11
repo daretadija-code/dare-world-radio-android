@@ -262,22 +262,19 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Nova sekcija „Šta je novo / Istorija verzija“:**
-            - Hronološki pregled svih stvarnih izdanja Dare World Radio aplikacije (od prvog javnog izdanja do najnovije verzije) sa datumima i jasnim kategorijama (*Nove funkcije, Unapređeno, Ispravljene greške, Promene, Uklonjeno, Ostala poboljšanja*).
-            - Najnovija verzija je uvek vizuelno i govorno istaknuta na vrhu, uz dugme **„Pogledaj sve izmene“** za otvaranje svih prethodnih verzija.
-            - Filteri po platformi (**Sve platforme**, **Windows**, **Android**, **Zajedničke funkcije**) i jasne oznake pored svake stavke (*Windows i Android*, *Samo Windows*, *Samo Android*).
-          - **Kratko obaveštenje o novostima na početnom ekranu:**
-            - Sažetak najnovijeg ažuriranja direktno na Početnoj strani sa dugmadima **„Šta je novo“** i **„Pogledaj sve izmene“**.
-          - **Zajednička centralna evidencija (Windows + Android):**
-            - Jedinstvena evidencija `version-history.json` sinhronizovana između Windows i Android verzije, sa punom **TalkBack pristupačnošću** i očuvanjem svih postojećih funkcija iz 3.2.0 (grupno označavanje stanica, neograničeni Bluetooth Next/Previous red, 10-opsežni ekvilajzer i zajednički katalog).
+          - **Bolji kvalitet zvuka i stvarno čujan 10-pojasni ekvilajzer (EQ):** bit-veran 32-bit float PCM DSP lanac direktno u ExoPlayeru (radi na svim Android telefonima uključujući Samsung Galaxy A55, zvučnik, slušalice i Bluetooth), uz automatsko uključivanje EQ-a pri pomeranju klizača.
+          - **Kritična ispravka automatskog ažuriranja i lažne poruke „Nema internet konekcije“:** razdvojeno stvarno offline stanje od grešaka GitHub-a (API rate-limit 403/429, nedostupan server, timeout, TLS), primarna provera preko direktnog \`update-manifest.json\` bez API ograničenja, eksplicitno praćenje preusmeravanja, automatski ponovni pokušaji sa HTTP Range nastavkom preuzimanja, tačno poređenje \`versionCode\` (30600) + semver, i bez lažnih „ažurirana“ ili „nema interneta“ poruka.
+          - **Dodavanje više omiljenih stanica i nastavak posle telefonskog poziva:** popravljeno masovno čuvanje označenih stanica (uz donju traku iznad plejera) i pouzdan automatski nastavak reprodukcije nakon poziva uz očuvan Audio Focus.
+          - **Kontekstni meni omiljenih, swipe navigacija, ICY izvođač/pesma, automatsko pokretanje poslednje stanice i pronalaženje strima sa web-stranice** — sve potpuno usklađeno sa **TalkBackom**.
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **New What's New / Version History Section:** Complete chronological history of all real Windows & Android releases with release dates, categorized changes (New features, Improvements, Bug fixes, Changes, Removed, Optimizations), latest-release highlight at the top, dedicated **View all changes** button, and platform filters (**All platforms**, **Windows**, **Android**, **Shared features**) with clear per-item platform badges.
-          - **Home Screen Latest-Update Banner:** Compact announcement card on the Home screen with quick **What's New** and **View all changes** buttons.
-          - **Unified Central Version Registry:** Shared `version-history.json` between Windows and Android with full **TalkBack** accessibility, preserving all 3.2.0 features (bulk checkbox selection, unlimited Bluetooth Next/Previous queue, 10-band EQ, and 63,247-station catalog).
+          - **Cleaner Audio & Real-Time 10-Band PCM Equalizer:** 32-bit float PCM biquad DSP directly inside ExoPlayer (works on all Android devices including Samsung Galaxy A55, speakers, headphones & Bluetooth), auto-enabling when sliders move.
+          - **Critical Auto-Update & False "No Internet" Fix:** separates real offline state from GitHub server/rate-limit/timeout/TLS errors, prioritizes rate-limit-free \`update-manifest.json\`, handles cross-host redirects & HTTP Range resume retries, compares \`versionCode\` (30600) + semantic version, and never falsely reports up-to-date or no-internet on GitHub errors.
+          - **Multi-Favorite Selection & Phone Call Auto-Resume:** saves all checked stations atomically with a bottom bulk bar, and cleanly resumes playback after phone calls while respecting manual pauses.
+          - **Favorites Context Menu, TalkBack-Safe Swipe Navigation, Artist & Song Title Metadata, Auto-Play Last Station & Website Stream Discovery.**
 
           ---
 
@@ -292,7 +289,7 @@ jobs:
           ## Instalacija i ažuriranje / Installation & Upgrade
 
           1. Aplikacija automatski detektuje ovo izdanje i omogućava ažuriranje direktno iz aplikacije (*Podešavanja -> Ažuriranje aplikacije*).
-          2. Ručno preuzimanje: preuzmite **\`${APK_NAME}\`** (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest) i instalirajte direktno preko prethodnih verzija (**2.6.1 – 2.6.4**) bez gubitka podataka.
+          2. Ručno preuzimanje: preuzmite **\`${APK_NAME}\`** (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest) i instalirajte direktno preko prethodnih verzija (**3.5.0 i starijih**) bez gubitka podataka.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then

@@ -546,15 +546,17 @@ class RadioPlayerController(private val context: Context) {
         val stationName = _playbackState.value.currentStation?.name.orEmpty()
         val rawTitle = (mediaMetadata.title ?: mediaMetadata.displayTitle)?.toString()?.trim().orEmpty()
         val rawArtist = mediaMetadata.artist?.toString()?.trim().orEmpty()
-        val cleanTitle = if (rawTitle.equals(stationName, ignoreCase = true)) "" else rawTitle
-
-        if (cleanTitle.isNotEmpty() || rawArtist.isNotEmpty()) {
-            _playbackState.update {
-                it.copy(
-                    nowPlayingTitle = cleanTitle,
-                    nowPlayingArtist = rawArtist,
-                )
-            }
+        val parsed = com.dareworldradio.android.domain.metadata.NowPlayingMetadataParser.parse(
+            rawNowPlaying = rawTitle,
+            rawArtist = rawArtist,
+            rawTitle = rawTitle,
+            stationName = stationName,
+        )
+        _playbackState.update {
+            it.copy(
+                nowPlayingTitle = parsed.title,
+                nowPlayingArtist = parsed.artist,
+            )
         }
     }
 

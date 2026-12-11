@@ -10,7 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -19,28 +21,41 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.dareworldradio.android.R
+import com.dareworldradio.android.data.playlist.DiscoveredWebStream
+import com.dareworldradio.android.data.playlist.WebsiteStreamExtractor
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
+import com.dareworldradio.android.ui.accessibility.politeLiveRegion
+import kotlinx.coroutines.launch
 
 @Composable
 fun AddCustomStationDialog(
     onSave: (name: String, url: String, country: String, city: String, genre: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("https://") }
     var country by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf("") }
+    var isDiscovering by remember { mutableStateOf(false) }
+    var discoveryStatus by remember { mutableStateOf("") }
+    var discoveredStreams by remember { mutableStateOf<List<DiscoveredWebStream>>(emptyList()) }
 
     val canSave = name.isNotBlank() &&
         (url.trim().startsWith("http://", ignoreCase = true) ||
@@ -69,10 +84,100 @@ fun AddCustomStationDialog(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text(stringResource(R.string.field_stream_url)) },
+                    label = { Text(stringResource(R.string.field_stream_or_website_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedButton(
+                    onClick = {
+                        if (isDiscovering) return@OutlinedButton
+                        isDiscovering = true
+                        discoveryStatus = context.getString(R.string.web_discovery_searching)
+                        discoveredStreams = emptyList()
+                        scope.launch {
+                            val result = WebsiteStreamExtractor.discoverStreams(url)
+                            isDiscovering = false
+                            if (result.isSuccess) {
+                                discoveredStreams = result.streams
+                                val first = result.streams.first()
+                                url = first.url
+                                if (name.isBlank() && result.suggestedStationName.isNotBlank()) {
+                                    name = result.suggestedStationName
+                                }
+                                discoveryStatus = if (result.streams.size == 1) {
+                                    context.getString(R.string.web_discovery_found_single, first.formatLabel)
+                                } else {
+                                    context.getString(R.string.web_discovery_found_multiple, result.streams.size)
+                                }
+                            } else {
+                                discoveryStatus = context.getString(R.string.web_discovery_not_found)
+                            }
+                        }
+                    },
+                    enabled = !isDiscovering && url.trim().length > 8,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    if (isDiscovering) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Text(stringResource(R.string.btn_discover_from_website))
+                    }
+                }
+                if (discoveryStatus.isNotBlank()) {
+                    Text(
+                        text = discoveryStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (discoveredStreams.isNotEmpty()) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
+                if (discoveredStreams.size > 1) {
+                    Text(
+                        text = stringResource(R.string.web_discovery_select_stream),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    discoveredStreams.forEach { candidate ->
+                        val selected = url.equals(candidate.url, ignoreCase = true)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing()
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { url = candidate.url },
+                                )
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected, onClick = null)
+                            Column(modifier = Modifier.padding(start = 8.dp)) {
+                                Text(
+                                    text = candidate.formatLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                Text(
+                                    text = candidate.url,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = country,
                     onValueChange = { country = it },

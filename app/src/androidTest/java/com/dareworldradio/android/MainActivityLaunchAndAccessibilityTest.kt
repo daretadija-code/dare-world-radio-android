@@ -591,8 +591,8 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.5.0) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.5.0")
+        // 3. Verify latest release (3.6.0) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.6.0")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -602,7 +602,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.5.0").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_3.6.0").assertExists()
 
         // 4. Verify older release (3.2.0) is COLLAPSED by default, expands independently on tap, and collapses again
         val olderHeader = composeRule.onNodeWithTag("whats_new_header_3.2.0")

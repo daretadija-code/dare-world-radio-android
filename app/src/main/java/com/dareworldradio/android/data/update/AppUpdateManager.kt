@@ -27,8 +27,13 @@ import java.time.Instant
 class AppUpdateManager(
     private val context: Context,
     private val settingsRepository: AppSettingsRepository,
-    private val releaseChecker: GitHubReleaseChecker = GitHubReleaseChecker(),
-    private val downloader: ApkUpdateDownloader = ApkUpdateDownloader(File(context.cacheDir, "updates")),
+    private val releaseChecker: GitHubReleaseChecker = GitHubReleaseChecker(
+        internetReachabilityChecker = GitHubReleaseChecker.createAndroidConnectivityChecker(context),
+    ),
+    private val downloader: ApkUpdateDownloader = ApkUpdateDownloader(
+        updatesDir = File(context.cacheDir, "updates"),
+        internetReachabilityChecker = GitHubReleaseChecker.createAndroidConnectivityChecker(context),
+    ),
     private val securityVerifier: ApkSecurityVerifier = ApkSecurityVerifier(context),
     private val apkInstaller: ApkInstaller = ApkInstaller(context),
     private val installedVersionName: String = BuildConfig.VERSION_NAME,
@@ -48,7 +53,10 @@ class AppUpdateManager(
 
     private var checkJob: Job? = null
     private var downloadJob: Job? = null
-    private var startupCheckDone = false
+    private var startupCheckSucceeded = false
+    private var startupCheckInFlight = false
+    private var pendingOpenUpdateDialog = false
+    private val pendingCheckCallbacks = mutableListOf<(ReleaseCheckOutcome?, Throwable?) -> Unit>()
 
     fun initializePeriodicScheduleAndHydrate() {
         scope.launch {
@@ -61,6 +69,13 @@ class AppUpdateManager(
                 installedVersionName = installedVersionName,
                 installedVersionCode = installedVersionCode,
             )
+            val isSnoozed = cachedRelease != null &&
+                saved.snoozedUpdateVersion == cachedRelease.versionName &&
+                saved.snoozedUntilEpochMs > System.currentTimeMillis()
+            val shouldOpenNow = isCachedNewer && (pendingOpenUpdateDialog || (saved.autoUpdateCheckEnabled && !isSnoozed))
+            if (shouldOpenNow) {
+                pendingOpenUpdateDialog = false
+            }
             _state.update { current ->
                 current.copy(
                     availableRelease = if (isCachedNewer) cachedRelease else current.availableRelease ?: cachedRelease,
@@ -69,6 +84,7 @@ class AppUpdateManager(
                         saved.lastUpdateStatus == UpdateCheckWorker.STATUS_UP_TO_DATE -> UpdateCheckStatus.UP_TO_DATE
                         else -> current.checkStatus
                     },
+                    showUpdateDialog = current.showUpdateDialog || shouldOpenNow,
                     canResumeDownload = cachedRelease != null && downloader.hasResumablePartial(cachedRelease),
                     lastCheckUtc = saved.lastUpdateCheckUtc,
                     lastStatusCode = saved.lastUpdateStatus,
@@ -82,17 +98,25 @@ class AppUpdateManager(
     }
 
     fun checkOnStartupIfEnabled(onUpdateFound: (AppReleaseInfo) -> Unit) {
-        if (startupCheckDone) return
-        startupCheckDone = true
+        if (startupCheckSucceeded || startupCheckInFlight) return
+        startupCheckInFlight = true
         scope.launch {
-            val settings = runCatching { settingsRepository.settingsFlow.first() }.getOrNull() ?: return@launch
-            if (!settings.autoUpdateCheckEnabled) return@launch
-            performCheck(manual = false, onResult = { outcome, _ ->
+            val settings = runCatching { settingsRepository.settingsFlow.first() }.getOrNull()
+            if (settings == null || !settings.autoUpdateCheckEnabled) {
+                startupCheckInFlight = false
+                return@launch
+            }
+            performCheck(manual = false, onResult = { outcome, error ->
+                startupCheckInFlight = false
+                if (error == null && outcome != null) {
+                    startupCheckSucceeded = true
+                }
                 val release = outcome?.latestStableRelease
                 if (outcome != null && outcome.isUpdateAvailable && release != null) {
                     val isSnoozed = settings.snoozedUpdateVersion == release.versionName &&
                         settings.snoozedUntilEpochMs > System.currentTimeMillis()
-                    if (!isSnoozed) {
+                    if (!isSnoozed || pendingOpenUpdateDialog) {
+                        pendingOpenUpdateDialog = false
                         _state.update { it.copy(showUpdateDialog = true) }
                         onUpdateFound(release)
                     }
@@ -105,6 +129,7 @@ class AppUpdateManager(
         performCheck(manual = true) { outcome, error ->
             if (outcome != null) {
                 if (outcome.isUpdateAvailable && outcome.latestStableRelease != null) {
+                    pendingOpenUpdateDialog = false
                     _state.update { it.copy(showUpdateDialog = true) }
                 }
                 onFinished(Result.success(outcome))
@@ -118,12 +143,18 @@ class AppUpdateManager(
         manual: Boolean,
         onResult: (ReleaseCheckOutcome?, Throwable?) -> Unit,
     ) {
-        if (_state.value.checkStatus == UpdateCheckStatus.CHECKING) return
+        if (_state.value.checkStatus == UpdateCheckStatus.CHECKING) {
+            // Never silently drop a manual check while a startup check is in-flight — attach to its result!
+            pendingCheckCallbacks.add(onResult)
+            return
+        }
+        pendingCheckCallbacks.add(onResult)
         checkJob?.cancel()
         checkJob = scope.launch {
             _state.update {
                 it.copy(
                     checkStatus = UpdateCheckStatus.CHECKING,
+                    errorKind = UpdateErrorKind.NONE,
                     errorDetail = null,
                 )
             }
@@ -132,6 +163,9 @@ class AppUpdateManager(
                 installedVersionCode = installedVersionCode,
             )
             val nowUtc = Instant.now().toString()
+            val callbacks = pendingCheckCallbacks.toList()
+            pendingCheckCallbacks.clear()
+
             result.onSuccess { outcome ->
                 val release = outcome.latestStableRelease
                 val statusCode = if (outcome.isUpdateAvailable && release != null) {
@@ -152,6 +186,7 @@ class AppUpdateManager(
                         } else {
                             UpdateCheckStatus.UP_TO_DATE
                         },
+                        errorKind = UpdateErrorKind.NONE,
                         availableRelease = release,
                         canResumeDownload = release != null && downloader.hasResumablePartial(release),
                         lastCheckUtc = nowUtc,
@@ -159,10 +194,19 @@ class AppUpdateManager(
                         errorDetail = null,
                     )
                 }
-                onResult(outcome, null)
+                callbacks.forEach { it(outcome, null) }
             }.onFailure { err ->
                 if (err is CancellationException) throw err
+                val classified = err as? UpdateCheckException
+                    ?: GitHubReleaseChecker.classifyFailure(err)
                 val previous = runCatching { settingsRepository.settingsFlow.first() }.getOrNull()
+                val cachedRelease = AppReleaseInfo.fromJson(previous?.lastAvailableReleaseJson.orEmpty())
+                val hasKnownNewer = cachedRelease != null && GitHubReleaseChecker.isReleaseNewer(
+                    candidateVersionName = cachedRelease.versionName,
+                    candidateVersionCode = cachedRelease.versionCode,
+                    installedVersionName = installedVersionName,
+                    installedVersionCode = installedVersionCode,
+                )
                 settingsRepository.recordUpdateCheckResult(
                     checkedAtUtc = nowUtc,
                     statusCode = UpdateCheckWorker.STATUS_ERROR,
@@ -171,24 +215,38 @@ class AppUpdateManager(
                 )
                 _state.update { current ->
                     current.copy(
-                        checkStatus = UpdateCheckStatus.OFFLINE_OR_ERROR,
+                        checkStatus = if (!manual && hasKnownNewer) {
+                            UpdateCheckStatus.UPDATE_AVAILABLE
+                        } else {
+                            UpdateCheckStatus.OFFLINE_OR_ERROR
+                        },
+                        errorKind = classified.kind,
+                        availableRelease = if (hasKnownNewer) cachedRelease else current.availableRelease,
                         lastCheckUtc = nowUtc,
                         lastStatusCode = UpdateCheckWorker.STATUS_ERROR,
-                        errorDetail = err.localizedMessage ?: "Network unavailable",
+                        errorDetail = classified.localizedMessage ?: "Update check failed",
                     )
                 }
-                if (manual) {
-                    onResult(null, err)
-                } else {
-                    onResult(null, err)
-                }
+                callbacks.forEach { it(null, classified) }
             }
         }
     }
 
     fun openUpdateDialog() {
-        if (_state.value.availableRelease != null) {
+        val currentRelease = _state.value.availableRelease
+        if (currentRelease != null && GitHubReleaseChecker.isReleaseNewer(
+                candidateVersionName = currentRelease.versionName,
+                candidateVersionCode = currentRelease.versionCode,
+                installedVersionName = installedVersionName,
+                installedVersionCode = installedVersionCode,
+            )
+        ) {
+            pendingOpenUpdateDialog = false
             _state.update { it.copy(showUpdateDialog = true) }
+        } else {
+            // Cold-start notification tap before DataStore hydration finishes: remember intent and trigger hydrate/check
+            pendingOpenUpdateDialog = true
+            initializePeriodicScheduleAndHydrate()
         }
     }
 
@@ -268,10 +326,13 @@ class AppUpdateManager(
 
             val downloadedFile = downloadResult.getOrElse { err ->
                 if (err is CancellationException) throw err
-                val msg = err.localizedMessage ?: "Download failed"
+                val classified = err as? UpdateCheckException
+                    ?: GitHubReleaseChecker.classifyFailure(err)
+                val msg = classified.localizedMessage ?: "Download failed"
                 _state.update {
                     it.copy(
                         downloadPhase = UpdateDownloadPhase.FAILED,
+                        errorKind = classified.kind,
                         canResumeDownload = downloader.hasResumablePartial(release),
                         errorDetail = msg,
                     )

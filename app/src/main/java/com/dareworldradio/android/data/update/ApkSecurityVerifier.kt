@@ -172,6 +172,10 @@ class ApkSecurityVerifier(
                 reason = ApkVerificationFailureReason.APK_PARSE_FAILED,
                 detail = "Android PackageManager could not parse APK archive.",
             )
+        archiveInfo.applicationInfo?.apply {
+            sourceDir = apkFile.absolutePath
+            publicSourceDir = apkFile.absolutePath
+        }
 
         val installedInfo = getInstalledPackageInfoCompat(pm, context.packageName)
             ?: return ApkVerificationResult.Invalid(

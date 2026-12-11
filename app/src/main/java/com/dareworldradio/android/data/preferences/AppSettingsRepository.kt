@@ -45,6 +45,9 @@ class AppSettingsRepository(private val context: Context) {
         val FAVORITE_SORT_MODE = stringPreferencesKey("favorite_sort_mode")
         val AUTO_RECONNECT = booleanPreferencesKey("auto_reconnect")
         val AUTO_RESUME_AFTER_CALL = booleanPreferencesKey("auto_resume_after_call")
+        val AUTO_PLAY_LAST_STATION = booleanPreferencesKey("auto_play_last_station")
+        val LAST_PLAYED_STATION_JSON = stringPreferencesKey("last_played_station_json")
+        val LAST_PLAYED_FROM_FAVORITES = booleanPreferencesKey("last_played_from_favorites")
         val SAVE_HISTORY = booleanPreferencesKey("save_listening_history")
         val TALKBACK_VERBOSE = booleanPreferencesKey("talkback_verbose")
         val EXIT_BEHAVIOR = stringPreferencesKey("exit_behavior")
@@ -105,6 +108,9 @@ class AppSettingsRepository(private val context: Context) {
                 favoriteSortMode = FavoriteSortMode.fromName(prefs[Keys.FAVORITE_SORT_MODE]),
                 autoReconnect = prefs[Keys.AUTO_RECONNECT] ?: true,
                 autoResumeAfterCall = prefs[Keys.AUTO_RESUME_AFTER_CALL] ?: true,
+                autoPlayLastStation = prefs[Keys.AUTO_PLAY_LAST_STATION] ?: false,
+                lastPlayedStationJson = prefs[Keys.LAST_PLAYED_STATION_JSON] ?: "",
+                lastPlayedFromFavorites = prefs[Keys.LAST_PLAYED_FROM_FAVORITES] ?: false,
                 saveListeningHistory = prefs[Keys.SAVE_HISTORY] ?: true,
                 talkBackVerbose = prefs[Keys.TALKBACK_VERBOSE] ?: true,
                 exitBehavior = exitBehavior,
@@ -172,6 +178,17 @@ class AppSettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { it[Keys.AUTO_RESUME_AFTER_CALL] = enabled }
     }
 
+    suspend fun setAutoPlayLastStation(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_PLAY_LAST_STATION] = enabled }
+    }
+
+    suspend fun saveLastPlayedStationSnapshot(stationJson: String, fromFavorites: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LAST_PLAYED_STATION_JSON] = stationJson
+            prefs[Keys.LAST_PLAYED_FROM_FAVORITES] = fromFavorites
+        }
+    }
+
     suspend fun setEqualizerEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.EQUALIZER_ENABLED] = enabled }
     }
@@ -194,6 +211,7 @@ class AppSettingsRepository(private val context: Context) {
     suspend fun setEqualizerTenBandsDb(bandsDb: List<Float>) {
         val clean = CustomEqualizerProfile.ensureTenBands(bandsDb)
         context.settingsDataStore.edit {
+            it[Keys.EQUALIZER_ENABLED] = true
             it[Keys.EQUALIZER_10_BANDS] = clean.joinToString(",")
             it[Keys.EQUALIZER_PRESET] = EqualizerPreset.CUSTOM.name
             it[Keys.ACTIVE_CUSTOM_EQ_PROFILE_NAME] = ""
@@ -207,6 +225,7 @@ class AppSettingsRepository(private val context: Context) {
         trebleDb: Float? = null,
     ) {
         context.settingsDataStore.edit { prefs ->
+            prefs[Keys.EQUALIZER_ENABLED] = true
             preampDb?.let { prefs[Keys.EQUALIZER_PREAMP_DB] = it.coerceIn(-12f, 12f) }
             bassDb?.let { prefs[Keys.EQUALIZER_BASS_DB] = it.coerceIn(-12f, 12f) }
             midDb?.let { prefs[Keys.EQUALIZER_MID_DB] = it.coerceIn(-12f, 12f) }
@@ -216,6 +235,9 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setBassBoost(enabled: Boolean? = null, strength: Int? = null) {
         context.settingsDataStore.edit { prefs ->
+            if (enabled == true || strength != null) {
+                prefs[Keys.EQUALIZER_ENABLED] = true
+            }
             enabled?.let { prefs[Keys.BASS_BOOST_ENABLED] = it }
             strength?.let { prefs[Keys.BASS_BOOST_STRENGTH] = it.coerceIn(0, 100) }
         }
@@ -223,6 +245,9 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setVirtualSurround(enabled: Boolean? = null, strength: Int? = null) {
         context.settingsDataStore.edit { prefs ->
+            if (enabled == true || strength != null) {
+                prefs[Keys.EQUALIZER_ENABLED] = true
+            }
             enabled?.let { prefs[Keys.VIRTUAL_SURROUND_ENABLED] = it }
             strength?.let { prefs[Keys.VIRTUAL_SURROUND_STRENGTH] = it.coerceIn(0, 100) }
         }
@@ -230,6 +255,9 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setLoudness(enabled: Boolean? = null, strength: Int? = null) {
         context.settingsDataStore.edit { prefs ->
+            if (enabled == true || strength != null) {
+                prefs[Keys.EQUALIZER_ENABLED] = true
+            }
             enabled?.let { prefs[Keys.LOUDNESS_ENABLED] = it }
             strength?.let { prefs[Keys.LOUDNESS_STRENGTH] = it.coerceIn(0, 100) }
         }

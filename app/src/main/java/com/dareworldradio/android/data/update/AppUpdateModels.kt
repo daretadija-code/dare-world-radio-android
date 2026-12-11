@@ -103,6 +103,23 @@ enum class UpdateCheckStatus {
     OFFLINE_OR_ERROR,
 }
 
+enum class UpdateErrorKind {
+    NONE,
+    NO_INTERNET,
+    GITHUB_RATE_LIMITED,
+    SERVER_UNAVAILABLE,
+    TIMEOUT,
+    TLS_ERROR,
+    MANIFEST_INVALID,
+    UNKNOWN,
+}
+
+class UpdateCheckException(
+    val kind: UpdateErrorKind,
+    message: String,
+    cause: Throwable? = null,
+) : java.io.IOException(message, cause)
+
 enum class UpdateDownloadPhase {
     IDLE,
     DOWNLOADING,
@@ -160,6 +177,7 @@ data class AppUpdateUiState(
     val currentVersionName: String,
     val currentVersionCode: Int,
     val checkStatus: UpdateCheckStatus = UpdateCheckStatus.IDLE,
+    val errorKind: UpdateErrorKind = UpdateErrorKind.NONE,
     val availableRelease: AppReleaseInfo? = null,
     val showUpdateDialog: Boolean = false,
     val downloadPhase: UpdateDownloadPhase = UpdateDownloadPhase.IDLE,

@@ -1,8 +1,92 @@
 {
   "schemaVersion": 1,
-  "updatedAtUtc": "2026-12-08T00:00:00Z",
-  "latestVersion": "3.5.0",
+  "updatedAtUtc": "2026-12-11T15:00:00Z",
+  "latestVersion": "3.6.0",
   "releases": [
+    {
+      "version": "3.6.0",
+      "releaseDate": "2026-12-11",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "title": {
+        "sr": "Bolji kvalitet zvuka, popravljen ekvilajzer, pouzdano Android ažuriranje, kontekstni meni omiljenih i pronalazak strima sa sajta",
+        "en": "Cleaner audio quality, working real-time equalizer, reliable Android auto-update, Favorites context menu & website stream discovery"
+      },
+      "summary": {
+        "sr": "Veliko ažuriranje 3.6.0 donosi čistiji i prirodniji zvuk sa prisutnijim vokalima, opštu podršku za HLS i SHOUTcast-over-HTTPS strimove na Windowsu (uključujući BH Radio 1 i Radio Romano Ilo Obrenovac), potpuno popravljeno automatsko ažuriranje na Androidu, stvarno čujan 10-pojasni ekvilajzer na obe platforme, ispravku dodavanja više omiljenih stanica, automatski nastavak posle telefonskog poziva, automatsko pokretanje poslednje stanice, kontekstni meni omiljenih, swipe navigaciju bez konflikta sa TalkBackom, prikaz izvođača i pesme (uz Windows SMTC i Android MediaSession) i pronalaženje strima sa zvanične web-stranice.",
+        "en": "Major release 3.6.0 brings cleaner, fuller audio with clearer vocals, universal HLS and SHOUTcast-over-HTTPS playback compatibility on Windows (including BH Radio 1 and Radio Romano Ilo Obrenovac), a rock-solid Android auto-update flow, truly audible real-time 10-band equalizer on both platforms, fixed multi-favorite selection, automatic resume after phone calls, auto-play last station on startup, streamlined Favorites context menu, TalkBack-safe swipe navigation, live Artist & Song Title display (with Windows SMTC & Android MediaSession), and automatic stream discovery from official station websites."
+      },
+      "entries": [
+        {
+          "category": "improved",
+          "platform": "both",
+          "sr": "Značajno poboljšan kvalitet zvuka i srednje frekvencije (vokali): na Windowsu je isključen LibVLC time-stretch (WSOLA) koji je zamućivao vokale, podignut kvalitet resamplinga na maksimum (Speex 10/10) i obezbeđen čist stereo WASAPI signal; na Androidu je uveden bit-veran 32-bitni float PCM audio lanac bez sukoba sa OEM efektima.",
+          "en": "Significantly improved audio clarity and vocal presence: disabled LibVLC WSOLA time-stretching on Windows, enabled maximum quality resampling (Speex 10/10) with clean stereo WASAPI output, and introduced a bit-transparent 32-bit float PCM pipeline on Android free of OEM effect conflicts."
+        },
+        {
+          "category": "fixed",
+          "platform": "windows",
+          "sr": "Popravljena opšta kompatibilnost radio-strimova na Windowsu (uključujući BH Radio 1 i Radio Romano Ilo Obrenovac): dodat standardan HTTP User-Agent za servere koji odbijaju VLC zaglavlje, optimizovan HLS bafer i implementiran lokalni Windows Schannel HTTP/ICY bridge za SHOUTcast-over-HTTPS strimove.",
+          "en": "Fixed general stream compatibility on Windows (including BH Radio 1 and Radio Romano Ilo Obrenovac): added standard HTTP User-Agent support for strict servers, tuned HLS caching, and built a local Windows Schannel HTTP/ICY compatibility bridge for SHOUTcast-over-HTTPS streams."
+        },
+        {
+          "category": "fixed",
+          "platform": "both",
+          "sr": "Rešen kritičan problem lažne poruke „Nema internet konekcije“ prilikom ažuriranja na Windowsu i Androidu: proverava se stvarna dostupnost interneta nezavisno od GitHub servera, uvedeni su direktni update-manifest.json izvori bez API ograničenja (CGNAT/HTTP 403), pojedinačni timeout-i, automatski ponovni pokušaji sa HTTP Range nastavkom preuzimanja i jasne poruke o stvarnom uzroku greške (offline, GitHub ograničenje, nedostupan server, timeout, TLS).",
+          "en": "Fixed the critical false 'No internet connection' update error on Windows and Android: real internet connectivity is now separated from GitHub server availability, rate-limit-free direct update-manifest.json sources were added for both platforms (bypassing CGNAT/HTTP 403 limits), per-request timeouts and automatic retries with HTTP Range download resume were implemented, and users always see the real error reason."
+        },
+        {
+          "category": "fixed",
+          "platform": "both",
+          "sr": "Popravljen 10-pojasni ekvilajzer (EQ) na Windowsu i Androidu: pomeranje klizača sada automatski uključuje EQ i pravi trenutnu čujnu promenu zvuka u realnom vremenu (32-bit float PCM biquad DSP na Androidu uključujući Samsung Galaxy A55; tačno mapiranje opsega i siguran audio filter lanac na Windowsu).",
+          "en": "Fixed the 10-band Equalizer (EQ) on Windows and Android: moving sliders now auto-enables EQ and applies immediate audible real-time DSP changes (32-bit float PCM biquad engine on Android including Samsung Galaxy A55; accurate ISO band mapping and thread-safe LibVLC filter application on Windows)."
+        },
+        {
+          "category": "fixed",
+          "platform": "android",
+          "sr": "Popravljeno dodavanje više omiljenih stanica na Androidu: označavanje više stanica i potvrda dodavanja sada pouzdano čuva sve označene stanice odjednom, a traka za grupne akcije je fiksirana na dnu iznad plejera radi lakšeg pristupa.",
+          "en": "Fixed adding multiple favorite stations on Android: selecting multiple stations and adding to favorites now reliably saves every selected station atomically, with the bulk action bar docked conveniently above the mini-player."
+        },
+        {
+          "category": "fixed",
+          "platform": "android",
+          "sr": "Popravljen automatski nastavak reprodukcije nakon telefonskog poziva na Androidu: aplikacija sada pamti da je radio bio aktivan pre poziva, zadržava Audio Focus tokom poziva i čisto nastavlja istu stanicu po završetku razgovora (poštujući ručnu pauzu korisnika).",
+          "en": "Fixed automatic playback resume after phone calls on Android: preserves transient Audio Focus across calls and cleanly reconnects the live stream when the call ends while respecting manual user pauses."
+        },
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Dodata opcija „Automatski pokreni poslednju slušanu stanicu pri pokretanju aplikacije“ na Windowsu i Androidu, uz čuvanje rezervnog zapisa stanice i bezbednu poruku ako strim trenutno nije dostupan.",
+          "en": "Added 'Automatically play last listened station on startup' on both Windows and Android, with fallback station snapshot persistence and graceful handling if a stream is unavailable."
+        },
+        {
+          "category": "improved",
+          "platform": "both",
+          "sr": "Pojednostavljeno upravljanje omiljenim stanicama kroz kontekstni meni (Premesti na početak, Pomeri gore, Pomeri dole, Premesti na kraj, Ukloni iz omiljenih) — na Androidu dostupno u gornjem desnom uglu, dugim pritiskom, diskretnim dugmetom Opcije i kroz TalkBack prilagođene radnje.",
+          "en": "Streamlined Favorites management with a unified context menu (Move to top, Move up, Move down, Move to bottom, Remove from favorites) — accessible on Android from the top-right corner, long-press, compact Options button, and TalkBack custom actions."
+        },
+        {
+          "category": "added",
+          "platform": "android",
+          "sr": "Dodata swipe navigacija na mini-plejeru i Now Playing prikazu (prevlačenje udesno = sledeća stanica, ulevo = prethodna stanica), koja se automatski isključuje kada je aktivan TalkBack kako ne bi ometala navigaciju čitačem ekrana.",
+          "en": "Added swipe navigation on the mini-player and Now Playing dialog (swipe right = next station, swipe left = previous station), automatically disabled whenever TalkBack is active."
+        },
+        {
+          "category": "improved",
+          "platform": "both",
+          "sr": "Unapređen prikaz izvođača i naziva pesme iz ICY/ID3 metapodataka na glavnom ekranu, u kontrolama reprodukcije, Windows SMTC sistemskom prikazu i Android media notifikaciji/Bluetooth prikazu, sa ispravkom kodiranja slova.",
+          "en": "Enhanced Artist & Song Title display from ICY/ID3 metadata on the main screen, playback controls, Windows SMTC system media display, and Android MediaSession notifications/Bluetooth screens, with Balkan character-encoding repair."
+        },
+        {
+          "category": "added",
+          "platform": "both",
+          "sr": "Nova funkcija „Pronađi strim sa stranice“ u dijalogu za dodavanje stanice na Windowsu i Androidu: analizira javno dostupan HTML i ugrađene plejere zvanične internet-stranice radio-stanice (MP3, AAC, AAC+, OGG, HLS) i omogućava izbor između više pronađenih strimova.",
+          "en": "New 'Find stream from website' tool in Add Station on Windows and Android: scans public HTML and embedded players on a station's official website (MP3, AAC, AAC+, OGG, HLS) and lets users choose among multiple discovered streams."
+        }
+      ]
+    },
     {
       "version": "3.5.0",
       "releaseDate": "2026-12-08",

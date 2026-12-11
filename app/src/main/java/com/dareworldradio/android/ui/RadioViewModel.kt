@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -248,6 +249,8 @@ class RadioViewModel(
             try {
                 // 1. Load user favorites, custom stations, and history immediately
                 userDataRepository.loadAll()
+                // 1b. Auto-play last listened station if user enabled that option
+                tryAutoPlayLastStationOnStartup()
                 // 2. Ensure bundled catalog DB is extracted (0 ms when already installed)
                 catalogRepository.ensureCatalogReady()
                 val initialScope = settings.value.catalogScope
@@ -833,17 +836,128 @@ class RadioViewModel(
         }
     }
 
+    private var startupAutoPlayAttempted = false
+
+    private suspend fun tryAutoPlayLastStationOnStartup() {
+        if (startupAutoPlayAttempted) return
+        startupAutoPlayAttempted = true
+        val savedSettings = runCatching { settingsRepository.settingsFlow.first() }.getOrNull() ?: return
+        if (!savedSettings.autoPlayLastStation) return
+        if (playbackState.value.isActive) return
+        if (radioAlarmManager.ringingState.value.isRinging) return
+
+        val snapshotStation = decodeStationSnapshotJson(savedSettings.lastPlayedStationJson)
+            ?: userDataRepository.recentHistory.value.firstOrNull()?.let { hist ->
+                RadioStation(
+                    stationUuid = hist.stationUuid,
+                    name = hist.stationName,
+                    streamUrl = hist.streamUrl,
+                    country = hist.country,
+                    city = hist.city,
+                    tags = hist.tags,
+                    codec = hist.codec,
+                    bitrate = hist.bitrate,
+                    favicon = hist.favicon,
+                )
+            }
+            ?: return
+
+        if (snapshotStation.effectiveStreamUrl.isBlank()) return
+        runCatching {
+            if (savedSettings.lastPlayedFromFavorites) {
+                val allFavs = TextNormalizer.sortFavorites(
+                    userDataRepository.favorites.value,
+                    savedSettings.favoriteSortMode,
+                ).map { it.toRadioStation() }
+                val queue = if (allFavs.any { it.stationUuid == snapshotStation.stationUuid }) {
+                    allFavs
+                } else {
+                    listOf(snapshotStation) + allFavs
+                }
+                playerController.playStation(snapshotStation, queue, isFavoritesQueue = true)
+            } else {
+                playerController.playStation(snapshotStation, listOf(snapshotStation), isFavoritesQueue = false)
+            }
+        }.onFailure { err ->
+            Log.w("RadioViewModel", "Auto-play last station failed safely", err)
+        }
+    }
+
+    private fun encodeStationSnapshotJson(station: RadioStation): String = org.json.JSONObject().apply {
+        put("station_uuid", station.stationUuid)
+        put("name", station.name)
+        put("stream_url", station.effectiveStreamUrl)
+        put("country", station.country)
+        put("country_code", station.countryCode)
+        put("city", station.city)
+        put("tags", station.tags)
+        put("language", station.language)
+        put("codec", station.codec)
+        put("bitrate", station.bitrate)
+        put("favicon", station.favicon)
+        put("homepage", station.homepage)
+    }.toString()
+
+    private fun decodeStationSnapshotJson(raw: String): RadioStation? = runCatching {
+        if (raw.isBlank()) return@runCatching null
+        val obj = org.json.JSONObject(raw)
+        val uuid = obj.optString("station_uuid", "").trim()
+        val name = obj.optString("name", "").trim()
+        val url = obj.optString("stream_url", "").trim()
+        if (uuid.isEmpty() || name.isEmpty() || url.isEmpty()) return@runCatching null
+        RadioStation(
+            stationUuid = uuid,
+            name = name,
+            streamUrl = url,
+            resolvedUrl = url,
+            country = obj.optString("country", ""),
+            countryCode = obj.optString("country_code", ""),
+            city = obj.optString("city", ""),
+            tags = obj.optString("tags", ""),
+            language = obj.optString("language", ""),
+            codec = obj.optString("codec", ""),
+            bitrate = obj.optInt("bitrate", 0),
+            favicon = obj.optString("favicon", ""),
+            homepage = obj.optString("homepage", ""),
+        )
+    }.getOrNull()
+
+    fun setAutoPlayLastStation(enabled: Boolean, announcement: String) {
+        viewModelScope.launch {
+            settingsRepository.setAutoPlayLastStation(enabled)
+            postAnnouncement(announcement)
+        }
+    }
+
     fun playNextStation() {
         val next = playerController.playNextStation()
-        if (next != null && settings.value.saveListeningHistory) {
-            viewModelScope.launch { userDataRepository.recordListening(next) }
+        if (next != null) {
+            viewModelScope.launch {
+                settingsRepository.saveLastPlayedStationSnapshot(
+                    stationJson = encodeStationSnapshotJson(next),
+                    fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES ||
+                        userDataRepository.isStationFavorite(next),
+                )
+                if (settings.value.saveListeningHistory) {
+                    userDataRepository.recordListening(next)
+                }
+            }
         }
     }
 
     fun playPreviousStation() {
         val prev = playerController.playPreviousStation()
-        if (prev != null && settings.value.saveListeningHistory) {
-            viewModelScope.launch { userDataRepository.recordListening(prev) }
+        if (prev != null) {
+            viewModelScope.launch {
+                settingsRepository.saveLastPlayedStationSnapshot(
+                    stationJson = encodeStationSnapshotJson(prev),
+                    fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES ||
+                        userDataRepository.isStationFavorite(prev),
+                )
+                if (settings.value.saveListeningHistory) {
+                    userDataRepository.recordListening(prev)
+                }
+            }
         }
     }
 
@@ -855,8 +969,14 @@ class RadioViewModel(
         // Play immediately when streamUrl is present (zero extra SQLite round-trip latency!)
         if (station.effectiveStreamUrl.isNotBlank()) {
             playerController.playStation(station, queueContext, isFavoritesQueue = isFavoritesQueue)
-            if (settings.value.saveListeningHistory) {
-                viewModelScope.launch { userDataRepository.recordListening(station) }
+            viewModelScope.launch {
+                settingsRepository.saveLastPlayedStationSnapshot(
+                    stationJson = encodeStationSnapshotJson(station),
+                    fromFavorites = isFavoritesQueue,
+                )
+                if (settings.value.saveListeningHistory) {
+                    userDataRepository.recordListening(station)
+                }
             }
             return
         }
@@ -864,6 +984,10 @@ class RadioViewModel(
             val refreshed = runCatching { catalogRepository.getStationByUuid(station.stationUuid) }.getOrNull()
             val effective = refreshed?.takeIf { it.effectiveStreamUrl.isNotBlank() } ?: station
             playerController.playStation(effective, queueContext, isFavoritesQueue = isFavoritesQueue)
+            settingsRepository.saveLastPlayedStationSnapshot(
+                stationJson = encodeStationSnapshotJson(effective),
+                fromFavorites = isFavoritesQueue,
+            )
             if (settings.value.saveListeningHistory) {
                 userDataRepository.recordListening(effective)
             }
@@ -919,7 +1043,8 @@ class RadioViewModel(
     ) {
         val selected = _uiState.value.checkedStations.values.toList()
         if (selected.isEmpty()) return
-        val targetCategory = if (_uiState.value.currentDestination == AppDestination.FAVORITES) {
+        val fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES
+        val targetCategory = if (fromFavorites) {
             _uiState.value.selectedFavoriteCategoryId ?: FavoriteStation.DEFAULT_CATEGORY_ID
         } else {
             FavoriteStation.DEFAULT_CATEGORY_ID
@@ -927,7 +1052,12 @@ class RadioViewModel(
         viewModelScope.launch {
             val added = userDataRepository.bulkAddFavorites(selected, targetCategory)
             val alreadyExisted = (selected.size - added).coerceAtLeast(0)
-            _uiState.update { it.copy(checkedStations = emptyMap()) }
+            _uiState.update {
+                it.copy(
+                    checkedStations = emptyMap(),
+                    selectedFavoriteCategoryId = if (!fromFavorites) null else it.selectedFavoriteCategoryId,
+                )
+            }
             postAnnouncement(announcementProvider(added, alreadyExisted))
         }
     }
@@ -968,19 +1098,58 @@ class RadioViewModel(
     fun isStationFavorite(station: RadioStation): Boolean =
         userDataRepository.isStationFavorite(station)
 
-    fun onFavoriteActionRequested(station: RadioStation, onAdded: () -> Unit) {
+    fun onFavoriteActionRequested(
+        station: RadioStation,
+        onAdded: () -> Unit,
+        onBulkAdded: ((added: Int, alreadyExisted: Int) -> Unit)? = null,
+    ) {
+        val checked = _uiState.value.checkedStations
+        // If the user has checked multiple stations via checkboxes and taps "Add to favorites" on a station,
+        // save ALL checked stations (plus this one if not checked) instead of silently saving only 1 station!
+        if (checked.size > 1 && !userDataRepository.isStationFavorite(station)) {
+            val combined = LinkedHashMap(checked)
+            combined[station.stationUuid] = station
+            val toAdd = combined.values.toList()
+            val fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES
+            val targetCategory = if (fromFavorites) {
+                _uiState.value.selectedFavoriteCategoryId ?: FavoriteStation.DEFAULT_CATEGORY_ID
+            } else {
+                FavoriteStation.DEFAULT_CATEGORY_ID
+            }
+            viewModelScope.launch {
+                val added = userDataRepository.bulkAddFavorites(toAdd, targetCategory)
+                val alreadyExisted = (toAdd.size - added).coerceAtLeast(0)
+                _uiState.update {
+                    it.copy(
+                        checkedStations = emptyMap(),
+                        selectedFavoriteCategoryId = if (!fromFavorites) null else it.selectedFavoriteCategoryId,
+                    )
+                }
+                if (onBulkAdded != null) {
+                    onBulkAdded(added, alreadyExisted)
+                } else if (added > 0) {
+                    onAdded()
+                }
+            }
+            return
+        }
+
         if (userDataRepository.isStationFavorite(station)) {
             _uiState.update { it.copy(pendingRemoveFavorite = station) }
             return
         }
         viewModelScope.launch {
-            val targetCategory = if (_uiState.value.currentDestination == AppDestination.FAVORITES) {
+            val fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES
+            val targetCategory = if (fromFavorites) {
                 _uiState.value.selectedFavoriteCategoryId ?: FavoriteStation.DEFAULT_CATEGORY_ID
             } else {
                 FavoriteStation.DEFAULT_CATEGORY_ID
             }
             val nowFav = userDataRepository.toggleFavorite(station, targetCategory)
             if (nowFav) {
+                if (!fromFavorites) {
+                    _uiState.update { it.copy(selectedFavoriteCategoryId = null) }
+                }
                 onAdded()
             }
         }
@@ -1349,6 +1518,25 @@ class RadioViewModel(
             val idx = currentOrdered.indexOfFirst { it.stationUuid == stationUuid }
             val targetIdx = idx + delta
             if (idx < 0 || targetIdx !in currentOrdered.indices) return@launch
+            val mutable = currentOrdered.map { it.stationUuid }.toMutableList()
+            val moved = mutable.removeAt(idx)
+            mutable.add(targetIdx, moved)
+            settingsRepository.setFavoriteSortMode(FavoriteSortMode.MANUAL)
+            userDataRepository.reorderFavorites(mutable)
+            postAnnouncement(announcement)
+        }
+    }
+
+    fun moveFavoriteToEdge(stationUuid: String, toTop: Boolean, announcement: String) {
+        viewModelScope.launch {
+            val currentOrdered = TextNormalizer.sortFavorites(
+                userDataRepository.favorites.value,
+                FavoriteSortMode.MANUAL,
+            )
+            val idx = currentOrdered.indexOfFirst { it.stationUuid == stationUuid }
+            if (idx < 0) return@launch
+            val targetIdx = if (toTop) 0 else currentOrdered.lastIndex
+            if (idx == targetIdx) return@launch
             val mutable = currentOrdered.map { it.stationUuid }.toMutableList()
             val moved = mutable.removeAt(idx)
             mutable.add(targetIdx, moved)

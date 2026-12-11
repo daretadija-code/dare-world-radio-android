@@ -1,5 +1,6 @@
 package com.dareworldradio.android.data.playlist
 
+import com.dareworldradio.android.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -91,7 +92,7 @@ object PlaylistStreamResolver {
                 connectTimeout = 6_000
                 readTimeout = 6_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.8.0")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/${BuildConfig.VERSION_NAME}")
             }
             try {
                 if (connection.responseCode in 200..299) {

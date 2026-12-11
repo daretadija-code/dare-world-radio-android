@@ -1,5 +1,6 @@
 package com.dareworldradio.android.ui.components
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +35,9 @@ import com.dareworldradio.android.data.update.ApkVerificationResult
 import com.dareworldradio.android.data.update.AppReleaseInfo
 import com.dareworldradio.android.data.update.AppUpdateUiState
 import com.dareworldradio.android.data.update.GitHubReleaseChecker
+import com.dareworldradio.android.data.update.UpdateCheckException
 import com.dareworldradio.android.data.update.UpdateDownloadPhase
+import com.dareworldradio.android.data.update.UpdateErrorKind
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
@@ -204,6 +207,7 @@ fun AppUpdateDialog(
                     UpdateDownloadPhase.FAILED -> {
                         val errText = localizedVerificationOrErrorText(
                             verificationError = updateState.verificationError,
+                            errorKind = updateState.errorKind,
                             fallbackError = updateState.errorDetail,
                         )
                         Text(
@@ -389,9 +393,34 @@ fun AppUpdateDialog(
     )
 }
 
+fun formatLocalizedUpdateError(
+    context: Context,
+    errorKind: UpdateErrorKind,
+    fallbackDetail: String? = null,
+): String = when (errorKind) {
+    UpdateErrorKind.NO_INTERNET -> context.getString(R.string.update_err_no_internet)
+    UpdateErrorKind.GITHUB_RATE_LIMITED -> context.getString(R.string.update_err_github_rate_limit)
+    UpdateErrorKind.SERVER_UNAVAILABLE -> context.getString(R.string.update_err_server_unavailable)
+    UpdateErrorKind.TIMEOUT -> context.getString(R.string.update_err_timeout)
+    UpdateErrorKind.TLS_ERROR -> context.getString(R.string.update_err_tls)
+    UpdateErrorKind.MANIFEST_INVALID -> context.getString(R.string.update_err_manifest_invalid)
+    UpdateErrorKind.NONE, UpdateErrorKind.UNKNOWN ->
+        if (!fallbackDetail.isNullOrBlank()) {
+            context.getString(R.string.update_status_error_detail, fallbackDetail)
+        } else {
+            context.getString(R.string.update_status_error)
+        }
+}
+
+fun formatLocalizedUpdateThrowable(context: Context, err: Throwable): String {
+    val classified = err as? UpdateCheckException ?: GitHubReleaseChecker.classifyFailure(err)
+    return formatLocalizedUpdateError(context, classified.kind, classified.localizedMessage)
+}
+
 @Composable
 private fun localizedVerificationOrErrorText(
     verificationError: ApkVerificationResult.Invalid?,
+    errorKind: UpdateErrorKind = UpdateErrorKind.NONE,
     fallbackError: String?,
 ): String {
     if (verificationError != null) {
@@ -409,6 +438,10 @@ private fun localizedVerificationOrErrorText(
             ApkVerificationFailureReason.SIGNATURE_MISMATCH -> R.string.update_verify_err_signature
         }
         return stringResource(resId)
+    }
+    if (errorKind != UpdateErrorKind.NONE && errorKind != UpdateErrorKind.UNKNOWN) {
+        val ctx = LocalContext.current
+        return formatLocalizedUpdateError(ctx, errorKind, fallbackError)
     }
     return stringResource(R.string.announce_update_failed, fallbackError ?: "Unknown")
 }

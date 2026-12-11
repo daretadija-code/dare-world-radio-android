@@ -18,6 +18,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -60,6 +62,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -75,7 +79,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -441,9 +449,20 @@ private fun DareRadioScaffoldContent(
 
     val requestFavoriteToggle: (RadioStation) -> Unit = remember(context, viewModel) {
         { station: RadioStation ->
-            viewModel.onFavoriteActionRequested(station) {
-                viewModel.postAnnouncement(context.getString(R.string.announce_favorite_added, station.name))
-            }
+            viewModel.onFavoriteActionRequested(
+                station = station,
+                onAdded = {
+                    viewModel.postAnnouncement(context.getString(R.string.announce_favorite_added, station.name))
+                },
+                onBulkAdded = { added, alreadyExisted ->
+                    val msg = if (alreadyExisted > 0) {
+                        context.getString(R.string.bulk_announce_added_with_existing, added, alreadyExisted)
+                    } else {
+                        context.getString(R.string.bulk_announce_added, added)
+                    }
+                    viewModel.postAnnouncement(msg)
+                },
+            )
         }
     }
 
@@ -594,6 +613,19 @@ private fun DareRadioScaffoldContent(
         }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.triggerStartupUpdateCheck { release ->
+                    context.getString(R.string.announce_update_available, release.versionName)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(context) {
         viewModel.setOnBluetoothDisconnectStoppedAnnouncement {
             context.getString(R.string.announce_bluetooth_disconnect_stopped)
@@ -619,6 +651,12 @@ private fun DareRadioScaffoldContent(
     val activeStationForTools = playbackState.currentStation
         ?: favoriteStations.firstOrNull()
         ?: uiState.stations.firstOrNull()
+    val activeFavoriteForMenu = remember(favoriteStations, playbackState.currentStation, checkedUuids) {
+        favoriteStations.firstOrNull { it.stationUuid in checkedUuids }
+            ?: favoriteStations.firstOrNull { it.stationUuid == playbackState.currentStation?.stationUuid }
+            ?: favoriteStations.firstOrNull()
+    }
+    var topBarFavoritesMenuExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier
@@ -700,45 +738,153 @@ private fun DareRadioScaffoldContent(
                             contentDescription = stringResource(R.string.home_random_station_desc),
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            viewModel.refreshCatalogOnline { result ->
-                                result.onSuccess { count ->
-                                    viewModel.postAnnouncement(
-                                        context.getString(R.string.catalog_refresh_success, count)
+                    if (uiState.currentDestination == AppDestination.FAVORITES) {
+                        val menuTarget = activeFavoriteForMenu
+                        val targetIdx = if (menuTarget != null) favoriteStations.indexOfFirst { it.stationUuid == menuTarget.stationUuid } else -1
+                        Box {
+                            IconButton(
+                                onClick = { if (menuTarget != null) topBarFavoritesMenuExpanded = true },
+                                enabled = menuTarget != null,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("topbar_favorites_menu_button")
+                                    .accessibleFocusRing(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = if (menuTarget != null) {
+                                        stringResource(R.string.favorites_topbar_menu_desc, menuTarget.name)
+                                    } else {
+                                        stringResource(R.string.favorites_topbar_menu_empty_desc)
+                                    },
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = topBarFavoritesMenuExpanded && menuTarget != null,
+                                onDismissRequest = { topBarFavoritesMenuExpanded = false },
+                            ) {
+                                if (menuTarget != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.favorites_menu_move_to_top)) },
+                                        enabled = targetIdx > 0,
+                                        onClick = {
+                                            topBarFavoritesMenuExpanded = false
+                                            viewModel.moveFavoriteToEdge(
+                                                menuTarget.stationUuid,
+                                                toTop = true,
+                                                announcement = context.getString(R.string.favorites_moved_to_top_announce, menuTarget.name),
+                                            )
+                                        },
                                     )
-                                }.onFailure { err ->
-                                    viewModel.postAnnouncement(
-                                        context.getString(
-                                            R.string.catalog_refresh_error,
-                                            err.localizedMessage ?: "Network",
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.favorites_menu_move_up)) },
+                                        enabled = targetIdx > 0,
+                                        onClick = {
+                                            topBarFavoritesMenuExpanded = false
+                                            viewModel.moveFavoriteOrder(
+                                                menuTarget.stationUuid,
+                                                -1,
+                                                context.getString(R.string.favorites_moved_up_announce, menuTarget.name),
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.favorites_menu_move_down)) },
+                                        enabled = targetIdx in 0 until favoriteStations.lastIndex,
+                                        onClick = {
+                                            topBarFavoritesMenuExpanded = false
+                                            viewModel.moveFavoriteOrder(
+                                                menuTarget.stationUuid,
+                                                +1,
+                                                context.getString(R.string.favorites_moved_down_announce, menuTarget.name),
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.favorites_menu_move_to_bottom)) },
+                                        enabled = targetIdx in 0 until favoriteStations.lastIndex,
+                                        onClick = {
+                                            topBarFavoritesMenuExpanded = false
+                                            viewModel.moveFavoriteToEdge(
+                                                menuTarget.stationUuid,
+                                                toTop = false,
+                                                announcement = context.getString(R.string.favorites_moved_to_bottom_announce, menuTarget.name),
+                                            )
+                                        },
+                                    )
+                                    HorizontalDivider()
+                                    if (favoriteCategories.size > 1) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.favorites_move_category)) },
+                                            onClick = {
+                                                topBarFavoritesMenuExpanded = false
+                                                viewModel.openMoveCategoryDialog(menuTarget)
+                                            },
                                         )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_share_station_title)) },
+                                        onClick = {
+                                            topBarFavoritesMenuExpanded = false
+                                            com.dareworldradio.android.ui.share.StationShareHelper.shareStation(context, menuTarget)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.favorites_menu_remove),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        onClick = {
+                                            topBarFavoritesMenuExpanded = false
+                                            requestFavoriteToggle(menuTarget)
+                                        },
                                     )
                                 }
                             }
-                        },
-                        enabled = !uiState.isRefreshingCatalog,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .accessibleFocusRing()
-                            .semantics {
-                                contentDescription = if (uiState.isRefreshingCatalog) {
-                                    catalogLoadingDesc
-                                } else {
-                                    refreshDesc
+                        }
+                    } else {
+                        IconButton(
+                            onClick = {
+                                viewModel.refreshCatalogOnline { result ->
+                                    result.onSuccess { count ->
+                                        viewModel.postAnnouncement(
+                                            context.getString(R.string.catalog_refresh_success, count)
+                                        )
+                                    }.onFailure { err ->
+                                        viewModel.postAnnouncement(
+                                            context.getString(
+                                                R.string.catalog_refresh_error,
+                                                err.localizedMessage ?: "Network",
+                                            )
+                                        )
+                                    }
                                 }
                             },
-                    ) {
-                        if (uiState.isRefreshingCatalog) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                            )
+                            enabled = !uiState.isRefreshingCatalog,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .accessibleFocusRing()
+                                .semantics {
+                                    contentDescription = if (uiState.isRefreshingCatalog) {
+                                        catalogLoadingDesc
+                                    } else {
+                                        refreshDesc
+                                    }
+                                },
+                        ) {
+                            if (uiState.isRefreshingCatalog) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                )
+                            }
                         }
                     }
                 },
@@ -746,6 +892,17 @@ private fun DareRadioScaffoldContent(
         },
         bottomBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
+                if (uiState.currentDestination != AppDestination.SETTINGS && checkedUuids.isNotEmpty()) {
+                    BulkSelectionBar(
+                        checkedCount = checkedUuids.size,
+                        canSelectAll = visibleStationsForCurrentTab.isNotEmpty(),
+                        onSelectAll = onSelectAllVisible,
+                        onClearSelection = onClearStationSelection,
+                        onAddToFavorites = onBulkAddCheckedToFavorites,
+                        onRemoveFromFavorites = onBulkRemoveCheckedFromFavorites,
+                    )
+                    HorizontalDivider()
+                }
                 MiniPlayerBar(
                     playbackState = playbackState,
                     onOpenNowPlaying = viewModel::openNowPlayingDialog,
@@ -833,17 +990,6 @@ private fun DareRadioScaffoldContent(
                         .fillMaxWidth()
                         .padding(bottom = 6.dp)
                         .politeLiveRegion(),
-                )
-            }
-
-            if (uiState.currentDestination != AppDestination.SETTINGS && checkedUuids.isNotEmpty()) {
-                BulkSelectionBar(
-                    checkedCount = checkedUuids.size,
-                    canSelectAll = visibleStationsForCurrentTab.isNotEmpty(),
-                    onSelectAll = onSelectAllVisible,
-                    onClearSelection = onClearStationSelection,
-                    onAddToFavorites = onBulkAddCheckedToFavorites,
-                    onRemoveFromFavorites = onBulkRemoveCheckedFromFavorites,
                 )
             }
 
@@ -942,6 +1088,14 @@ private fun DareRadioScaffoldContent(
                         viewModel.moveFavoriteOrder(
                             station.stationUuid,
                             delta,
+                            context.getString(announceRes, station.name),
+                        )
+                    },
+                    onMoveFavoriteToEdge = { station, toTop ->
+                        val announceRes = if (toTop) R.string.favorites_moved_to_top_announce else R.string.favorites_moved_to_bottom_announce
+                        viewModel.moveFavoriteToEdge(
+                            station.stationUuid,
+                            toTop,
                             context.getString(announceRes, station.name),
                         )
                     },
@@ -1051,6 +1205,14 @@ private fun DareRadioScaffoldContent(
                             R.string.announce_auto_resume_call_off
                         }
                         viewModel.setAutoResumeAfterCall(enabled, context.getString(resId))
+                    },
+                    onToggleAutoPlayLastStation = { enabled ->
+                        val resId = if (enabled) {
+                            R.string.announce_auto_play_last_on
+                        } else {
+                            R.string.announce_auto_play_last_off
+                        }
+                        viewModel.setAutoPlayLastStation(enabled, context.getString(resId))
                     },
                     onToggleShowSongMetadata = { enabled ->
                         val resId = if (enabled) {
@@ -1232,9 +1394,9 @@ private fun DareRadioScaffoldContent(
                                         )
                                     )
                                 }
-                            }.onFailure {
+                            }.onFailure { err ->
                                 viewModel.postAnnouncement(
-                                    context.getString(R.string.announce_update_check_failed)
+                                    com.dareworldradio.android.ui.components.formatLocalizedUpdateThrowable(context, err)
                                 )
                             }
                         }
@@ -2866,6 +3028,7 @@ private fun FavoritesAndCustomSection(
     onSelectCategory: (String?) -> Unit,
     onSelectFavoriteSortMode: (FavoriteSortMode, String) -> Unit,
     onMoveFavoriteOrder: (RadioStation, Int) -> Unit,
+    onMoveFavoriteToEdge: (RadioStation, Boolean) -> Unit,
     onRequestClearAllFavorites: () -> Unit,
     onOpenNewCategory: () -> Unit,
     onDeleteCategory: (FavoriteCategory) -> Unit,
@@ -3176,7 +3339,7 @@ private fun FavoritesAndCustomSection(
                 )
             }
         } else {
-            val isManualSort = favoriteSortMode == FavoriteSortMode.MANUAL && selectedCategoryId == null
+            val canReorder = selectedCategoryId == null && favorites.size > 1
             itemsIndexed(
                 items = favorites,
                 key = { _, it -> "fav_${it.stationUuid}" },
@@ -3197,12 +3360,19 @@ private fun FavoritesAndCustomSection(
                     onToggleFavorite = onToggleFavorite,
                     onCopyStreamUrl = onCopyStreamUrl,
                     onMoveCategory = if (categories.size > 1) onOpenMoveCategory else null,
-                    onMoveUp = if (isManualSort && idx > 0) {
+                    onMoveToTop = if (canReorder && idx > 0) {
+                        { onMoveFavoriteToEdge(station, true) }
+                    } else null,
+                    onMoveUp = if (canReorder && idx > 0) {
                         { onMoveFavoriteOrder(station, -1) }
                     } else null,
-                    onMoveDown = if (isManualSort && idx < favorites.lastIndex) {
+                    onMoveDown = if (canReorder && idx < favorites.lastIndex) {
                         { onMoveFavoriteOrder(station, +1) }
                     } else null,
+                    onMoveToBottom = if (canReorder && idx < favorites.lastIndex) {
+                        { onMoveFavoriteToEdge(station, false) }
+                    } else null,
+                    useCompactContextMenu = true,
                 )
             }
         }

@@ -45,7 +45,9 @@ class UpdateCheckWorker(
             return Result.success()
         }
 
-        val checker = GitHubReleaseChecker()
+        val checker = GitHubReleaseChecker(
+            internetReachabilityChecker = GitHubReleaseChecker.createAndroidConnectivityChecker(applicationContext),
+        )
         val nowUtc = Instant.now().toString()
         val result = checker.checkForStableUpdate(
             installedVersionName = BuildConfig.VERSION_NAME,

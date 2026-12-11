@@ -11,8 +11,14 @@ import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
+import com.dareworldradio.android.domain.metadata.NowPlayingMetadataParser
+import com.dareworldradio.android.domain.metadata.ParsedNowPlaying
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -55,18 +61,29 @@ class RadioPlaybackService : MediaSessionService() {
     private var audioFocusRequest: AudioFocusRequest? = null
     private var hasAudioFocus: Boolean = false
     private var pausedByTransientFocusLoss: Boolean = false
+    private var isInternalFocusPause: Boolean = false
     private var isDucked: Boolean = false
 
     private var currentExitBehavior: AppExitBehavior = AppExitBehavior.CONTINUE_IN_BACKGROUND
     private var autoResumeAfterCall: Boolean = true
+    private var showSongMetadata: Boolean = true
+    @Volatile
+    private var liveParsedMetadata: ParsedNowPlaying = ParsedNowPlaying.EMPTY
 
     private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         val player = exoPlayer ?: return@OnAudioFocusChangeListener
         when (focusChange) {
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                if (player.playWhenReady && player.mediaItemCount > 0) {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_EXCLUSIVE,
+            -> {
+                if ((player.playWhenReady || isPlayerActive()) && player.mediaItemCount > 0) {
                     pausedByTransientFocusLoss = true
-                    player.playWhenReady = false
+                    isInternalFocusPause = true
+                    try {
+                        player.playWhenReady = false
+                    } finally {
+                        isInternalFocusPause = false
+                    }
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
@@ -76,6 +93,7 @@ class RadioPlaybackService : MediaSessionService() {
                 }
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
+                hasAudioFocus = true
                 if (isDucked) {
                     isDucked = false
                     player.volume = 1.0f
@@ -83,6 +101,14 @@ class RadioPlaybackService : MediaSessionService() {
                 if (pausedByTransientFocusLoss) {
                     pausedByTransientFocusLoss = false
                     if (autoResumeAfterCall && player.mediaItemCount > 0) {
+                        // Reconnect cleanly to the live stream edge after phone call ends
+                        if (player.isCurrentMediaItemLive ||
+                            player.playbackState == Player.STATE_IDLE ||
+                            player.playbackState == Player.STATE_ENDED ||
+                            player.playerError != null
+                        ) {
+                            player.seekToDefaultPosition()
+                        }
                         player.prepare()
                         player.playWhenReady = true
                     }
@@ -93,39 +119,101 @@ class RadioPlaybackService : MediaSessionService() {
                 pausedByTransientFocusLoss = false
                 isDucked = false
                 player.volume = 1.0f
-                player.playWhenReady = false
+                isInternalFocusPause = true
+                try {
+                    player.playWhenReady = false
+                } finally {
+                    isInternalFocusPause = false
+                }
             }
         }
     }
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) {
-                exoPlayer?.audioSessionId?.let { audioEffectsController.attachToAudioSession(it) }
-            }
             notifyMonitorPlaybackState()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING) {
-                exoPlayer?.audioSessionId?.let { audioEffectsController.attachToAudioSession(it) }
-            }
             notifyMonitorPlaybackState()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            audioEffectsController.attachToAudioSession(audioSessionId)
+            // Software 32-bit float PCM DSP (RadioAudioDspProcessor) handles all EQ & tone effects cleanly
+        }
+
+        override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            liveParsedMetadata = ParsedNowPlaying.EMPTY
+        }
+
+        override fun onMetadata(metadata: Metadata) {
+            if (!showSongMetadata) {
+                liveParsedMetadata = ParsedNowPlaying.EMPTY
+                return
+            }
+            val stationName = exoPlayer?.currentMediaItem?.mediaMetadata?.station?.toString()
+                ?: exoPlayer?.currentMediaItem?.mediaMetadata?.title?.toString()
+                ?: ""
+            var icyTitle: String? = null
+            var id3Title: String? = null
+            var id3Artist: String? = null
+            for (i in 0 until metadata.length()) {
+                when (val entry = metadata[i]) {
+                    is IcyInfo -> if (!entry.title.isNullOrBlank()) icyTitle = entry.title
+                    is TextInformationFrame -> {
+                        val value = entry.values.firstOrNull()?.trim()
+                        if (!value.isNullOrBlank()) {
+                            when (entry.id) {
+                                "TIT2" -> id3Title = value
+                                "TPE1" -> id3Artist = value
+                            }
+                        }
+                    }
+                }
+            }
+            val parsed = NowPlayingMetadataParser.parse(
+                rawNowPlaying = icyTitle,
+                rawArtist = id3Artist,
+                rawTitle = id3Title,
+                stationName = stationName,
+            )
+            if (parsed.hasTrackInfo || icyTitle != null || id3Title != null) {
+                liveParsedMetadata = parsed
+            }
+        }
+
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            if (!showSongMetadata) {
+                liveParsedMetadata = ParsedNowPlaying.EMPTY
+                return
+            }
+            val stationName = exoPlayer?.currentMediaItem?.mediaMetadata?.station?.toString()
+                ?: exoPlayer?.currentMediaItem?.mediaMetadata?.title?.toString()
+                ?: ""
+            val parsed = NowPlayingMetadataParser.parse(
+                rawNowPlaying = (mediaMetadata.title ?: mediaMetadata.displayTitle)?.toString(),
+                rawArtist = mediaMetadata.artist?.toString(),
+                rawTitle = mediaMetadata.title?.toString(),
+                stationName = stationName,
+            )
+            liveParsedMetadata = parsed
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (playWhenReady) {
                 pausedByTransientFocusLoss = false
                 if (!requestAudioFocus()) {
-                    exoPlayer?.playWhenReady = false
+                    isInternalFocusPause = true
+                    try {
+                        exoPlayer?.playWhenReady = false
+                    } finally {
+                        isInternalFocusPause = false
+                    }
                     return
                 }
                 notifyMonitorPlaybackState()
-            } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+            } else if (!isInternalFocusPause && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                // Explicit user pause/stop: respect user intent, do NOT auto-resume after future calls
                 pausedByTransientFocusLoss = false
                 abandonAudioFocus()
                 bluetoothAudioMonitor?.notifyExplicitUserStop()
@@ -145,7 +233,44 @@ class RadioPlaybackService : MediaSessionService() {
         private val hasMultipleStations: () -> Boolean,
         private val onSeekNextStation: () -> Unit,
         private val onSeekPreviousStation: () -> Unit,
+        private val liveMetadataProvider: () -> ParsedNowPlaying,
+        private val showMetadataProvider: () -> Boolean,
     ) : ForwardingPlayer(wrapped) {
+
+        override fun getMediaMetadata(): MediaMetadata {
+            val base = super.getMediaMetadata()
+            val stationName = (wrapped.currentMediaItem?.mediaMetadata?.station
+                ?: wrapped.currentMediaItem?.mediaMetadata?.title
+                ?: base.station
+                ?: base.title)?.toString().orEmpty()
+            if (!showMetadataProvider()) {
+                return base.buildUpon()
+                    .setTitle(stationName.ifBlank { base.title })
+                    .setDisplayTitle(stationName.ifBlank { base.displayTitle })
+                    .setArtist(null)
+                    .setStation(stationName.ifBlank { base.station })
+                    .build()
+            }
+            val parsed = liveMetadataProvider()
+            return if (parsed.hasTrackInfo) {
+                val trackTitle = parsed.title.ifBlank { parsed.displayText }
+                val artistLine = parsed.artist.ifBlank { stationName }
+                base.buildUpon()
+                    .setTitle(trackTitle)
+                    .setDisplayTitle(parsed.displayText.ifBlank { trackTitle })
+                    .setArtist(artistLine)
+                    .setSubtitle(stationName.ifBlank { base.subtitle })
+                    .setStation(stationName.ifBlank { base.station })
+                    .build()
+            } else {
+                base.buildUpon()
+                    .setTitle(stationName.ifBlank { base.title })
+                    .setDisplayTitle(stationName.ifBlank { base.displayTitle })
+                    .setArtist(null)
+                    .setStation(stationName.ifBlank { base.station })
+                    .build()
+            }
+        }
 
         override fun getAvailableCommands(): Player.Commands {
             val base = super.getAvailableCommands()
@@ -277,7 +402,6 @@ class RadioPlaybackService : MediaSessionService() {
         player.repeatMode = Player.REPEAT_MODE_ALL
         player.addListener(playerListener)
         exoPlayer = player
-        audioEffectsController.attachToAudioSession(player.audioSessionId)
 
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -304,6 +428,8 @@ class RadioPlaybackService : MediaSessionService() {
                     (application as? DareRadioApp)?.container?.playerController?.playPreviousStation()
                 }
             },
+            liveMetadataProvider = { liveParsedMetadata },
+            showMetadataProvider = { showSongMetadata },
         )
         val sessionCallback = object : MediaSession.Callback {
             override fun onConnect(
@@ -336,13 +462,15 @@ class RadioPlaybackService : MediaSessionService() {
             isPlaybackActive = { isPlayerActive() },
             onResumeAfterTransientDrop = {
                 val p = exoPlayer
-                if (p != null && p.mediaItemCount > 0 && !p.playWhenReady) {
+                if (!pausedByTransientFocusLoss && p != null && p.mediaItemCount > 0 && !p.playWhenReady) {
                     p.prepare()
                     p.play()
                 }
             },
             onStopPlaybackAndService = {
-                stopPlaybackAndService(fromBluetoothDisconnect = true)
+                if (!pausedByTransientFocusLoss) {
+                    stopPlaybackAndService(fromBluetoothDisconnect = true)
+                }
             },
         ).also { it.start() }
 
@@ -397,12 +525,17 @@ class RadioPlaybackService : MediaSessionService() {
             .build()
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(platformAttrs)
-            .setAcceptsDelayedFocusGain(false)
+            .setAcceptsDelayedFocusGain(true)
             .setWillPauseWhenDucked(false)
             .setOnAudioFocusChangeListener(focusChangeListener)
             .build()
         audioFocusRequest = request
         val result = am.requestAudioFocus(request)
+        if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
+            pausedByTransientFocusLoss = true
+            hasAudioFocus = false
+            return false
+        }
         hasAudioFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
         return hasAudioFocus
     }
@@ -420,13 +553,14 @@ class RadioPlaybackService : MediaSessionService() {
             app.container.settingsRepository.settingsFlow.collect { settings ->
                 currentExitBehavior = settings.exitBehavior
                 autoResumeAfterCall = settings.autoResumeAfterCall
+                showSongMetadata = settings.showSongMetadata
+                if (!showSongMetadata) {
+                    liveParsedMetadata = ParsedNowPlaying.EMPTY
+                }
                 bluetoothAudioMonitor?.setEnabled(settings.stopOnBluetoothDisconnect)
-                radioAudioDspProcessor.updateSettings(
-                    equalizerEnabled = settings.equalizerEnabled,
-                    balance = settings.audioBalance,
-                    outputMode = settings.audioOutputMode,
-                )
-                audioEffectsController.updateSettings(settings)
+                // All EQ, Preamp, Bass/Mid/Treble, Bass Boost, Loudness, Surround, Balance & Mono
+                // are processed cleanly in our 32-bit float PCM DSP without OEM DynamicsProcessing conflicts.
+                radioAudioDspProcessor.updateSettings(settings)
             }
         }
     }

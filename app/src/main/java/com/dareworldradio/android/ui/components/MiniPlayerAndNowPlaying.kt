@@ -1,7 +1,10 @@
 package com.dareworldradio.android.ui.components
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,10 +37,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +68,71 @@ import com.dareworldradio.android.ui.theme.LocalIsHighContrast
 import java.util.Locale
 
 @Composable
+private fun rememberIsTouchExplorationEnabled(): Boolean {
+    val context = LocalContext.current
+    val am = remember(context) {
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+    }
+    var enabled by remember(am) { mutableStateOf(am?.isTouchExplorationEnabled == true) }
+    DisposableEffect(am) {
+        if (am == null) return@DisposableEffect onDispose { }
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { isNowEnabled ->
+            enabled = isNowEnabled
+        }
+        am.addTouchExplorationStateChangeListener(listener)
+        onDispose {
+            am.removeTouchExplorationStateChangeListener(listener)
+        }
+    }
+    return enabled
+}
+
+/**
+ * Horizontal swipe modifier for switching stations when TalkBack / Touch Exploration is OFF:
+ * - Swipe Right (dx > +threshold) -> Next station
+ * - Swipe Left  (dx < -threshold) -> Previous station
+ * Automatically disabled when TalkBack is active so single-finger screen-reader navigation is never disrupted.
+ */
+@Composable
+private fun Modifier.stationSwipeNavigation(
+    enabled: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val thresholdPx = with(LocalDensity.current) { 64.dp.toPx() }
+    return this.pointerInput(enabled, onPrevious, onNext) {
+        var totalDragX = 0f
+        var triggered = false
+        detectHorizontalDragGestures(
+            onDragStart = {
+                totalDragX = 0f
+                triggered = false
+            },
+            onDragCancel = {
+                totalDragX = 0f
+                triggered = false
+            },
+            onDragEnd = {
+                totalDragX = 0f
+                triggered = false
+            },
+            onHorizontalDrag = { _, dragAmount ->
+                if (triggered) return@detectHorizontalDragGestures
+                totalDragX += dragAmount
+                if (totalDragX >= thresholdPx) {
+                    triggered = true
+                    onNext()
+                } else if (totalDragX <= -thresholdPx) {
+                    triggered = true
+                    onPrevious()
+                }
+            },
+        )
+    }
+}
+
+@Composable
 fun MiniPlayerBar(
     playbackState: PlaybackUiState,
     onOpenNowPlaying: () -> Unit,
@@ -64,6 +142,7 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
+    val isTalkBackActive = rememberIsTouchExplorationEnabled()
     val playerRegionLabel = stringResource(R.string.player_region_label)
     val station = playbackState.currentStation
     val stationName = station?.name ?: stringResource(R.string.player_no_station)
@@ -75,13 +154,38 @@ fun MiniPlayerBar(
         stringResource(R.string.action_play)
     }
     val openDetailsLabel = stringResource(R.string.now_playing_open_desc, stationName)
+    val prevLabel = stringResource(R.string.action_previous_station)
+    val nextLabel = stringResource(R.string.action_next_station)
 
     Surface(
         tonalElevation = 4.dp,
         border = if (isHighContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null,
         modifier = modifier
             .fillMaxWidth()
-            .semantics { paneTitle = playerRegionLabel },
+            .stationSwipeNavigation(
+                enabled = station != null && !isTalkBackActive,
+                onPrevious = onPrevious,
+                onNext = onNext,
+            )
+            .semantics {
+                paneTitle = playerRegionLabel
+                if (station != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(nextLabel) {
+                            onNext()
+                            true
+                        },
+                        CustomAccessibilityAction(prevLabel) {
+                            onPrevious()
+                            true
+                        },
+                        CustomAccessibilityAction(playStopLabel) {
+                            onTogglePlayStop()
+                            true
+                        },
+                    )
+                }
+            },
     ) {
         Row(
             modifier = Modifier
@@ -114,6 +218,8 @@ fun MiniPlayerBar(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (playbackState.status == PlaybackStatus.ERROR) {
                         MaterialTheme.colorScheme.error
+                    } else if (playbackState.nowPlayingDisplay.isNotBlank() && playbackState.status == PlaybackStatus.PLAYING) {
+                        MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -136,7 +242,7 @@ fun MiniPlayerBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SkipPrevious,
-                    contentDescription = stringResource(R.string.action_previous_station),
+                    contentDescription = prevLabel,
                 )
             }
 
@@ -166,7 +272,7 @@ fun MiniPlayerBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
-                    contentDescription = stringResource(R.string.action_next_station),
+                    contentDescription = nextLabel,
                 )
             }
         }
@@ -187,6 +293,7 @@ fun NowPlayingDialog(
     onDismiss: () -> Unit,
 ) {
     val station = playbackState.currentStation ?: return
+    val isTalkBackActive = rememberIsTouchExplorationEnabled()
     val statusText = resolvePlaybackStatusText(playbackState, station.name)
     val playStopText = if (playbackState.isActive) {
         stringResource(R.string.action_stop)
@@ -209,7 +316,13 @@ fun NowPlayingDialog(
         },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .stationSwipeNavigation(
+                        enabled = !isTalkBackActive,
+                        onPrevious = onPrevious,
+                        onNext = onNext,
+                    )
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
@@ -252,13 +365,33 @@ fun NowPlayingDialog(
                     },
                 )
 
-                if (playbackState.nowPlayingDisplay.isNotBlank()) {
+                if (playbackState.nowPlayingArtist.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.now_playing_artist_label, playbackState.nowPlayingArtist),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (playbackState.nowPlayingTitle.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.now_playing_song_label, playbackState.nowPlayingTitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else if (playbackState.nowPlayingDisplay.isNotBlank() && playbackState.nowPlayingArtist.isBlank()) {
                     Text(
                         text = stringResource(
                             R.string.now_playing_track_label,
                             playbackState.nowPlayingDisplay,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+
+                if (!isTalkBackActive) {
+                    Text(
+                        text = stringResource(R.string.now_playing_swipe_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 

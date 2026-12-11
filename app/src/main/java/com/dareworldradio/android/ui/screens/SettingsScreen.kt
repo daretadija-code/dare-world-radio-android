@@ -108,6 +108,7 @@ import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
 import com.dareworldradio.android.ui.components.formatDurationSeconds
+import com.dareworldradio.android.ui.components.formatLocalizedUpdateError
 import com.dareworldradio.android.ui.components.formatUpdateDate
 import kotlin.math.roundToInt
 
@@ -150,6 +151,7 @@ fun SettingsScreen(
     onSelectTextScale: (TextScaleOption) -> Unit,
     onToggleAutoReconnect: (Boolean) -> Unit,
     onToggleAutoResumeAfterCall: (Boolean) -> Unit,
+    onToggleAutoPlayLastStation: (Boolean) -> Unit = {},
     onToggleShowSongMetadata: (Boolean) -> Unit,
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
@@ -389,6 +391,15 @@ fun SettingsScreen(
             }
 
             SettingsCategory.PLAYBACK -> {
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_auto_play_last_station),
+                    description = stringResource(R.string.setting_auto_play_last_station_desc),
+                    checked = settings.autoPlayLastStation,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoPlayLastStation,
+                    tag = "setting_auto_play_last_station_switch",
+                )
                 AccessibleSwitchRow(
                     title = stringResource(R.string.setting_auto_reconnect),
                     description = stringResource(R.string.setting_auto_reconnect_desc),
@@ -902,7 +913,7 @@ fun SettingsScreen(
                 val statusLabel = when {
                     updateState.checkStatus == UpdateCheckStatus.CHECKING -> stringResource(R.string.update_status_checking)
                     updateState.checkStatus == UpdateCheckStatus.OFFLINE_OR_ERROR ->
-                        stringResource(R.string.update_status_error_detail, updateState.errorDetail.orEmpty().ifBlank { stringResource(R.string.update_status_error) })
+                        formatLocalizedUpdateError(context, updateState.errorKind, updateState.errorDetail)
                     updateState.hasNewerVersion && updateState.availableRelease != null ->
                         stringResource(R.string.update_status_available, updateState.availableRelease.versionName)
                     updateState.checkStatus == UpdateCheckStatus.UP_TO_DATE ->

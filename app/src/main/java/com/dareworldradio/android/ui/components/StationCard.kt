@@ -1,7 +1,9 @@
 package com.dareworldradio.android.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,18 +19,25 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -131,6 +140,7 @@ fun rememberStationCardLabels(): StationCardLabels {
  * - Uses pre-resolved [StationCardLabels] and cached `RadioStation.subtitle` / `accessibleDescription`.
  * - Preserves full single-utterance TalkBack semantics, Custom Actions, and 48dp+ touch targets.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StationCard(
     station: RadioStation,
@@ -148,12 +158,16 @@ fun StationCard(
     onToggleChecked: ((RadioStation) -> Unit)? = null,
     onMoveCategory: ((RadioStation) -> Unit)? = null,
     onDeleteCustom: ((RadioStation) -> Unit)? = null,
+    onMoveToTop: (() -> Unit)? = null,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
+    onMoveToBottom: (() -> Unit)? = null,
+    useCompactContextMenu: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
     val shareContext = LocalContext.current
+    var contextMenuExpanded by remember(station.stationUuid) { mutableStateOf(false) }
     val triggerShare: () -> Unit = {
         if (onShareStation != null) {
             onShareStation(station)
@@ -185,8 +199,11 @@ fun StationCard(
     } else {
         ""
     }
+    val moveToTopLabel = if (onMoveToTop != null) stringResource(R.string.favorites_move_to_top_desc, station.name) else ""
     val moveUpLabel = if (onMoveUp != null) stringResource(R.string.favorites_move_up_desc, station.name) else ""
     val moveDownLabel = if (onMoveDown != null) stringResource(R.string.favorites_move_down_desc, station.name) else ""
+    val moveToBottomLabel = if (onMoveToBottom != null) stringResource(R.string.favorites_move_to_bottom_desc, station.name) else ""
+    val optionsMenuDesc = if (useCompactContextMenu) stringResource(R.string.favorites_item_options_desc, station.name) else ""
 
     val combinedState = remember(station.name, isPlaying, isConnecting, isFavorite, isChecked, labels) {
         val parts = ArrayList<String>(3)
@@ -244,10 +261,22 @@ fun StationCard(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .accessibleFocusRing()
-                    .clickable(
-                        onClickLabel = playActionLabel,
-                        role = Role.Button,
-                        onClick = { onPlayOrStop(station) },
+                    .then(
+                        if (useCompactContextMenu) {
+                            Modifier.combinedClickable(
+                                onClickLabel = playActionLabel,
+                                onLongClickLabel = optionsMenuDesc,
+                                role = Role.Button,
+                                onClick = { onPlayOrStop(station) },
+                                onLongClick = { contextMenuExpanded = true },
+                            )
+                        } else {
+                            Modifier.clickable(
+                                onClickLabel = playActionLabel,
+                                role = Role.Button,
+                                onClick = { onPlayOrStop(station) },
+                            )
+                        }
                     )
                     .clearAndSetSemantics {
                         role = Role.Button
@@ -259,7 +288,7 @@ fun StationCard(
                             onPlayOrStop(station)
                             true
                         }
-                        val actions = ArrayList<CustomAccessibilityAction>(6)
+                        val actions = ArrayList<CustomAccessibilityAction>(10)
                         actions.add(
                             CustomAccessibilityAction(playActionLabel) {
                                 onPlayOrStop(station)
@@ -274,36 +303,10 @@ fun StationCard(
                                 }
                             )
                         }
-                        actions.add(
-                            CustomAccessibilityAction(favoriteActionLabel) {
-                                onToggleFavorite(station)
-                                true
-                            }
-                        )
-                        actions.add(
-                            CustomAccessibilityAction(copyUrlActionLabel) {
-                                onCopyStreamUrl(station)
-                                true
-                            }
-                        )
-                        actions.add(
-                            CustomAccessibilityAction(shareActionLabel) {
-                                triggerShare()
-                                true
-                            }
-                        )
-                        if (onMoveCategory != null) {
+                        if (onMoveToTop != null) {
                             actions.add(
-                                CustomAccessibilityAction(labels.moveCategoryLabel) {
-                                    onMoveCategory(station)
-                                    true
-                                }
-                            )
-                        }
-                        if (onDeleteCustom != null) {
-                            actions.add(
-                                CustomAccessibilityAction(deleteCustomLabel) {
-                                    onDeleteCustom(station)
+                                CustomAccessibilityAction(moveToTopLabel) {
+                                    onMoveToTop()
                                     true
                                 }
                             )
@@ -320,6 +323,48 @@ fun StationCard(
                             actions.add(
                                 CustomAccessibilityAction(moveDownLabel) {
                                     onMoveDown()
+                                    true
+                                }
+                            )
+                        }
+                        if (onMoveToBottom != null) {
+                            actions.add(
+                                CustomAccessibilityAction(moveToBottomLabel) {
+                                    onMoveToBottom()
+                                    true
+                                }
+                            )
+                        }
+                        if (onMoveCategory != null) {
+                            actions.add(
+                                CustomAccessibilityAction(labels.moveCategoryLabel) {
+                                    onMoveCategory(station)
+                                    true
+                                }
+                            )
+                        }
+                        actions.add(
+                            CustomAccessibilityAction(shareActionLabel) {
+                                triggerShare()
+                                true
+                            }
+                        )
+                        actions.add(
+                            CustomAccessibilityAction(copyUrlActionLabel) {
+                                onCopyStreamUrl(station)
+                                true
+                            }
+                        )
+                        actions.add(
+                            CustomAccessibilityAction(favoriteActionLabel) {
+                                onToggleFavorite(station)
+                                true
+                            }
+                        )
+                        if (onDeleteCustom != null) {
+                            actions.add(
+                                CustomAccessibilityAction(deleteCustomLabel) {
+                                    onDeleteCustom(station)
                                     true
                                 }
                             )
@@ -354,82 +399,179 @@ fun StationCard(
                 }
             }
 
-            if (onMoveUp != null) {
+            if (useCompactContextMenu) {
+                Box {
+                    IconButton(
+                        onClick = { contextMenuExpanded = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("station_options_${station.stationUuid}")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = optionsMenuDesc,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = contextMenuExpanded,
+                        onDismissRequest = { contextMenuExpanded = false },
+                    ) {
+                        if (onMoveToTop != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.favorites_menu_move_to_top)) },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onMoveToTop()
+                                },
+                            )
+                        }
+                        if (onMoveUp != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.favorites_menu_move_up)) },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onMoveUp()
+                                },
+                            )
+                        }
+                        if (onMoveDown != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.favorites_menu_move_down)) },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onMoveDown()
+                                },
+                            )
+                        }
+                        if (onMoveToBottom != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.favorites_menu_move_to_bottom)) },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onMoveToBottom()
+                                },
+                            )
+                        }
+                        if (onMoveToTop != null || onMoveUp != null || onMoveDown != null || onMoveToBottom != null) {
+                            HorizontalDivider()
+                        }
+                        if (onMoveCategory != null) {
+                            DropdownMenuItem(
+                                text = { Text(labels.moveCategoryLabel) },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onMoveCategory(station)
+                                },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share_station_title)) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                triggerShare()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_copy_url)) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                onCopyStreamUrl(station)
+                            },
+                        )
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.favorites_menu_remove),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            onClick = {
+                                contextMenuExpanded = false
+                                onToggleFavorite(station)
+                            },
+                        )
+                    }
+                }
+            } else {
+                if (onMoveUp != null) {
+                    IconButton(
+                        onClick = onMoveUp,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = moveUpLabel,
+                        )
+                    }
+                }
+
+                if (onMoveDown != null) {
+                    IconButton(
+                        onClick = onMoveDown,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = moveDownLabel,
+                        )
+                    }
+                }
+
+                if (onDeleteCustom != null) {
+                    IconButton(
+                        onClick = { onDeleteCustom(station) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = deleteCustomLabel,
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+
                 IconButton(
-                    onClick = onMoveUp,
+                    onClick = triggerShare,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("station_share_${station.stationUuid}")
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = shareActionLabel,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                IconButton(
+                    onClick = { onToggleFavorite(station) },
                     modifier = Modifier
                         .size(48.dp)
                         .accessibleFocusRing(),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowUp,
-                        contentDescription = moveUpLabel,
+                        imageVector = if (isFavorite) {
+                            Icons.Rounded.Favorite
+                        } else {
+                            Icons.Rounded.FavoriteBorder
+                        },
+                        contentDescription = favoriteActionLabel,
+                        tint = if (isFavorite) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                 }
-            }
-
-            if (onMoveDown != null) {
-                IconButton(
-                    onClick = onMoveDown,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .accessibleFocusRing(),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = moveDownLabel,
-                    )
-                }
-            }
-
-            if (onDeleteCustom != null) {
-                IconButton(
-                    onClick = { onDeleteCustom(station) },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .accessibleFocusRing(),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = deleteCustomLabel,
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = triggerShare,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("station_share_${station.stationUuid}")
-                    .accessibleFocusRing(),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = shareActionLabel,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-
-            IconButton(
-                onClick = { onToggleFavorite(station) },
-                modifier = Modifier
-                    .size(48.dp)
-                    .accessibleFocusRing(),
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) {
-                        Icons.Rounded.Favorite
-                    } else {
-                        Icons.Rounded.FavoriteBorder
-                    },
-                    contentDescription = favoriteActionLabel,
-                    tint = if (isFavorite) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
             }
         }
     }

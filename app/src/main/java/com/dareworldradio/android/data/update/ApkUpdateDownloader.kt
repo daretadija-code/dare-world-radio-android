@@ -1,8 +1,10 @@
 package com.dareworldradio.android.data.update
 
+import com.dareworldradio.android.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -13,10 +15,11 @@ import java.net.URL
 
 /**
  * Downloads verified APK updates from GitHub Releases into a secure app-private cache directory
- * with progress reporting, cooperative cancellation, and HTTP Range resume support.
+ * with progress reporting, cooperative cancellation, automatic retries, and HTTP Range resume support.
  */
 class ApkUpdateDownloader(
     private val updatesDir: File,
+    private val internetReachabilityChecker: (() -> Boolean)? = null,
 ) {
 
     fun targetApkFile(release: AppReleaseInfo): File {
@@ -68,115 +71,133 @@ class ApkUpdateDownloader(
             return@withContext Result.success(targetFile)
         }
 
-        var conn: HttpURLConnection? = null
-        try {
-            val existingBytes = if (partFile.exists() && partFile.length() > 0L) partFile.length() else 0L
-            conn = openFollowingRedirects(release.apkDownloadUrl, resumeFromBytes = existingBytes)
-            val responseCode = conn.responseCode
+        val maxAttempts = 3
+        var lastError: Throwable? = null
 
-            val appendMode: Boolean
-            val startBytes: Long
-            val totalBytes: Long
+        for (attempt in 1..maxAttempts) {
+            currentCoroutineContext().ensureActive()
+            var conn: HttpURLConnection? = null
+            try {
+                val existingBytes = if (partFile.exists() && partFile.length() > 0L) partFile.length() else 0L
+                conn = openFollowingRedirects(release.apkDownloadUrl, resumeFromBytes = existingBytes)
+                val responseCode = conn.responseCode
 
-            when {
-                responseCode == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L -> {
-                    appendMode = true
-                    startBytes = existingBytes
-                    val remaining = conn.contentLengthLong
-                    totalBytes = when {
-                        remaining > 0L -> existingBytes + remaining
-                        release.apkSizeBytes > 0L -> release.apkSizeBytes
-                        else -> 0L
-                    }
-                }
-                responseCode == 416 && existingBytes > 0L -> {
-                    // Range not satisfiable -> restart cleanly from byte 0
-                    conn.disconnect()
-                    partFile.delete()
-                    conn = openFollowingRedirects(release.apkDownloadUrl, resumeFromBytes = 0L)
-                    val retryCode = conn.responseCode
-                    if (retryCode !in 200..299) {
-                        throw IOException("HTTP $retryCode downloading APK")
-                    }
-                    appendMode = false
-                    startBytes = 0L
-                    totalBytes = conn.contentLengthLong.takeIf { it > 0L } ?: release.apkSizeBytes
-                }
-                responseCode in 200..299 -> {
-                    appendMode = false
-                    startBytes = 0L
-                    totalBytes = conn.contentLengthLong.takeIf { it > 0L } ?: release.apkSizeBytes
-                }
-                else -> throw IOException("HTTP $responseCode downloading APK")
-            }
+                val appendMode: Boolean
+                val startBytes: Long
+                val totalBytes: Long
 
-            onProgress(
-                DownloadProgress(
-                    downloadedBytes = startBytes,
-                    totalBytes = totalBytes,
-                    resumedFromBytes = startBytes,
-                )
-            )
-
-            var downloaded = startBytes
-            var lastReportedBytes = startBytes
-            val buffer = ByteArray(32_768)
-
-            conn.inputStream.use { input ->
-                FileOutputStream(partFile, appendMode).use { output ->
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        if (read > 0) {
-                            output.write(buffer, 0, read)
-                            downloaded += read
-                            if (downloaded - lastReportedBytes >= 65_536L ||
-                                (totalBytes > 0L && downloaded >= totalBytes)
-                            ) {
-                                lastReportedBytes = downloaded
-                                onProgress(
-                                    DownloadProgress(
-                                        downloadedBytes = downloaded,
-                                        totalBytes = maxOf(totalBytes, downloaded),
-                                        resumedFromBytes = startBytes,
-                                    )
-                                )
-                            }
+                when {
+                    responseCode == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L -> {
+                        appendMode = true
+                        startBytes = existingBytes
+                        val remaining = conn.contentLengthLong
+                        totalBytes = when {
+                            remaining > 0L -> existingBytes + remaining
+                            release.apkSizeBytes > 0L -> release.apkSizeBytes
+                            else -> 0L
                         }
                     }
-                    output.flush()
+                    responseCode == 416 && existingBytes > 0L -> {
+                        // Range not satisfiable -> restart cleanly from byte 0
+                        conn.disconnect()
+                        partFile.delete()
+                        conn = openFollowingRedirects(release.apkDownloadUrl, resumeFromBytes = 0L)
+                        val retryCode = conn.responseCode
+                        if (retryCode !in 200..299) {
+                            throw IOException("HTTP $retryCode downloading APK")
+                        }
+                        appendMode = false
+                        startBytes = 0L
+                        totalBytes = conn.contentLengthLong.takeIf { it > 0L } ?: release.apkSizeBytes
+                    }
+                    responseCode in 200..299 -> {
+                        appendMode = false
+                        startBytes = 0L
+                        totalBytes = conn.contentLengthLong.takeIf { it > 0L } ?: release.apkSizeBytes
+                    }
+                    else -> throw IOException("HTTP $responseCode downloading APK")
                 }
-            }
 
-            currentCoroutineContext().ensureActive()
-            if (partFile.length() <= 0L) {
-                partFile.delete()
-                throw IOException("Downloaded APK file is empty")
-            }
-
-            if (targetFile.exists()) targetFile.delete()
-            if (!partFile.renameTo(targetFile)) {
-                throw IOException("Could not finalize downloaded APK file")
-            }
-
-            onProgress(
-                DownloadProgress(
-                    downloadedBytes = targetFile.length(),
-                    totalBytes = targetFile.length(),
-                    resumedFromBytes = startBytes,
+                onProgress(
+                    DownloadProgress(
+                        downloadedBytes = startBytes,
+                        totalBytes = totalBytes,
+                        resumedFromBytes = startBytes,
+                    )
                 )
-            )
-            Result.success(targetFile)
-        } catch (ce: CancellationException) {
-            // Preserve .part file on cancellation so the user can resume download later
-            conn?.disconnect()
-            throw ce
-        } catch (err: Throwable) {
-            Result.failure(err)
-        } finally {
-            conn?.disconnect()
+
+                var downloaded = startBytes
+                var lastReportedBytes = startBytes
+                val buffer = ByteArray(32_768)
+
+                conn.inputStream.use { input ->
+                    FileOutputStream(partFile, appendMode).use { output ->
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            if (read > 0) {
+                                output.write(buffer, 0, read)
+                                downloaded += read
+                                if (downloaded - lastReportedBytes >= 65_536L ||
+                                    (totalBytes > 0L && downloaded >= totalBytes)
+                                ) {
+                                    lastReportedBytes = downloaded
+                                    onProgress(
+                                        DownloadProgress(
+                                            downloadedBytes = downloaded,
+                                            totalBytes = maxOf(totalBytes, downloaded),
+                                            resumedFromBytes = startBytes,
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                currentCoroutineContext().ensureActive()
+                if (partFile.length() <= 0L) {
+                    partFile.delete()
+                    throw IOException("Downloaded APK file is empty")
+                }
+
+                if (targetFile.exists()) targetFile.delete()
+                if (!partFile.renameTo(targetFile)) {
+                    throw IOException("Could not finalize downloaded APK file")
+                }
+
+                onProgress(
+                    DownloadProgress(
+                        downloadedBytes = targetFile.length(),
+                        totalBytes = targetFile.length(),
+                        resumedFromBytes = startBytes,
+                    )
+                )
+                return@withContext Result.success(targetFile)
+            } catch (ce: CancellationException) {
+                // Preserve .part file on cancellation so the user can resume download later
+                conn?.disconnect()
+                throw ce
+            } catch (err: Throwable) {
+                lastError = err
+                val classified = GitHubReleaseChecker.classifyFailure(err, internetReachabilityChecker)
+                if (classified.kind == UpdateErrorKind.NO_INTERNET ||
+                    classified.kind == UpdateErrorKind.TLS_ERROR ||
+                    classified.kind == UpdateErrorKind.GITHUB_RATE_LIMITED
+                ) {
+                    return@withContext Result.failure(classified)
+                }
+                if (attempt < maxAttempts) {
+                    delay(800L * attempt)
+                }
+            } finally {
+                conn?.disconnect()
+            }
         }
+
+        Result.failure(GitHubReleaseChecker.classifyFailure(lastError, internetReachabilityChecker))
     }
 
     private fun openFollowingRedirects(
@@ -213,6 +234,7 @@ class ApkUpdateDownloader(
     }
 
     companion object {
-        private const val USER_AGENT = "DareWorldRadioAndroid/2.8.0"
+        private val USER_AGENT: String
+            get() = "DareWorldRadioAndroid/${BuildConfig.VERSION_NAME}"
     }
 }
