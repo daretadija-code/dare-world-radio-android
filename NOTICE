@@ -1,0 +1,79 @@
+NOTICE — DARE WORLD RADIO
+=========================
+
+Dare World Radio (Windows & Android)
+Copyright (C) 2026 Darko Tadić – Dare
+
+This product was originally created and developed by:
+  Darko Tadić – Dare
+  E-mail:   dare.tadija@gmail.com
+  Telegram: https://t.me/Dare988
+
+Official Repositories:
+  - Windows & Shared Central Catalog:
+    https://github.com/daretadija-code/dare-world-radio
+  - Android:
+    https://github.com/daretadija-code/dare-world-radio-android
+
+LICENSE AND PRESERVATION OF NOTICES
+-----------------------------------
+Dare World Radio is licensed under the GNU General Public License v3.0 only
+(SPDX-License-Identifier: GPL-3.0-only). See LICENSE and COPYRIGHT for details.
+
+In accordance with GNU GPL-3.0 Sections 4, 5, and 7:
+  1. All copyright notices, author attributions ("Darko Tadić – Dare"), this
+     NOTICE file, the COPYRIGHT file, and the LICENSE file MUST be preserved
+     intact in all copies, forks, and derivative works.
+  2. Modified files and derivative distributions MUST carry prominent notices
+     stating that they were modified, along with the author and date of changes.
+  3. Derivative versions that are distributed MUST remain under GPL-3.0-only
+     with corresponding source code made available.
+  4. The name "Dare World Radio" identifies the official software published by
+     Darko Tadić – Dare. Unofficial forks or modified builds MUST NOT present
+     themselves as official releases of Dare World Radio or claim ownership of
+     the original project.
+  5. Only the repository owner (@daretadija-code / Darko Tadić – Dare) approves
+     official changes and publishes official releases.
+
+THIRD-PARTY OPEN-SOURCE COMPONENTS (ANDROID)
+--------------------------------------------
+Dare World Radio for Android uses the following GPL-3.0-compatible open-source
+libraries and public services:
+  - AndroidX Core, Lifecycle, Activity, DataStore, WorkManager, Jetpack Compose
+    & Material 3 (Google / AOSP) — Apache-2.0
+  - AndroidX Media3 / ExoPlayer (Google / AOSP) — Apache-2.0
+  - Kotlin Standard Library & Kotlinx Coroutines (JetBrains) — Apache-2.0
+  - Coil (Coil Contributors) — Apache-2.0
+  - Radio Browser API (https://www.radio-browser.info/) — Public Domain / CC0
+
+THIRD-PARTY OPEN-SOURCE COMPONENTS (WINDOWS)
+--------------------------------------------
+Dare World Radio for Windows uses the following GPL-3.0-compatible open-source
+libraries and public services:
+  - .NET 8 Runtime & WPF (Microsoft) — MIT License
+  - CommunityToolkit.Mvvm (Microsoft / .NET Foundation) — MIT License
+  - LibVLCSharp & VideoLAN.LibVLC.Windows (VideoLAN) — GNU LGPL-2.1
+  - Microsoft.Data.Sqlite (Microsoft) — MIT License
+  - SQLite / SQLitePCLRaw (D. Richard Hipp / Eric Sink) — Public Domain / Apache-2.0
+  - NAudio (Mark Heath) — MIT License
+  - Whisper.net / whisper.cpp (Sandro Maglione / Georgi Gerganov) — MIT License
+  - Radio Browser API (https://www.radio-browser.info/) — Public Domain / CC0
+
+BROADCASTERS AND STREAM CONTENT
+-------------------------------
+All radio stations, trademarks, logos, audio streams, and broadcast programs
+belong to their respective broadcasters and owners. Darko Tadić – Dare does not
+own third-party radio stations and is not responsible for third-party stream
+availability or broadcast content.
+
+-------------------------------------------------------------------------------
+OBAVEŠTENJE O AUTORSTVU I LICENCI (SRPSKI)
+-------------------------------------------------------------------------------
+Dare World Radio je originalno autorsko delo Darka Tadića – Dareta
+(Copyright © 2026 Darko Tadić – Dare), licencirano pod GNU GPL-3.0-only.
+
+Nije dozvoljeno uklanjanje ovog dokumenta (NOTICE), dokumenta COPYRIGHT, licence
+LICENSE niti autorskih zaglavlja iz izvornog koda. Izmenjene verzije koje se
+distribuiraju moraju ostati pod GPL-3.0 licencom, jasno označiti svoje izmene i
+ne smeju se predstavljati kao zvanična verzija programa Dare World Radio bez
+dozvole autora Darka Tadića – Dareta.

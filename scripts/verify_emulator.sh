@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# Dare World Radio — Original software by Darko Tadić – Dare
+# Copyright (C) 2026 Darko Tadić – Dare
+# SPDX-License-Identifier: GPL-3.0-only
+# Do not remove this copyright notice. See LICENSE, COPYRIGHT, and NOTICE.
+
 set -euo pipefail
 
 APK_PATH="release-out/${APK_NAME}"

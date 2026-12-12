@@ -1,11 +1,11 @@
 # Dare World Radio 3.7.0 (Android)
 
-**Autor:** Darko Tadić ([https://t.me/Dare988](https://t.me/Dare988))  
+**Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
 **Verzija:** 3.7.0 (`versionCode = 30700`, usklađeno sa Windows verzijom `3.7.0`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
-**Licenca:** Besplatna aplikacija za ličnu i nekomercijalnu upotrebu (bez registracije i reklama)
+**Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
 
@@ -23,3 +23,12 @@ Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin 
 ## Automatsko kompajliranje, testiranje, potpisivanje i objavljivanje (GitHub Actions)
 
 Workflow [`.github/workflows/android-ci-release.yml`](.github/workflows/android-ci-release.yml) automatski proverava paritet `version.json`, SHA-256 integritet kataloga, pokreće sve JVM jedinične testove (`testDebugUnitTest`), Android Lint (`lintDebug`), potpisuje Release APK trajnim ključem iz GitHub Secrets, testira instalaciju, nadogradnju i TalkBack na Android emulatoru i objavljuje zvanično GitHub izdanje.
+
+---
+
+## Autorska prava, licenca i zaštita zvaničnog projekta
+
+- **Originalni autor i vlasnik autorskih prava:** **Darko Tadić – Dare** (`Copyright © 2026 Darko Tadić – Dare`).
+- **Licenca:** Slobodan softver otvorenog koda pod **GNU General Public License v3.0 only (`GPL-3.0-only`)**. Pogledajte [LICENSE](LICENSE), [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE).
+- **Obaveze za izvedene verzije:** Svaka izmenjena ili izvedena verzija koja se distribuira mora ostati pod `GPL-3.0-only` licencom sa dostupnim punim izvornim kodom, jasno označiti sve izmene i **ne sme uklanjati postojeća autorska obaveštenja** (`Darko Tadić – Dare`).
+- **Zaštita zvaničnog repozitorijuma i naziva:** Samo originalni autor i vlasnik repozitorijuma (`@daretadija-code`) odobrava izmene na zvaničnoj grani `main` i objavljuje zvanične verzije aplikacije **Dare World Radio**. Nezvanični forkovi ili izmene ne smeju se predstavljati kao zvanična verzija.

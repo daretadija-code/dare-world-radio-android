@@ -254,9 +254,9 @@ jobs:
           cat > release-notes.md <<EOF
           # Dare World Radio ${VERSION} za Android / for Android
 
-          **Autor / Author:** Darko Tadić
+          **Autor / Author:** Darko Tadić – Dare (`Copyright © 2026 Darko Tadić – Dare`)
           **Minimalna verzija Androida / Minimum Android version:** Android 8.0 (API 26)
-          **Licenca / License:** Besplatna aplikacija za ličnu i nekomercijalnu upotrebu (bez registracije i bez reklama) / Free for personal, non-commercial use (no account, no ads)
+          **Licenca / License:** GNU General Public License v3.0 only (`GPL-3.0-only`) — pogledajte `LICENSE`, `COPYRIGHT` i `NOTICE`
 
           ---
 
