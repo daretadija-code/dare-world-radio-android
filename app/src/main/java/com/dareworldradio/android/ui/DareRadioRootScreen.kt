@@ -84,6 +84,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
@@ -151,6 +152,7 @@ import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
 import com.dareworldradio.android.ui.components.AddCustomStationDialog
 import com.dareworldradio.android.ui.components.AppUpdateDialog
+import com.dareworldradio.android.ui.components.LocalAdminDeleteStationHandler
 import com.dareworldradio.android.ui.components.MiniPlayerBar
 import com.dareworldradio.android.ui.components.MoveFavoriteCategoryDialog
 import com.dareworldradio.android.ui.components.NewFavoriteCategoryDialog
@@ -257,6 +259,10 @@ private fun DareRadioScaffoldContent(
     var pendingExportJson by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var pendingExportCsv by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var askedNotificationPermission by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshAdminAuthState(context)
+    }
 
     LaunchedEffect(uiState.announcementId) {
         if (uiState.announcementId > 0L && uiState.liveAnnouncement.isNotBlank()) {
@@ -663,6 +669,13 @@ private fun DareRadioScaffoldContent(
     }
     var topBarFavoritesMenuExpanded by remember { mutableStateOf(false) }
 
+    CompositionLocalProvider(
+        LocalAdminDeleteStationHandler provides if (uiState.isAdminAuthenticated) {
+            viewModel::requestAdminDeleteStation
+        } else {
+            null
+        }
+    ) {
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -1486,9 +1499,19 @@ private fun DareRadioScaffoldContent(
                         viewModel.playSubmissionStream(sub)
                     },
                     onCheckSubmissionStreamAndDuplicate = viewModel::checkSubmissionStreamAndDuplicate,
+                    onAdminAuthChanged = { viewModel.refreshAdminAuthState(context) },
+                    onLocalCatalogChanged = { upserted, removedUuid ->
+                        viewModel.applyLocalAdminCatalogPatch(upserted, removedUuid)
+                    },
+                    onPreviewStream = { url, name ->
+                        ensureNotificationPermissionIfNeeded()
+                        viewModel.previewStreamUrl(url, name)
+                    },
+                    onStopPreview = viewModel::stopPreviewStream,
                 )
             }
         }
+    }
     }
 
     if (uiState.showNowPlayingDialog) {
@@ -1741,6 +1764,51 @@ private fun DareRadioScaffoldContent(
         SubmitStationDialog(
             onSubmittedAnnouncement = { msg -> viewModel.postAnnouncement(msg) },
             onDismiss = viewModel::dismissSubmitStationDialog,
+            onCheckStreamAndDuplicate = viewModel::checkDraftStreamAndDuplicate,
+            onPreviewStream = { url, name ->
+                ensureNotificationPermissionIfNeeded()
+                viewModel.previewStreamUrl(url, name)
+            },
+            onStopPreview = viewModel::stopPreviewStream,
+        )
+    }
+
+    uiState.pendingAdminDeleteStation?.let { stationToDelete ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissAdminDeleteStation,
+            title = {
+                Text(
+                    text = stringResource(R.string.admin_menu_delete_shared_catalog),
+                    modifier = Modifier.accessibleHeading(),
+                )
+            },
+            text = {
+                Text(stringResource(R.string.admin_confirm_delete_station, stationToDelete.name))
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.confirmAdminDeleteStation(context) { _, msg ->
+                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissAdminDeleteStation,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
         )
     }
 

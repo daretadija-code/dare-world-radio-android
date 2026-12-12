@@ -1,7 +1,7 @@
-# Dare World Radio 3.7.1 (Android)
+# Dare World Radio 3.7.2 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.7.1 (`versionCode = 30701`, usklađeno sa Windows verzijom `3.7.1`)  
+**Verzija:** 3.7.2 (`versionCode = 30702`, usklađeno sa Windows verzijom `3.7.2`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -10,7 +10,13 @@
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
 
-## Novine u verziji 3.7.1
+## Novine u verziji 3.7.2
+
+- **Pojednostavljeno dodavanje radio-stanica bez GitHub naloga (`Dodaj radio-stanicu`):** 6 jasnih polja sa TalkBack podrškom, automatskom proverom ispravnosti strima, prepoznavanjem kvaliteta (`MP3/AAC/bitrate`), proverom duplikata, preslušavanjem strima uživo pre slanja i jednim dugmetom **Pošalji predlog** (obaveštenje na `dare.tadija@gmail.com`).
+- **Administratorsko brisanje/arhiviranje i vraćanje stanica iz zajedničkog kataloga:** dostupno isključivo autentifikovanom vlasniku projekta (`daretadija-code`) iz menija stanice i TalkBack prilagođenih radnji uz serversku proveru prava, sinhronizaciju sa Windows verzijom i vraćanje jednim klikom u novom administratorskom panelu sa 4 kartice (*Predlozi stanica, Prijave problema, Arhivirane stanice, Istorija izmena*).
+- **Ispravka kataloga za Kulu (`63.163` stanice, identičan SHA-256 sa Windows verzijom):** uklonjene zastarele stanice *Radio Kulska Komuna* i *Radio Kula Medija (Q Radio)*; ostaje isključivo živo proverena **Klik FM Kula** (`https://radio.dukahosting.com:7046/`).
+
+## Novine iz verzije 3.7.1
 
 - **Nova sekcija „Naša zajednica“ (Telegram i WhatsApp grupe):**
   - Dodata pristupačna sekcija **Naša zajednica** u *Podešavanjima* (sa prečicom iz *O autoru*), namenjena svim korisnicima i ljubiteljima programa za praćenje novosti, ažuriranja, predlaganje stanica, prijavu grešaka i razmenu iskustava.

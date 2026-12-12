@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,12 @@ import com.dareworldradio.android.ui.share.StationShareHelper
 import com.dareworldradio.android.ui.theme.LocalIsHighContrast
 
 private val StationIconShape = RoundedCornerShape(8.dp)
+
+/**
+ * Provides the admin-only shared-catalog archive-delete handler when (and ONLY when)
+ * the repository owner is authenticated. Null for all regular users.
+ */
+val LocalAdminDeleteStationHandler = compositionLocalOf<((RadioStation) -> Unit)?> { null }
 
 /**
  * Pre-resolved localized string templates computed ONCE per screen instead of
@@ -169,6 +176,7 @@ fun StationCard(
     onMoveToBottom: (() -> Unit)? = null,
     useCompactContextMenu: Boolean = false,
     onReportProblem: ((RadioStation) -> Unit)? = null,
+    onAdminDeleteFromSharedCatalog: ((RadioStation) -> Unit)? = LocalAdminDeleteStationHandler.current,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
@@ -183,6 +191,11 @@ fun StationCard(
         }
     }
     val reportProblemActionLabel = stringResource(R.string.rep_action_station_desc, station.name)
+    val adminDeleteActionLabel = if (onAdminDeleteFromSharedCatalog != null) {
+        stringResource(R.string.admin_menu_delete_shared_catalog)
+    } else {
+        ""
+    }
     val triggerShare: () -> Unit = {
         if (onShareStation != null) {
             onShareStation(station)
@@ -390,6 +403,14 @@ fun StationCard(
                                 }
                             )
                         }
+                        if (onAdminDeleteFromSharedCatalog != null) {
+                            actions.add(
+                                CustomAccessibilityAction(adminDeleteActionLabel) {
+                                    onAdminDeleteFromSharedCatalog(station)
+                                    true
+                                }
+                            )
+                        }
                         customActions = actions
                     }
                     .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -520,6 +541,21 @@ fun StationCard(
                                 onToggleFavorite(station)
                             },
                         )
+                        if (onAdminDeleteFromSharedCatalog != null) {
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = adminDeleteActionLabel,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onAdminDeleteFromSharedCatalog(station)
+                                },
+                            )
+                        }
                     }
                 }
             } else {
@@ -599,6 +635,48 @@ fun StationCard(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     )
+                }
+
+                if (onAdminDeleteFromSharedCatalog != null) {
+                    Box {
+                        IconButton(
+                            onClick = { contextMenuExpanded = true },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("station_admin_options_${station.stationUuid}")
+                                .accessibleFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = adminDeleteActionLabel,
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = contextMenuExpanded,
+                            onDismissRequest = { contextMenuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.rep_btn_report_problem)) },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    triggerReportProblem()
+                                },
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = adminDeleteActionLabel,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onAdminDeleteFromSharedCatalog(station)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }

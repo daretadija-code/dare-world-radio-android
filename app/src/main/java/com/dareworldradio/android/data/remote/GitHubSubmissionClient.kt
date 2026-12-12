@@ -8,6 +8,7 @@ package com.dareworldradio.android.data.remote
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -27,6 +28,7 @@ data class StationSubmissionDraft(
     val city: String = "",
     val streamUrl: String = "",
     val genre: String = "",
+    val streamQuality: String = "",
     val website: String = "",
     val notes: String = "",
 )
@@ -49,6 +51,7 @@ data class GitHubStationSubmission(
     val city: String,
     val streamUrl: String,
     val genre: String,
+    val streamQuality: String = "",
     val website: String,
     val notes: String,
     val platform: String,
@@ -62,12 +65,30 @@ data class StreamProbeResult(
     val errorMessage: String = "",
 )
 
+data class StreamProbeAnalysis(
+    val isReachable: Boolean,
+    val looksPlayable: Boolean,
+    val detectedCodec: String,
+    val detectedBitrate: Int,
+    val detectedQualityDisplay: String,
+    val detail: String,
+)
+
+data class ProposalSubmitResult(
+    val success: Boolean,
+    val sentDirectly: Boolean = false,
+    val openedEmailClient: Boolean = false,
+    val trackingId: String = "",
+    val mailtoOrTrackingUrl: String = "",
+    val messageKey: String = "",
+    val errorDetail: String = "",
+)
+
 /**
- * Serverless GitHub Issues intake & public proposal reader shared with Dare World Radio for Windows.
- * - ZERO embedded tokens, ZERO passwords, ZERO custom servers.
- * - Submitting a station opens the official pre-filled GitHub Issue Form in the user's browser.
- * - Admin proposal list reads public GitHub Issues (`station-submission` label); privileged actions
- *   (reviewing/approve/reject) open the GitHub issue in the browser so GitHub authenticates the owner.
+ * Station proposal intake & stream analyzer shared with Dare World Radio for Windows (3.7.2).
+ * - ZERO embedded tokens, ZERO passwords, ZERO GitHub account requirement for regular users.
+ * - Regular users submit proposals directly via relay or pre-filled email to dare.tadija@gmail.com.
+ * - Administrator reviews, plays, edits, approves, rejects, or deletes proposals in Admin Panel.
  */
 object GitHubSubmissionClient {
 
@@ -83,6 +104,11 @@ object GitHubSubmissionClient {
         "test", "asdf", "qwerty", "xxx", "aaa", "123", "1234", "none", "n/a", "null", "unknown"
     )
 
+    private val BLOCKED_HOSTS = setOf(
+        "youtube.com", "youtu.be", "facebook.com", "instagram.com",
+        "tiktok.com", "twitter.com", "x.com", "google.com", "wikipedia.org",
+    )
+
     fun validateDraft(draft: StationSubmissionDraft): SubmissionValidationResult {
         val name = draft.name.trim()
         val country = draft.country.trim()
@@ -96,6 +122,10 @@ object GitHubSubmissionClient {
             return SubmissionValidationResult(false, "country")
         }
         if (!isValidHttpUrl(streamUrl)) {
+            return SubmissionValidationResult(false, "stream_url")
+        }
+        val host = runCatching { URI(streamUrl).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
+        if (BLOCKED_HOSTS.any { host == it || host.endsWith(".$it") }) {
             return SubmissionValidationResult(false, "stream_url")
         }
         if (website.isNotEmpty() && !isValidHttpUrl(website)) {
@@ -121,6 +151,75 @@ object GitHubSubmissionClient {
     fun normalizeStreamUrl(raw: String): String {
         val trimmed = raw.trim().lowercase(Locale.ROOT)
         return trimmed.trimEnd('/')
+    }
+
+    fun parseQualityString(quality: String?): Pair<String, Int> {
+        val q = quality.orEmpty().trim()
+        val upper = q.uppercase(Locale.ROOT)
+        val codec = when {
+            "AAC+" in upper || "HE-AAC" in upper -> "AAC+"
+            "AAC" in upper -> "AAC"
+            "OPUS" in upper -> "OPUS"
+            "OGG" in upper -> "OGG"
+            "FLAC" in upper -> "FLAC"
+            "HLS" in upper || "M3U8" in upper -> "HLS"
+            else -> "MP3"
+        }
+        val br = Regex("\\b(\\d{2,4})\\b").find(q)?.groupValues?.get(1)?.toIntOrNull()
+        val bitrate = if (br != null && br in 16..2000) br else 128
+        return codec to bitrate
+    }
+
+    fun buildIssueMarkdownBody(
+        draft: StationSubmissionDraft,
+        platform: String = "Android",
+    ): String {
+        fun orNone(v: String): String = v.trim().ifEmpty { "_No response_" }
+        return listOf(
+            "### Naziv radio-stanice",
+            orNone(draft.name),
+            "",
+            "### Država",
+            orNone(draft.country),
+            "",
+            "### Grad",
+            orNone(draft.city),
+            "",
+            "### Muzički žanr ili vrsta programa",
+            orNone(draft.genre),
+            "",
+            "### Direktna stream adresa (URL)",
+            orNone(draft.streamUrl),
+            "",
+            "### Kvalitet strima (opciono)",
+            orNone(draft.streamQuality),
+            "",
+            "### Platforma",
+            platform.trim().ifEmpty { "Android" },
+        ).joinToString("\n")
+    }
+
+    /**
+     * Zero-GitHub email proposal link directly to dare.tadija@gmail.com.
+     */
+    fun buildZeroGitHubMailtoUrl(
+        draft: StationSubmissionDraft,
+        platform: String = "Android",
+    ): String {
+        fun enc(v: String): String = URLEncoder.encode(v, "UTF-8").replace("+", "%20")
+        val subject = "[Dare World Radio] Predlog nove radio-stanice: ${draft.name.trim()}"
+        val body = listOf(
+            "Predlog nove radio-stanice za zajednički katalog Dare World Radio:",
+            "",
+            "Naziv radio-stanice: ${draft.name.trim()}",
+            "Država: ${draft.country.trim()}",
+            "Grad: ${draft.city.trim()}",
+            "Žanrovi: ${draft.genre.trim()}",
+            "Link radio-strima: ${draft.streamUrl.trim()}",
+            "Kvalitet strima: ${draft.streamQuality.trim().ifEmpty { "Nepoznato" }}",
+            "Platforma: ${platform.trim().ifEmpty { "Android" }}",
+        ).joinToString("\r\n")
+        return "mailto:${StationProblemReportClient.ADMIN_EMAIL}?subject=${enc(subject)}&body=${enc(body)}"
     }
 
     fun buildPreFilledIssueFormUrl(
@@ -157,7 +256,7 @@ object GitHubSubmissionClient {
                 readTimeout = 15_000
                 instanceFollowRedirects = true
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.0.0")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.2")
             }
             try {
                 val code = conn.responseCode
@@ -181,7 +280,7 @@ object GitHubSubmissionClient {
                 connectTimeout = 5_000
                 readTimeout = 5_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.0.0")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.2")
                 setRequestProperty("Icy-MetaData", "1")
             }
             val code = conn.responseCode
@@ -201,6 +300,184 @@ object GitHubSubmissionClient {
         } finally {
             runCatching { conn?.disconnect() }
         }
+    }
+
+    suspend fun probeStreamDetailed(url: String): StreamProbeAnalysis = withContext(Dispatchers.IO) {
+        val clean = url.trim()
+        if (!isValidHttpUrl(clean)) {
+            return@withContext StreamProbeAnalysis(
+                isReachable = false,
+                looksPlayable = false,
+                detectedCodec = "",
+                detectedBitrate = 0,
+                detectedQualityDisplay = "",
+                detail = "Neispravna adresa strima (mora počinjati sa http:// ili https://).",
+            )
+        }
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(clean).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 6_000
+                readTimeout = 6_000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.2")
+                setRequestProperty("Icy-MetaData", "1")
+            }
+            val code = conn.responseCode
+            if (code !in 200..399) {
+                return@withContext StreamProbeAnalysis(
+                    isReachable = false,
+                    looksPlayable = false,
+                    detectedCodec = "",
+                    detectedBitrate = 0,
+                    detectedQualityDisplay = "",
+                    detail = "Server je vratio HTTP $code.",
+                )
+            }
+            val contentType = conn.contentType.orEmpty().lowercase(Locale.ROOT)
+            val icyBr = conn.getHeaderField("icy-br").orEmpty()
+            val icyName = conn.getHeaderField("icy-name").orEmpty()
+            val bitrate = Regex("\\d+").find(icyBr)?.value?.toIntOrNull() ?: 0
+            val codec = when {
+                "mpeg" in contentType || "mp3" in contentType -> "MP3"
+                "aacp" in contentType -> "AAC+"
+                "aac" in contentType -> "AAC"
+                "ogg" in contentType -> "OGG"
+                "opus" in contentType -> "OPUS"
+                "flac" in contentType -> "FLAC"
+                "mpegurl" in contentType || ".m3u8" in clean.lowercase(Locale.ROOT) -> "HLS"
+                ".aac" in clean.lowercase(Locale.ROOT) -> "AAC"
+                ".ogg" in clean.lowercase(Locale.ROOT) -> "OGG"
+                else -> "MP3"
+            }
+            val looksPlayable =
+                contentType.startsWith("audio/") ||
+                    "ogg" in contentType ||
+                    "mpegurl" in contentType ||
+                    "octet-stream" in contentType ||
+                    icyName.isNotBlank() ||
+                    icyBr.isNotBlank() ||
+                    ".m3u8" in clean.lowercase(Locale.ROOT)
+
+            val qualityDisplay = if (bitrate > 0) "$codec $bitrate kbps" else codec
+            val detail = if (looksPlayable) {
+                "Strim je dostupan i spreman za reprodukciju ($qualityDisplay)."
+            } else {
+                "Server odgovara (HTTP $code), ali tip sadržaja ($contentType) možda nije direktan audio strim."
+            }
+            StreamProbeAnalysis(
+                isReachable = true,
+                looksPlayable = looksPlayable,
+                detectedCodec = codec,
+                detectedBitrate = bitrate,
+                detectedQualityDisplay = qualityDisplay,
+                detail = detail,
+            )
+        } catch (err: Throwable) {
+            StreamProbeAnalysis(
+                isReachable = false,
+                looksPlayable = false,
+                detectedCodec = "",
+                detectedBitrate = 0,
+                detectedQualityDisplay = "",
+                detail = "Strim trenutno nije dostupan (${err.localizedMessage ?: err.javaClass.simpleName}).",
+            )
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
+
+    suspend fun submitProposalDirect(
+        draft: StationSubmissionDraft,
+        relayBaseUrl: String = "",
+        adminToken: String = "",
+        platform: String = "Android",
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = StationProblemReportClient::defaultHttpRequest,
+    ): ProposalSubmitResult = withContext(Dispatchers.IO) {
+        val validation = validateDraft(draft)
+        if (!validation.isValid) {
+            return@withContext ProposalSubmitResult(success = false, messageKey = validation.errorKey)
+        }
+
+        // 1. Direct serverless relay (zero GitHub account required)
+        val cleanRelay = relayBaseUrl.trim().trimEnd('/')
+        if (cleanRelay.startsWith("https://", ignoreCase = true) ||
+            cleanRelay.startsWith("http://127.0.0.1", ignoreCase = true)
+        ) {
+            val submitUrl = when {
+                cleanRelay.endsWith("/submit-station", ignoreCase = true) -> cleanRelay
+                cleanRelay.endsWith("/report", ignoreCase = true) ->
+                    cleanRelay.dropLast("/report".length) + "/submit-station"
+                else -> "$cleanRelay/submit-station"
+            }
+            return@withContext runCatching {
+                val payload = JSONObject().apply {
+                    put("type", "station_submission")
+                    put("station_name", draft.name.trim())
+                    put("country", draft.country.trim())
+                    put("city", draft.city.trim())
+                    put("genre", draft.genre.trim())
+                    put("stream_url", draft.streamUrl.trim())
+                    put("stream_quality", draft.streamQuality.trim())
+                    put("platform", platform)
+                }
+                val resp = httpExecutor("POST", submitUrl, null, payload.toString())
+                if (resp.statusCode !in 200..299) {
+                    ProposalSubmitResult(false, messageKey = "send_failed", errorDetail = "HTTP ${resp.statusCode}")
+                } else {
+                    val id = runCatching { JSONObject(resp.body).optString("submission_id", "DWR-SUB") }
+                        .getOrDefault("DWR-SUB")
+                    ProposalSubmitResult(
+                        success = true,
+                        sentDirectly = true,
+                        trackingId = id,
+                        messageKey = "sent_direct",
+                    )
+                }
+            }.getOrElse { ex ->
+                ProposalSubmitResult(false, messageKey = "send_failed", errorDetail = ex.message.orEmpty())
+            }
+        }
+
+        // 2. Direct GitHub API when authenticated admin is signed in
+        val cleanToken = adminToken.trim()
+        if (cleanToken.length >= 12) {
+            return@withContext runCatching {
+                val payload = JSONObject().apply {
+                    put("title", "[Station] ${draft.name.trim()}")
+                    put("body", buildIssueMarkdownBody(draft, platform))
+                    put("labels", JSONArray(listOf("station-submission", "pending")))
+                }
+                val resp = httpExecutor(
+                    "POST",
+                    "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/issues",
+                    cleanToken,
+                    payload.toString(),
+                )
+                if (resp.statusCode !in 200..299) {
+                    ProposalSubmitResult(false, messageKey = "send_failed", errorDetail = "HTTP ${resp.statusCode}")
+                } else {
+                    val num = runCatching { JSONObject(resp.body).optInt("number", 0) }.getOrDefault(0)
+                    ProposalSubmitResult(
+                        success = true,
+                        sentDirectly = true,
+                        trackingId = if (num > 0) "DWR-SUB-$num" else "DWR-SUB",
+                        messageKey = "sent_direct",
+                    )
+                }
+            }.getOrElse { ex ->
+                ProposalSubmitResult(false, messageKey = "send_failed", errorDetail = ex.message.orEmpty())
+            }
+        }
+
+        // 3. Zero-GitHub direct email to dare.tadija@gmail.com
+        ProposalSubmitResult(
+            success = true,
+            openedEmailClient = true,
+            mailtoOrTrackingUrl = buildZeroGitHubMailtoUrl(draft, platform),
+            messageKey = "email_prepared",
+        )
     }
 
     fun parseIssuesJson(json: String): List<GitHubStationSubmission> {
@@ -235,8 +512,9 @@ object GitHubSubmissionClient {
                 .ifBlank { title.removePrefix("[Station]").trim() }
             val country = findField(sections, "država", "drzava", "country")
             val city = findField(sections, "grad", "city")
-            val streamUrl = findField(sections, "stream", "url strima", "url")
+            val streamUrl = findField(sections, "stream", "url strima", "link radio-strima", "url")
             val genre = findField(sections, "žanr", "zanr", "genre", "kategorija")
+            val quality = findField(sections, "kvalitet", "quality")
             val website = findField(sections, "zvanični sajt", "zvanicni sajt", "website", "sajt")
             val notes = findField(sections, "napomena", "opis", "notes", "description")
             val platform = findField(sections, "platform", "verzija").ifBlank { "Web" }
@@ -256,6 +534,7 @@ object GitHubSubmissionClient {
                     city = city,
                     streamUrl = streamUrl,
                     genre = genre,
+                    streamQuality = quality,
                     website = website,
                     notes = notes,
                     platform = platform,
@@ -268,7 +547,7 @@ object GitHubSubmissionClient {
 
     private fun resolveStatus(labels: List<String>, state: String): SubmissionStatus = when {
         "approved" in labels -> SubmissionStatus.APPROVED
-        "rejected" in labels -> SubmissionStatus.REJECTED
+        "rejected" in labels || "duplicate" in labels -> SubmissionStatus.REJECTED
         "reviewing" in labels -> SubmissionStatus.REVIEWING
         state == "closed" -> SubmissionStatus.REJECTED
         else -> SubmissionStatus.PENDING

@@ -61,6 +61,7 @@ interface StationCatalogRepository {
     suspend fun updateCatalogFromGitHub(): Result<CatalogManifest>
     suspend fun syncCentralCuratedCatalog(forceApply: Boolean = false): Result<CuratedCatalogSyncOutcome> =
         Result.success(CuratedCatalogSyncOutcome(false, "", 0, 0))
+    suspend fun applyLocalAdminPatch(upsertStation: RadioStation? = null, removeUuid: String? = null) {}
 }
 
 class SqliteStationCatalogRepository(
@@ -289,6 +290,22 @@ class SqliteStationCatalogRepository(
                 ) {
                     invalidateCaches()
                 }
+            }
+        }
+
+    override suspend fun applyLocalAdminPatch(upsertStation: RadioStation?, removeUuid: String?) =
+        withContext(Dispatchers.IO) {
+            var changed = false
+            if (!removeUuid.isNullOrBlank()) {
+                dbHelper.removeStationUuids(listOf(removeUuid.trim()))
+                changed = true
+            }
+            if (upsertStation != null) {
+                dbHelper.upsertStations(listOf(upsertStation))
+                changed = true
+            }
+            if (changed) {
+                invalidateCaches()
             }
         }
 }

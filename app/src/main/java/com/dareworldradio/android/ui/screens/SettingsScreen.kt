@@ -220,6 +220,10 @@ fun SettingsScreen(
     onRefreshSubmissions: () -> Unit,
     onPlaySubmissionStream: (GitHubStationSubmission) -> Unit,
     onCheckSubmissionStreamAndDuplicate: (GitHubStationSubmission, (StreamProbeResult, Boolean) -> Unit) -> Unit,
+    onAdminAuthChanged: () -> Unit = {},
+    onLocalCatalogChanged: (RadioStation?, String?) -> Unit = { _, _ -> },
+    onPreviewStream: ((String, String) -> Unit)? = null,
+    onStopPreview: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var activeCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1206,6 +1210,10 @@ fun SettingsScreen(
                         onAnnounce = { msg ->
                             Toast.makeText(hostContext, msg, Toast.LENGTH_SHORT).show()
                         },
+                        onAdminAuthChanged = onAdminAuthChanged,
+                        onLocalCatalogChanged = onLocalCatalogChanged,
+                        onPreviewStream = onPreviewStream,
+                        onStopPreview = onStopPreview,
                     )
                 }
                 AdminProposalsSubScreen(

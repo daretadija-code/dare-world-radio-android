@@ -596,8 +596,8 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.7.1) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.7.1")
+        // 3. Verify latest release (3.7.2) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.7.2")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -607,7 +607,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.7.1").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_3.7.2").assertExists()
 
         // 3b. Verify 3.7.0 Copy buttons ("Kopiraj šta je novo" & "Kopiraj istoriju svih verzija") are visible & clickable
         composeRule.onNodeWithTag("whats_new_copy_current_btn").performScrollTo().assertIsDisplayed().performClick()

@@ -428,10 +428,10 @@
     <string name="announce_favorite_restored">%1$s restored to favorites.</string>
     <string name="announce_deleted_favorite_purged">%1$s permanently deleted from history.</string>
 
-    <string name="submit_station_title">Propose a new radio station</string>
+    <string name="submit_station_title">Add Radio Station</string>
     <string name="submit_station_preview_title">Review proposal before sending</string>
     <string name="submit_station_sent_title">Proposal sent</string>
-    <string name="submit_station_intro">Fill in the station details. Your proposal will be opened in the official GitHub form for administrator review.</string>
+    <string name="submit_station_intro">Fill in the basic station details, test or preview the stream, and tap Send proposal. No GitHub account or technical skills required — your proposal goes directly to the administrator for approval.</string>
     <string name="submit_station_preview_hint">Please verify the entered details before confirming:</string>
     <string name="submit_station_github_finish_note">If the browser opened the GitHub form, click Submit new issue there to complete sending.</string>
     <string name="submit_station_success_message">Your radio station proposal has been successfully submitted. The station will be reviewed by the administrator before becoming available to all users.</string>
@@ -746,4 +746,26 @@
     <string name="community_msg_telegram_opened">Opened the official Dare World Radio Telegram group.</string>
     <string name="community_msg_whatsapp_opened">Opened the official Dare World Radio WhatsApp group.</string>
     <string name="community_err_open_failed">Could not open the group link. Please install Telegram, WhatsApp, or a web browser and try again.</string>
+
+    <!-- 3.7.2 Simplified Station Submission & Admin Catalog Delete/Restore -->
+    <string name="submit_field_quality">Stream quality (optional, e.g. MP3 128 kbps)</string>
+    <string name="submit_btn_check_stream">Check stream</string>
+    <string name="submit_btn_preview_audio">Preview stream</string>
+    <string name="submit_btn_stop_preview">Stop preview</string>
+    <string name="submit_msg_checking_stream">Checking stream link, quality, and possible duplicates…</string>
+    <string name="submit_msg_no_duplicate">No duplicate station found in the current catalog.</string>
+    <string name="submit_msg_sending">Sending proposal to administrator…</string>
+    <string name="submit_msg_email_success">Proposal prepared for administrator (dare.tadija@gmail.com). Confirm sending in your email app — no GitHub account needed.</string>
+    <string name="submit_msg_direct_success">Proposal sent to administrator for approval! Reference: %1$s</string>
+    <string name="submit_msg_preview_playing">Stream preview started.</string>
+    <string name="submit_msg_preview_stopped">Stream preview stopped.</string>
+    <string name="submit_msg_quality_detected">Auto-detected quality: %1$s</string>
+    <string name="submit_warn_duplicate_found">Warning: Station already exists in catalog — %1$s (%2$s).</string>
+    <string name="admin_menu_delete_shared_catalog">Delete radio station from shared catalog</string>
+    <string name="admin_confirm_delete_station">Are you sure you want to remove \"%1$s\" from the shared catalog? It will be archived and can be restored later.</string>
+    <string name="admin_tab_submissions">Station Proposals</string>
+    <string name="admin_tab_archived">Archived Stations</string>
+    <string name="admin_btn_approve_station">Approve station</string>
+    <string name="admin_btn_delete_duplicate">Delete duplicate</string>
+    <string name="admin_btn_restore_station">Restore station</string>
 </resources>

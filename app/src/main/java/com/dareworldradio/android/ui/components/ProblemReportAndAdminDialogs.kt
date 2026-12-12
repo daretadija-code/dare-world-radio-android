@@ -50,12 +50,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.BuildConfig
 import com.dareworldradio.android.R
+import com.dareworldradio.android.data.remote.ArchivedStationEntry
+import com.dareworldradio.android.data.remote.GitHubStationSubmission
+import com.dareworldradio.android.data.remote.GitHubSubmissionClient
 import com.dareworldradio.android.data.remote.ProblemReportAuditEntry
 import com.dareworldradio.android.data.remote.ProblemReportStatus
 import com.dareworldradio.android.data.remote.StationProblemReportClient
 import com.dareworldradio.android.data.remote.StationProblemReportDraft
 import com.dareworldradio.android.data.remote.StationProblemReportItem
 import com.dareworldradio.android.data.remote.StationProblemType
+import com.dareworldradio.android.data.remote.StationSubmissionDraft
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
@@ -291,6 +295,10 @@ fun ReportStationProblemDialog(
 fun AdminReportsDialog(
     onDismiss: () -> Unit,
     onAnnounce: (String) -> Unit,
+    onAdminAuthChanged: () -> Unit = {},
+    onLocalCatalogChanged: (RadioStation?, String?) -> Unit = { _, _ -> },
+    onPreviewStream: ((String, String) -> Unit)? = null,
+    onStopPreview: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -299,9 +307,21 @@ fun AdminReportsDialog(
     var tokenInput by remember { mutableStateOf("") }
     var verifiedToken by remember { mutableStateOf("") }
     var verifiedLogin by remember { mutableStateOf("") }
+
+    var activeTab by remember { mutableStateOf(0) } // 0 = submissions, 1 = reports, 2 = archived, 3 = audit
+    var submissions by remember { mutableStateOf<List<GitHubStationSubmission>>(emptyList()) }
+    var selectedSubmission by remember { mutableStateOf<GitHubStationSubmission?>(null) }
+    var subEditName by remember { mutableStateOf("") }
+    var subEditCountry by remember { mutableStateOf("") }
+    var subEditCity by remember { mutableStateOf("") }
+    var subEditGenre by remember { mutableStateOf("") }
+    var subEditQuality by remember { mutableStateOf("") }
+    var subEditUrl by remember { mutableStateOf("") }
+    var subAdminNote by remember { mutableStateOf("") }
+
     var reports by remember { mutableStateOf<List<StationProblemReportItem>>(emptyList()) }
+    var archivedStations by remember { mutableStateOf<List<ArchivedStationEntry>>(emptyList()) }
     var auditEntries by remember { mutableStateOf<List<ProblemReportAuditEntry>>(emptyList()) }
-    var showAuditTab by remember { mutableStateOf(false) }
     var selectedReport by remember { mutableStateOf<StationProblemReportItem?>(null) }
     var editName by remember { mutableStateOf("") }
     var editCity by remember { mutableStateOf("") }
@@ -316,14 +336,16 @@ fun AdminReportsDialog(
 
     suspend fun reloadAll() {
         statusText = msgLoading
+        GitHubSubmissionClient.fetchSubmissions()
+            .onSuccess { submissions = it }
         StationProblemReportClient.fetchReports(verifiedToken)
-            .onSuccess { list ->
-                reports = list
-                statusText = "${list.size}"
-            }
+            .onSuccess { reports = it }
             .onFailure { statusText = it.message.orEmpty() }
+        StationProblemReportClient.fetchArchivedStations(verifiedToken)
+            .onSuccess { archivedStations = it }
         StationProblemReportClient.fetchAuditHistory()
             .onSuccess { auditEntries = it }
+        statusText = "${submissions.size} / ${reports.size} / ${archivedStations.size}"
     }
 
     LaunchedEffect(Unit) {
@@ -336,12 +358,16 @@ fun AdminReportsDialog(
             } else {
                 prefs.edit().remove(KEY_ADMIN_TOKEN).apply()
             }
+            onAdminAuthChanged()
         }
         reloadAll()
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            onStopPreview?.invoke()
+            onDismiss()
+        },
         title = {
             Text(
                 text = stringResource(R.string.admin_reports_title),
@@ -383,6 +409,7 @@ fun AdminReportsDialog(
                                     prefs.edit().putString(KEY_ADMIN_TOKEN, entered).apply()
                                     statusText = res.adminLogin
                                     onAnnounce(res.adminLogin)
+                                    onAdminAuthChanged()
                                     reloadAll()
                                 } else {
                                     statusText = res.errorDetail.ifBlank { msgAuthFail }
@@ -402,6 +429,7 @@ fun AdminReportsDialog(
                             prefs.edit().remove(KEY_ADMIN_TOKEN).apply()
                             statusText = msgReadOnly
                             onAnnounce(msgReadOnly)
+                            onAdminAuthChanged()
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
@@ -409,100 +437,258 @@ fun AdminReportsDialog(
                     }
                 }
 
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
-                        selected = !showAuditTab,
-                        onClick = { showAuditTab = false },
+                        selected = activeTab == 0,
+                        onClick = { activeTab = 0 },
+                        label = { Text(stringResource(R.string.admin_tab_submissions)) },
+                    )
+                    FilterChip(
+                        selected = activeTab == 1,
+                        onClick = { activeTab = 1 },
                         label = { Text(stringResource(R.string.admin_tab_reports)) },
                     )
                     FilterChip(
-                        selected = showAuditTab,
-                        onClick = { showAuditTab = true },
+                        selected = activeTab == 2,
+                        onClick = { activeTab = 2 },
+                        label = { Text(stringResource(R.string.admin_tab_archived)) },
+                    )
+                    FilterChip(
+                        selected = activeTab == 3,
+                        onClick = { activeTab = 3 },
                         label = { Text(stringResource(R.string.admin_tab_audit_history)) },
                     )
                 }
 
-                if (showAuditTab) {
-                    auditEntries.forEach { a ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("${a.reportId} • ${a.action.uppercase()} • ${a.stationName}", style = MaterialTheme.typography.titleSmall)
-                                Text("${a.processedBy} • ${a.processedAtUtc}", style = MaterialTheme.typography.labelSmall)
-                                Text(a.summary, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                } else {
-                    reports.forEach { r ->
-                        Card(
-                            onClick = {
-                                selectedReport = r
-                                editName = r.proposedName.ifBlank { r.stationName }
-                                editCity = r.proposedCity.ifBlank { r.currentCity }
-                                editCountry = r.proposedCountry.ifBlank { r.currentCountry }
-                                editUrl = r.proposedStreamUrl.ifBlank { r.currentStreamUrl }
-                                adminNote = ""
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("${r.reportId} • ${r.stationName} (${r.status.name})", style = MaterialTheme.typography.titleSmall)
-                                Text("${problemTypeLabel(r.problemType)} • ${r.createdAtUtc}", style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-
-                    val sel = selectedReport
-                    if (sel != null) {
-                        HorizontalDivider()
-                        Text("${sel.reportId}: ${sel.stationName}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.accessibleHeading())
-                        if (sel.description.isNotBlank()) {
-                            Text(sel.description, style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (isAdmin) {
-                            OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text(stringResource(R.string.rep_label_proposed_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = editCity, onValueChange = { editCity = it }, label = { Text(stringResource(R.string.rep_label_proposed_city)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = editCountry, onValueChange = { editCountry = it }, label = { Text(stringResource(R.string.rep_label_proposed_country)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = editUrl, onValueChange = { editUrl = it }, label = { Text(stringResource(R.string.rep_label_proposed_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = adminNote, onValueChange = { adminNote = it }, label = { Text(stringResource(R.string.admin_label_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-
-                            fun runDecision(act: String) {
-                                val edited = if (act == "edit" || act == "approved") {
-                                    StationProblemReportDraft(
-                                        stationUuid = sel.stationUuid,
-                                        stationName = sel.stationName,
-                                        currentCountry = sel.currentCountry,
-                                        currentCity = sel.currentCity,
-                                        currentStreamUrl = sel.currentStreamUrl,
-                                        problemType = sel.problemType,
-                                        proposedName = editName,
-                                        proposedCity = editCity,
-                                        proposedCountry = editCountry,
-                                        proposedStreamUrl = editUrl,
-                                        description = sel.description,
-                                        platform = sel.platform,
-                                    )
-                                } else null
-                                scope.launch {
-                                    val res = StationProblemReportClient.processAdminDecision(
-                                        report = sel,
-                                        action = act,
-                                        verifiedAdminToken = verifiedToken,
-                                        verifiedAdminLogin = verifiedLogin,
-                                        editedProposal = edited,
-                                        adminNote = adminNote,
-                                    )
-                                    statusText = res.message
-                                    onAnnounce(res.message)
-                                    if (res.success) reloadAll()
+                when (activeTab) {
+                    0 -> {
+                        submissions.forEach { s ->
+                            Card(
+                                onClick = {
+                                    selectedSubmission = s
+                                    subEditName = s.stationName
+                                    subEditCountry = s.country
+                                    subEditCity = s.city
+                                    subEditGenre = s.genre
+                                    subEditQuality = s.streamQuality
+                                    subEditUrl = s.streamUrl
+                                    subAdminNote = ""
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("#${s.issueNumber} • ${s.stationName} (${s.status.name})", style = MaterialTheme.typography.titleSmall)
+                                    Text(listOf(s.city, s.country, s.genre).filter { it.isNotBlank() }.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
+                        }
 
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { runDecision("edit") }) { Text(stringResource(R.string.admin_btn_save_edit)) }
-                                Button(onClick = { runDecision("approved") }) { Text(stringResource(R.string.admin_btn_approve)) }
-                                OutlinedButton(onClick = { runDecision("rejected") }) { Text(stringResource(R.string.admin_btn_reject)) }
-                                OutlinedButton(onClick = { runDecision("resolved") }) { Text(stringResource(R.string.admin_btn_resolve)) }
+                        val selSub = selectedSubmission
+                        if (selSub != null) {
+                            HorizontalDivider()
+                            Text("#${selSub.issueNumber}: ${selSub.stationName}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.accessibleHeading())
+                            if (onPreviewStream != null && subEditUrl.isNotBlank()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { onPreviewStream(subEditUrl, subEditName) }) {
+                                        Text(stringResource(R.string.submit_btn_preview_audio))
+                                    }
+                                    OutlinedButton(onClick = { onStopPreview?.invoke() }) {
+                                        Text(stringResource(R.string.submit_btn_stop_preview))
+                                    }
+                                }
+                            }
+                            if (isAdmin) {
+                                OutlinedTextField(value = subEditName, onValueChange = { subEditName = it }, label = { Text(stringResource(R.string.submit_field_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = subEditCountry, onValueChange = { subEditCountry = it }, label = { Text(stringResource(R.string.submit_field_country)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = subEditCity, onValueChange = { subEditCity = it }, label = { Text(stringResource(R.string.submit_field_city)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = subEditGenre, onValueChange = { subEditGenre = it }, label = { Text(stringResource(R.string.submit_field_genre)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = subEditQuality, onValueChange = { subEditQuality = it }, label = { Text(stringResource(R.string.submit_field_quality)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = subEditUrl, onValueChange = { subEditUrl = it }, label = { Text(stringResource(R.string.submit_field_stream_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = subAdminNote, onValueChange = { subAdminNote = it }, label = { Text(stringResource(R.string.admin_label_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                                fun runSubDecision(act: String) {
+                                    val draft = StationSubmissionDraft(
+                                        name = subEditName,
+                                        country = subEditCountry,
+                                        city = subEditCity,
+                                        genre = subEditGenre,
+                                        streamQuality = subEditQuality,
+                                        streamUrl = subEditUrl,
+                                    )
+                                    scope.launch {
+                                        val res = StationProblemReportClient.processStationSubmissionDecision(
+                                            submission = selSub,
+                                            action = act,
+                                            verifiedAdminToken = verifiedToken,
+                                            verifiedAdminLogin = verifiedLogin,
+                                            editedDraft = if (act == "edit" || act == "approve") draft else null,
+                                            adminNote = subAdminNote,
+                                        )
+                                        statusText = res.message
+                                        onAnnounce(res.message)
+                                        if (res.success) {
+                                            if (act == "approve") {
+                                                val (codec, br) = GitHubSubmissionClient.parseQualityString(draft.streamQuality)
+                                                onLocalCatalogChanged(
+                                                    RadioStation(
+                                                        stationUuid = "dwr-gh-${selSub.issueNumber}",
+                                                        name = draft.name.trim(),
+                                                        streamUrl = draft.streamUrl.trim(),
+                                                        resolvedUrl = draft.streamUrl.trim(),
+                                                        country = draft.country.trim(),
+                                                        city = draft.city.trim(),
+                                                        tags = draft.genre.trim(),
+                                                        codec = codec,
+                                                        bitrate = br,
+                                                        votes = 150,
+                                                        isHls = draft.streamUrl.contains(".m3u8", ignoreCase = true),
+                                                        source = "github-issue-${selSub.issueNumber}",
+                                                    ),
+                                                    null,
+                                                )
+                                            }
+                                            reloadAll()
+                                        }
+                                    }
+                                }
+
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(onClick = { runSubDecision("edit") }) { Text(stringResource(R.string.admin_btn_save_edit)) }
+                                    Button(onClick = { runSubDecision("approve") }) { Text(stringResource(R.string.admin_btn_approve_station)) }
+                                    OutlinedButton(onClick = { runSubDecision("reject") }) { Text(stringResource(R.string.admin_btn_reject)) }
+                                    OutlinedButton(onClick = { runSubDecision("delete") }) { Text(stringResource(R.string.admin_btn_delete_duplicate)) }
+                                }
+                            }
+                        }
+                    }
+
+                    1 -> {
+                        reports.forEach { r ->
+                            Card(
+                                onClick = {
+                                    selectedReport = r
+                                    editName = r.proposedName.ifBlank { r.stationName }
+                                    editCity = r.proposedCity.ifBlank { r.currentCity }
+                                    editCountry = r.proposedCountry.ifBlank { r.currentCountry }
+                                    editUrl = r.proposedStreamUrl.ifBlank { r.currentStreamUrl }
+                                    adminNote = ""
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${r.reportId} • ${r.stationName} (${r.status.name})", style = MaterialTheme.typography.titleSmall)
+                                    Text("${problemTypeLabel(r.problemType)} • ${r.createdAtUtc}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+
+                        val sel = selectedReport
+                        if (sel != null) {
+                            HorizontalDivider()
+                            Text("${sel.reportId}: ${sel.stationName}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.accessibleHeading())
+                            if (sel.description.isNotBlank()) {
+                                Text(sel.description, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (isAdmin) {
+                                OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text(stringResource(R.string.rep_label_proposed_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = editCity, onValueChange = { editCity = it }, label = { Text(stringResource(R.string.rep_label_proposed_city)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = editCountry, onValueChange = { editCountry = it }, label = { Text(stringResource(R.string.rep_label_proposed_country)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = editUrl, onValueChange = { editUrl = it }, label = { Text(stringResource(R.string.rep_label_proposed_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = adminNote, onValueChange = { adminNote = it }, label = { Text(stringResource(R.string.admin_label_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                                fun runDecision(act: String) {
+                                    val edited = if (act == "edit" || act == "approved") {
+                                        StationProblemReportDraft(
+                                            stationUuid = sel.stationUuid,
+                                            stationName = sel.stationName,
+                                            currentCountry = sel.currentCountry,
+                                            currentCity = sel.currentCity,
+                                            currentStreamUrl = sel.currentStreamUrl,
+                                            problemType = sel.problemType,
+                                            proposedName = editName,
+                                            proposedCity = editCity,
+                                            proposedCountry = editCountry,
+                                            proposedStreamUrl = editUrl,
+                                            description = sel.description,
+                                            platform = sel.platform,
+                                        )
+                                    } else null
+                                    scope.launch {
+                                        val res = StationProblemReportClient.processAdminDecision(
+                                            report = sel,
+                                            action = act,
+                                            verifiedAdminToken = verifiedToken,
+                                            verifiedAdminLogin = verifiedLogin,
+                                            editedProposal = edited,
+                                            adminNote = adminNote,
+                                        )
+                                        statusText = res.message
+                                        onAnnounce(res.message)
+                                        if (res.success) reloadAll()
+                                    }
+                                }
+
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(onClick = { runDecision("edit") }) { Text(stringResource(R.string.admin_btn_save_edit)) }
+                                    Button(onClick = { runDecision("approved") }) { Text(stringResource(R.string.admin_btn_approve)) }
+                                    OutlinedButton(onClick = { runDecision("rejected") }) { Text(stringResource(R.string.admin_btn_reject)) }
+                                    OutlinedButton(onClick = { runDecision("resolved") }) { Text(stringResource(R.string.admin_btn_resolve)) }
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        archivedStations.forEach { arch ->
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("${arch.name} (${listOf(arch.city, arch.country).filter { it.isNotBlank() }.joinToString(", ")})", style = MaterialTheme.typography.titleSmall)
+                                    Text("${arch.deletedBy} • ${arch.deletedAtUtc}", style = MaterialTheme.typography.labelSmall)
+                                    if (arch.reason.isNotBlank()) {
+                                        Text(arch.reason, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (onPreviewStream != null && arch.urlResolved.isNotBlank()) {
+                                            OutlinedButton(onClick = { onPreviewStream(arch.urlResolved, arch.name) }) {
+                                                Text(stringResource(R.string.submit_btn_preview_audio))
+                                            }
+                                        }
+                                        if (isAdmin) {
+                                            Button(
+                                                onClick = {
+                                                    scope.launch {
+                                                        val res = StationProblemReportClient.restoreArchivedStationToSharedCatalog(
+                                                            archived = arch,
+                                                            verifiedAdminToken = verifiedToken,
+                                                            verifiedAdminLogin = verifiedLogin,
+                                                        )
+                                                        statusText = res.message
+                                                        onAnnounce(res.message)
+                                                        if (res.success) {
+                                                            onLocalCatalogChanged(arch.toRadioStation(), null)
+                                                            reloadAll()
+                                                        }
+                                                    }
+                                                },
+                                                modifier = Modifier.heightIn(min = 48.dp),
+                                            ) {
+                                                Text(stringResource(R.string.admin_btn_restore_station))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        auditEntries.forEach { a ->
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${a.reportId} • ${a.action.uppercase()} • ${a.stationName}", style = MaterialTheme.typography.titleSmall)
+                                    Text("${a.processedBy} • ${a.processedAtUtc}", style = MaterialTheme.typography.labelSmall)
+                                    Text(a.summary, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
@@ -519,7 +705,13 @@ fun AdminReportsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = {
+                    onStopPreview?.invoke()
+                    onDismiss()
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.update_action_close))
             }
         },

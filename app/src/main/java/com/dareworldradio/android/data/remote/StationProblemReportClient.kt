@@ -5,6 +5,7 @@
 
 package com.dareworldradio.android.data.remote
 
+import com.dareworldradio.android.domain.model.RadioStation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -14,7 +15,11 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 enum class StationProblemType(val code: String) {
     DUPLICATE("duplicate"),
@@ -119,6 +124,52 @@ data class HttpSimpleResponse(
     val body: String,
 )
 
+data class ArchivedStationEntry(
+    val stationUuid: String,
+    val name: String,
+    val url: String = "",
+    val urlResolved: String = "",
+    val homepage: String = "",
+    val country: String = "",
+    val countryCode: String = "",
+    val continent: String = "Europe",
+    val state: String = "",
+    val city: String = "",
+    val tags: String = "",
+    val language: String = "",
+    val codec: String = "MP3",
+    val bitrate: Int = 128,
+    val votes: Int = 50,
+    val isHls: Boolean = false,
+    val categories: String = "",
+    val deletedBy: String = "",
+    val deletedAtUtc: String = "",
+    val reason: String = "",
+) {
+    fun toRadioStation(): RadioStation = RadioStation(
+        stationUuid = stationUuid,
+        name = name,
+        streamUrl = url.ifBlank { urlResolved },
+        resolvedUrl = urlResolved.ifBlank { url },
+        homepage = homepage,
+        country = country,
+        countryCode = countryCode,
+        continent = continent.ifBlank { "Europe" },
+        state = state,
+        city = city,
+        tags = tags,
+        language = language,
+        codec = codec.ifBlank { "MP3" },
+        bitrate = bitrate,
+        votes = votes.coerceAtLeast(50),
+        clickCount = votes.coerceAtLeast(50),
+        isHls = isHls,
+        isCustom = false,
+        categories = categories,
+        source = "dare-curated",
+    )
+}
+
 /**
  * Central station problem reporting & authenticated administrator client shared with Windows
  * (Dare World Radio 3.7.0).
@@ -139,6 +190,12 @@ object StationProblemReportClient {
         "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/issues?labels=station-problem-report&state=all&per_page=100"
     const val AUDIT_RAW_URL =
         "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/Catalog/problem-reports-audit.json"
+    const val CURATED_CATALOG_RAW_URL =
+        "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/Catalog/curated_stations.json"
+    const val CURATED_CATALOG_CONTENTS_API_URL =
+        "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/contents/Catalog/curated_stations.json"
+    const val AUDIT_CONTENTS_API_URL =
+        "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/contents/Catalog/problem-reports-audit.json"
 
     private val BLOCKED_HOSTS = setOf(
         "youtube.com", "youtu.be", "facebook.com", "instagram.com",
@@ -589,7 +646,568 @@ object StationProblemReportClient {
         return ""
     }
 
-    private fun defaultHttpRequest(method: String, url: String, token: String?, jsonBody: String?): HttpSimpleResponse {
+    suspend fun fetchArchivedStations(
+        adminToken: String = "",
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = ::defaultHttpRequest,
+    ): Result<List<ArchivedStationEntry>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val rawJson = if (adminToken.isNotBlank()) {
+                fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, adminToken, httpExecutor).first
+            } else {
+                null
+            } ?: run {
+                val resp = httpExecutor("GET", CURATED_CATALOG_RAW_URL, null, null)
+                if (resp.statusCode !in 200..299) throw IOException("HTTP ${resp.statusCode}")
+                resp.body
+            }
+            parseArchivedStationsJson(rawJson)
+        }
+    }
+
+    fun parseArchivedStationsJson(json: String): List<ArchivedStationEntry> {
+        if (json.isBlank()) return emptyList()
+        val arr = JSONObject(json).optJSONArray("archived_stations") ?: return emptyList()
+        val out = ArrayList<ArchivedStationEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val uuid = o.optString("station_uuid", "").trim()
+            val name = o.optString("name", "").trim()
+            if (uuid.isEmpty() || name.isEmpty()) continue
+            out.add(
+                ArchivedStationEntry(
+                    stationUuid = uuid,
+                    name = name,
+                    url = o.optString("url", ""),
+                    urlResolved = o.optString("url_resolved", ""),
+                    homepage = o.optString("homepage", ""),
+                    country = o.optString("country", ""),
+                    countryCode = o.optString("country_code", ""),
+                    continent = o.optString("continent", "Europe"),
+                    state = o.optString("state", ""),
+                    city = o.optString("city", ""),
+                    tags = o.optString("tags", ""),
+                    language = o.optString("language", ""),
+                    codec = o.optString("codec", "MP3"),
+                    bitrate = o.optInt("bitrate", 128),
+                    votes = o.optInt("votes", 50),
+                    isHls = o.optBoolean("is_hls", false),
+                    categories = o.optString("categories", ""),
+                    deletedBy = o.optString("deleted_by", ""),
+                    deletedAtUtc = o.optString("deleted_at_utc", ""),
+                    reason = o.optString("reason", ""),
+                )
+            )
+        }
+        return out
+    }
+
+    /**
+     * Server-side authenticated soft-delete (archive) of a station from the shared Windows & Android catalog.
+     * GitHub strictly enforces owner permissions; regular users cannot delete global stations.
+     */
+    suspend fun archiveDeleteStationFromSharedCatalog(
+        station: RadioStation,
+        verifiedAdminToken: String,
+        verifiedAdminLogin: String,
+        reason: String = "",
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = ::defaultHttpRequest,
+    ): AdminActionResult = withContext(Dispatchers.IO) {
+        if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
+            return@withContext AdminActionResult(
+                false,
+                "Samo ovlašćeni administrator može ukloniti stanicu iz zajedničkog kataloga.",
+                "Unauthorized",
+            )
+        }
+        if (station.stationUuid.isBlank()) {
+            return@withContext AdminActionResult(false, "Izabrana stanica nema validan ID.", "InvalidStation")
+        }
+
+        runCatching {
+            val (rawJson, sha) = fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, verifiedAdminToken, httpExecutor)
+            if (rawJson.isNullOrBlank() || sha.isNullOrBlank()) {
+                return@runCatching AdminActionResult(false, "Nije moguće učitati zajednički katalog sa servera.", "FetchFailed")
+            }
+
+            val root = JSONObject(rawJson)
+            val nowUtc = utcNowIso()
+            root.put("catalog_version", "3.7.2")
+            root.put("updated_at_utc", nowUtc)
+
+            // Remove from upsert_stations if present
+            val upserts = root.optJSONArray("upsert_stations") ?: JSONArray()
+            val newUpserts = JSONArray()
+            for (i in 0 until upserts.length()) {
+                val obj = upserts.optJSONObject(i) ?: continue
+                if (!obj.optString("station_uuid", "").equals(station.stationUuid, ignoreCase = true)) {
+                    newUpserts.put(obj)
+                }
+            }
+            root.put("upsert_stations", newUpserts)
+
+            // Add UUID to remove_uuids
+            val removes = root.optJSONArray("remove_uuids") ?: JSONArray()
+            var alreadyRemoved = false
+            for (i in 0 until removes.length()) {
+                if (removes.optString(i, "").equals(station.stationUuid, ignoreCase = true)) {
+                    alreadyRemoved = true
+                    break
+                }
+            }
+            if (!alreadyRemoved) removes.put(station.stationUuid)
+            root.put("remove_uuids", removes)
+
+            // Prepend to archived_stations for safe 1-click restore
+            val archived = root.optJSONArray("archived_stations") ?: JSONArray()
+            val newArchived = JSONArray()
+            newArchived.put(
+                JSONObject().apply {
+                    put("station_uuid", station.stationUuid)
+                    put("name", station.name)
+                    put("url", station.streamUrl)
+                    put("url_resolved", station.effectiveStreamUrl)
+                    put("homepage", station.homepage)
+                    put("country", station.country)
+                    put("country_code", station.countryCode)
+                    put("continent", station.continent.ifBlank { "Europe" })
+                    put("state", station.state)
+                    put("city", station.city)
+                    put("tags", station.tags)
+                    put("language", station.language)
+                    put("codec", station.codec.ifBlank { "MP3" })
+                    put("bitrate", station.bitrate)
+                    put("votes", station.votes)
+                    put("is_hls", station.isHls)
+                    put("categories", station.categories)
+                    put("deleted_by", verifiedAdminLogin)
+                    put("deleted_at_utc", nowUtc)
+                    put("reason", reason.trim().ifEmpty { "Uklonjeno od strane administratora iz zajedničkog kataloga" })
+                }
+            )
+            for (i in 0 until archived.length()) {
+                val obj = archived.optJSONObject(i) ?: continue
+                if (!obj.optString("station_uuid", "").equals(station.stationUuid, ignoreCase = true)) {
+                    newArchived.put(obj)
+                }
+            }
+            root.put("archived_stations", newArchived)
+
+            val commitRes = commitGitHubFileContent(
+                CURATED_CATALOG_CONTENTS_API_URL,
+                root.toString(2) + "\n",
+                sha,
+                "Admin archive-delete station: ${station.name} (${station.stationUuid})",
+                verifiedAdminToken,
+                httpExecutor,
+            )
+            if (!commitRes.success) return@runCatching commitRes
+
+            appendAuditEntryBestEffort(
+                ProblemReportAuditEntry(
+                    reportId = "DWR-DEL-${utcCompactTimestamp()}",
+                    issueNumber = 0,
+                    stationUuid = station.stationUuid,
+                    stationName = station.name,
+                    problemType = "admin_delete",
+                    action = "archived",
+                    processedAtUtc = nowUtc,
+                    processedBy = verifiedAdminLogin,
+                    summary = "Administrator $verifiedAdminLogin arhivirao i uklonio stanicu '${station.name}' (${station.city}, ${station.country}) iz zajedničkog kataloga.",
+                ),
+                verifiedAdminToken,
+                httpExecutor,
+            )
+
+            AdminActionResult(true, "Radio-stanica „${station.name}“ je arhivirana i uklonjena iz zajedničkog kataloga.")
+        }.getOrElse { ex ->
+            AdminActionResult(false, "Brisanje stanice iz zajedničkog kataloga nije uspelo.", ex.message.orEmpty())
+        }
+    }
+
+    /**
+     * Server-side authenticated restore of an accidentally archived station back into the shared catalog.
+     */
+    suspend fun restoreArchivedStationToSharedCatalog(
+        archived: ArchivedStationEntry,
+        verifiedAdminToken: String,
+        verifiedAdminLogin: String,
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = ::defaultHttpRequest,
+    ): AdminActionResult = withContext(Dispatchers.IO) {
+        if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
+            return@withContext AdminActionResult(
+                false,
+                "Samo ovlašćeni administrator može vratiti arhiviranu stanicu.",
+                "Unauthorized",
+            )
+        }
+        runCatching {
+            val (rawJson, sha) = fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, verifiedAdminToken, httpExecutor)
+            if (rawJson.isNullOrBlank() || sha.isNullOrBlank()) {
+                return@runCatching AdminActionResult(false, "Nije moguće učitati zajednički katalog sa servera.", "FetchFailed")
+            }
+
+            val root = JSONObject(rawJson)
+            val nowUtc = utcNowIso()
+            root.put("catalog_version", "3.7.2")
+            root.put("updated_at_utc", nowUtc)
+
+            // Remove from remove_uuids
+            val removes = root.optJSONArray("remove_uuids") ?: JSONArray()
+            val newRemoves = JSONArray()
+            for (i in 0 until removes.length()) {
+                val u = removes.optString(i, "")
+                if (!u.equals(archived.stationUuid, ignoreCase = true)) newRemoves.put(u)
+            }
+            root.put("remove_uuids", newRemoves)
+
+            // Remove from archived_stations
+            val archArr = root.optJSONArray("archived_stations") ?: JSONArray()
+            val newArch = JSONArray()
+            for (i in 0 until archArr.length()) {
+                val obj = archArr.optJSONObject(i) ?: continue
+                if (!obj.optString("station_uuid", "").equals(archived.stationUuid, ignoreCase = true)) {
+                    newArch.put(obj)
+                }
+            }
+            root.put("archived_stations", newArch)
+
+            // Upsert back into upsert_stations
+            val upserts = root.optJSONArray("upsert_stations") ?: JSONArray()
+            val newUpserts = JSONArray()
+            for (i in 0 until upserts.length()) {
+                val obj = upserts.optJSONObject(i) ?: continue
+                if (!obj.optString("station_uuid", "").equals(archived.stationUuid, ignoreCase = true)) {
+                    newUpserts.put(obj)
+                }
+            }
+            newUpserts.put(
+                JSONObject().apply {
+                    put("station_uuid", archived.stationUuid)
+                    put("name", archived.name)
+                    put("url", archived.url.ifBlank { archived.urlResolved })
+                    put("url_resolved", archived.urlResolved.ifBlank { archived.url })
+                    put("homepage", archived.homepage)
+                    put("country", archived.country)
+                    put("country_code", archived.countryCode)
+                    put("continent", archived.continent.ifBlank { "Europe" })
+                    put("state", archived.state)
+                    put("city", archived.city)
+                    put("tags", archived.tags)
+                    put("language", archived.language)
+                    put("codec", archived.codec.ifBlank { "MP3" })
+                    put("bitrate", archived.bitrate)
+                    put("votes", archived.votes.coerceAtLeast(50))
+                    put("is_hls", archived.isHls)
+                    put("categories", archived.categories)
+                    put("source", "dare-curated")
+                }
+            )
+            root.put("upsert_stations", newUpserts)
+
+            val commitRes = commitGitHubFileContent(
+                CURATED_CATALOG_CONTENTS_API_URL,
+                root.toString(2) + "\n",
+                sha,
+                "Admin restore archived station: ${archived.name} (${archived.stationUuid})",
+                verifiedAdminToken,
+                httpExecutor,
+            )
+            if (!commitRes.success) return@runCatching commitRes
+
+            appendAuditEntryBestEffort(
+                ProblemReportAuditEntry(
+                    reportId = "DWR-RST-${utcCompactTimestamp()}",
+                    issueNumber = 0,
+                    stationUuid = archived.stationUuid,
+                    stationName = archived.name,
+                    problemType = "admin_restore",
+                    action = "restored",
+                    processedAtUtc = nowUtc,
+                    processedBy = verifiedAdminLogin,
+                    summary = "Administrator $verifiedAdminLogin vratio arhiviranu stanicu '${archived.name}' (${archived.city}, ${archived.country}) u zajednički katalog.",
+                ),
+                verifiedAdminToken,
+                httpExecutor,
+            )
+
+            AdminActionResult(true, "Radio-stanica „${archived.name}“ je uspešno vraćena u zajednički katalog.")
+        }.getOrElse { ex ->
+            AdminActionResult(false, "Vraćanje stanice nije uspelo.", ex.message.orEmpty())
+        }
+    }
+
+    /**
+     * Server-side authenticated decision for incoming station proposals: edit, approve, reject, or delete duplicate.
+     */
+    suspend fun processStationSubmissionDecision(
+        submission: GitHubStationSubmission,
+        action: String, // "edit" | "approve" | "reject" | "delete"
+        verifiedAdminToken: String,
+        verifiedAdminLogin: String,
+        editedDraft: StationSubmissionDraft? = null,
+        adminNote: String = "",
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = ::defaultHttpRequest,
+    ): AdminActionResult = withContext(Dispatchers.IO) {
+        if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
+            return@withContext AdminActionResult(false, "Administratorski pristup zahteva prijavu.", "Unauthorized")
+        }
+        val issueUrl = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/issues/${submission.issueNumber}"
+        val name = (editedDraft?.name ?: submission.stationName).trim()
+        val country = (editedDraft?.country ?: submission.country).trim()
+        val city = (editedDraft?.city ?: submission.city).trim()
+        val genre = (editedDraft?.genre ?: submission.genre).trim()
+        val streamUrl = (editedDraft?.streamUrl ?: submission.streamUrl).trim()
+        val quality = (editedDraft?.streamQuality ?: submission.streamQuality).trim()
+
+        runCatching {
+            if (editedDraft != null) {
+                val body = GitHubSubmissionClient.buildIssueMarkdownBody(editedDraft, submission.platform)
+                val patchResp = httpExecutor("PATCH", issueUrl, verifiedAdminToken, JSONObject().put("body", body).toString())
+                if (patchResp.statusCode !in 200..299) {
+                    return@runCatching AdminActionResult(false, "Izmena predloga nije uspela.", "HTTP ${patchResp.statusCode}")
+                }
+            }
+            if (action.equals("edit", ignoreCase = true)) {
+                return@runCatching AdminActionResult(true, "Predlog #${submission.issueNumber} ($name) je uspešno izmenjen.")
+            }
+
+            if (action.equals("approve", ignoreCase = true)) {
+                val (rawJson, sha) = fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, verifiedAdminToken, httpExecutor)
+                if (rawJson.isNullOrBlank() || sha.isNullOrBlank()) {
+                    return@runCatching AdminActionResult(false, "Nije moguće učitati zajednički katalog sa servera.", "FetchFailed")
+                }
+                val root = JSONObject(rawJson)
+                val nowUtc = utcNowIso()
+                val normUrl = GitHubSubmissionClient.normalizeStreamUrl(streamUrl)
+                val hash = sha256Hex(normUrl).take(12)
+                val uuid = "dwr-gh-${submission.issueNumber}-$hash"
+                val (codec, bitrate) = GitHubSubmissionClient.parseQualityString(quality)
+
+                root.put("catalog_version", "3.7.2")
+                root.put("updated_at_utc", nowUtc)
+
+                val upserts = root.optJSONArray("upsert_stations") ?: JSONArray()
+                val newUpserts = JSONArray()
+                for (i in 0 until upserts.length()) {
+                    val obj = upserts.optJSONObject(i) ?: continue
+                    val existingUuid = obj.optString("station_uuid", "")
+                    val existingUrl = GitHubSubmissionClient.normalizeStreamUrl(obj.optString("url_resolved", ""))
+                    if (!existingUuid.equals(uuid, ignoreCase = true) && existingUrl != normUrl) {
+                        newUpserts.put(obj)
+                    }
+                }
+                newUpserts.put(
+                    JSONObject().apply {
+                        put("station_uuid", uuid)
+                        put("name", name)
+                        put("url", streamUrl)
+                        put("url_resolved", streamUrl)
+                        put("homepage", editedDraft?.website ?: submission.website)
+                        put("country", country)
+                        put("country_code", "")
+                        put("continent", "Europe")
+                        put("city", city)
+                        put("tags", genre)
+                        put("codec", codec)
+                        put("bitrate", bitrate)
+                        put("votes", 150)
+                        put("is_hls", streamUrl.contains(".m3u8", ignoreCase = true))
+                        put("source", "github-issue-${submission.issueNumber}")
+                    }
+                )
+                root.put("upsert_stations", newUpserts)
+
+                val commitRes = commitGitHubFileContent(
+                    CURATED_CATALOG_CONTENTS_API_URL,
+                    root.toString(2) + "\n",
+                    sha,
+                    "Admin approve station #${submission.issueNumber}: $name",
+                    verifiedAdminToken,
+                    httpExecutor,
+                )
+                if (!commitRes.success) return@runCatching commitRes
+            }
+
+            if (adminNote.isNotBlank()) {
+                val noteBody = JSONObject()
+                    .put("body", "**Administrator ($verifiedAdminLogin):** ${adminNote.trim()}")
+                    .toString()
+                httpExecutor("POST", "$issueUrl/comments", verifiedAdminToken, noteBody)
+            }
+
+            val targetLabel = when (action.lowercase(Locale.ROOT)) {
+                "approve" -> "approved"
+                "delete" -> "duplicate"
+                else -> "rejected"
+            }
+            val nextLabels = submission.labels
+                .filterNot { it.lowercase(Locale.ROOT) in setOf("pending", "reviewing", "approved", "rejected", "duplicate") }
+                .toMutableList()
+            if (nextLabels.none { it.equals("station-submission", ignoreCase = true) }) {
+                nextLabels.add("station-submission")
+            }
+            nextLabels.add(targetLabel)
+
+            val updResp = httpExecutor(
+                "PATCH",
+                issueUrl,
+                verifiedAdminToken,
+                JSONObject().put("labels", JSONArray(nextLabels)).put("state", "closed").toString(),
+            )
+            if (updResp.statusCode !in 200..299) {
+                return@runCatching AdminActionResult(false, "Ažuriranje statusa predloga nije uspelo.", "HTTP ${updResp.statusCode}")
+            }
+
+            val okMsg = when (action.lowercase(Locale.ROOT)) {
+                "approve" -> "Stanica „$name“ je odobrena i dodata u zajednički katalog."
+                "delete" -> "Predlog #${submission.issueNumber} ($name) je označen kao duplikat/neispravan i uklonjen."
+                else -> "Predlog #${submission.issueNumber} ($name) je odbijen."
+            }
+            AdminActionResult(true, okMsg)
+        }.getOrElse { ex ->
+            AdminActionResult(false, "Greška pri obradi predloga stanice.", ex.message.orEmpty())
+        }
+    }
+
+    private fun fetchGitHubFileContent(
+        apiUrl: String,
+        token: String?,
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse,
+    ): Pair<String?, String?> {
+        val resp = httpExecutor("GET", apiUrl, token, null)
+        if (resp.statusCode !in 200..299) return null to null
+        val obj = JSONObject(resp.body)
+        val sha = obj.optString("sha", "").ifBlank { null }
+        val b64 = obj.optString("content", "").replace("\n", "").replace("\r", "")
+        if (b64.isBlank()) return null to sha
+        return String(base64Decode(b64), Charsets.UTF_8) to sha
+    }
+
+    private fun commitGitHubFileContent(
+        apiUrl: String,
+        utf8Content: String,
+        sha: String,
+        commitMessage: String,
+        token: String,
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse,
+    ): AdminActionResult {
+        val payload = JSONObject().apply {
+            put("message", commitMessage)
+            put("content", base64Encode(utf8Content.toByteArray(Charsets.UTF_8)))
+            put("sha", sha)
+            put("branch", "main")
+        }
+        val resp = httpExecutor("PUT", apiUrl, token, payload.toString())
+        if (resp.statusCode !in 200..299) {
+            val msg = if (resp.statusCode == 401 || resp.statusCode == 403) {
+                "Server je odbio izmenu: potrebna su administratorska prava vlasnika projekta."
+            } else {
+                "Čuvanje izmene u zajedničkom katalogu nije uspelo."
+            }
+            return AdminActionResult(false, msg, "HTTP ${resp.statusCode}")
+        }
+        return AdminActionResult(true, "OK")
+    }
+
+    private fun appendAuditEntryBestEffort(
+        entry: ProblemReportAuditEntry,
+        token: String,
+        httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse,
+    ) {
+        runCatching {
+            val (raw, sha) = fetchGitHubFileContent(AUDIT_CONTENTS_API_URL, token, httpExecutor)
+            if (sha.isNullOrBlank()) return
+            val existing = if (raw.isNullOrBlank()) mutableListOf() else parseAuditHistoryJson(raw).toMutableList()
+            existing.add(0, entry)
+            val arr = JSONArray()
+            existing.forEach { e ->
+                arr.put(
+                    JSONObject().apply {
+                        put("report_id", e.reportId)
+                        put("issue_number", e.issueNumber)
+                        put("station_uuid", e.stationUuid)
+                        put("station_name", e.stationName)
+                        put("problem_type", e.problemType)
+                        put("action", e.action)
+                        put("processed_at_utc", e.processedAtUtc)
+                        put("processed_by", e.processedBy)
+                        put("summary", e.summary)
+                    }
+                )
+            }
+            val outObj = JSONObject().apply {
+                put("schema_version", 1)
+                put("updated_at_utc", entry.processedAtUtc)
+                put("entries", arr)
+            }
+            commitGitHubFileContent(
+                AUDIT_CONTENTS_API_URL,
+                outObj.toString(2) + "\n",
+                sha,
+                "Audit log: ${entry.action} ${entry.stationName}",
+                token,
+                httpExecutor,
+            )
+        }
+    }
+
+    private fun utcNowIso(): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        fmt.timeZone = TimeZone.getTimeZone("UTC")
+        return fmt.format(Date())
+    }
+
+    private fun utcCompactTimestamp(): String {
+        val fmt = SimpleDateFormat("yyyyMMddHHmmss", Locale.US)
+        fmt.timeZone = TimeZone.getTimeZone("UTC")
+        return fmt.format(Date())
+    }
+
+    private fun sha256Hex(input: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    internal fun base64Encode(data: ByteArray): String {
+        val table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val sb = StringBuilder((data.size + 2) / 3 * 4)
+        var i = 0
+        while (i < data.size) {
+            val b0 = data[i].toInt() and 0xFF
+            val has1 = i + 1 < data.size
+            val has2 = i + 2 < data.size
+            val b1 = if (has1) data[i + 1].toInt() and 0xFF else 0
+            val b2 = if (has2) data[i + 2].toInt() and 0xFF else 0
+            sb.append(table[b0 ushr 2])
+            sb.append(table[((b0 and 0x03) shl 4) or (b1 ushr 4)])
+            sb.append(if (has1) table[((b1 and 0x0F) shl 2) or (b2 ushr 6)] else '=')
+            sb.append(if (has2) table[b2 and 0x3F] else '=')
+            i += 3
+        }
+        return sb.toString()
+    }
+
+    internal fun base64Decode(b64: String): ByteArray {
+        val clean = b64.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '+' || it == '/' || it == '=' }
+        val inv = IntArray(128) { -1 }
+        val table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        for (i in table.indices) inv[table[i].code] = i
+        val out = java.io.ByteArrayOutputStream((clean.length * 3) / 4)
+        var i = 0
+        while (i + 3 < clean.length) {
+            val c0 = inv[clean[i].code]
+            val c1 = inv[clean[i + 1].code]
+            val c2 = if (clean[i + 2] == '=') -1 else inv[clean[i + 2].code]
+            val c3 = if (clean[i + 3] == '=') -1 else inv[clean[i + 3].code]
+            out.write((c0 shl 2) or (c1 ushr 4))
+            if (c2 >= 0) out.write(((c1 and 0x0F) shl 4) or (c2 ushr 2))
+            if (c3 >= 0) out.write(((c2 and 0x03) shl 6) or c3)
+            i += 4
+        }
+        return out.toByteArray()
+    }
+
+    internal fun defaultHttpRequest(method: String, url: String, token: String?, jsonBody: String?): HttpSimpleResponse {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = if (method == "PATCH") "POST" else method
             if (method == "PATCH") setRequestProperty("X-HTTP-Method-Override", "PATCH")

@@ -5,24 +5,33 @@
 
 package com.dareworldradio.android.ui.components
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,52 +41,141 @@ import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.R
 import com.dareworldradio.android.data.remote.GitHubSubmissionClient
 import com.dareworldradio.android.data.remote.StationSubmissionDraft
+import com.dareworldradio.android.data.remote.StreamProbeAnalysis
+import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
+import com.dareworldradio.android.ui.accessibility.politeLiveRegion
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubmitStationDialog(
     onSubmittedAnnouncement: (String) -> Unit,
     onDismiss: () -> Unit,
+    onCheckStreamAndDuplicate: ((String, String, (StreamProbeAnalysis, RadioStation?) -> Unit) -> Unit)? = null,
+    onPreviewStream: ((String, String) -> Unit)? = null,
+    onStopPreview: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var name by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("") }
-    var streamUrl by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf("") }
-    var website by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var stepPreview by remember { mutableStateOf(false) }
-    var stepSent by remember { mutableStateOf(false) }
+    var streamUrl by remember { mutableStateOf("") }
+    var quality by remember { mutableStateOf("") }
 
-    val draft = StationSubmissionDraft(
-        name = name,
-        country = country,
-        city = city,
-        streamUrl = streamUrl,
-        genre = genre,
-        website = website,
-        notes = notes,
-    )
+    var isBusy by remember { mutableStateOf(false) }
+    var isPreviewPlaying by remember { mutableStateOf(false) }
+    var checkSummary by remember { mutableStateOf<String?>(null) }
+    var duplicateStation by remember { mutableStateOf<RadioStation?>(null) }
+    var lastProbe by remember { mutableStateOf<StreamProbeAnalysis?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+    var stepSent by remember { mutableStateOf(false) }
+    var sentMessage by remember { mutableStateOf("") }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isPreviewPlaying) {
+                onStopPreview?.invoke()
+            }
+        }
+    }
 
     val errName = stringResource(R.string.submit_err_name)
     val errCountry = stringResource(R.string.submit_err_country)
     val errStream = stringResource(R.string.submit_err_stream_url)
-    val errWebsite = stringResource(R.string.submit_err_website)
-    val successText = stringResource(R.string.submit_station_success_message)
+    val msgChecking = stringResource(R.string.submit_msg_checking_stream)
+    val msgNoDuplicate = stringResource(R.string.submit_msg_no_duplicate)
+    val msgSending = stringResource(R.string.submit_msg_sending)
+    val msgEmailSuccess = stringResource(R.string.submit_msg_email_success)
+    val msgDirectSuccessTemplate = stringResource(R.string.submit_msg_direct_success)
+    val msgPreviewPlaying = stringResource(R.string.submit_msg_preview_playing)
+    val msgPreviewStopped = stringResource(R.string.submit_msg_preview_stopped)
+    val msgQualityDetectedTemplate = stringResource(R.string.submit_msg_quality_detected)
+    val msgDuplicateWarningTemplate = stringResource(R.string.submit_warn_duplicate_found)
+
+    fun buildDraft() = StationSubmissionDraft(
+        name = name.trim(),
+        country = country.trim(),
+        city = city.trim(),
+        genre = genre.trim(),
+        streamUrl = streamUrl.trim(),
+        streamQuality = quality.trim(),
+    )
+
+    fun runStreamCheck() {
+        val url = streamUrl.trim()
+        if (!GitHubSubmissionClient.isValidHttpUrl(url)) {
+            statusMessage = errStream
+            isError = true
+            onSubmittedAnnouncement(errStream)
+            return
+        }
+        isBusy = true
+        isError = false
+        statusMessage = msgChecking
+        if (onCheckStreamAndDuplicate != null) {
+            onCheckStreamAndDuplicate(name.trim(), url) { probe, existing ->
+                isBusy = false
+                lastProbe = probe
+                duplicateStation = existing
+                val lines = mutableListOf(probe.detail)
+                if (probe.isReachable && probe.detectedQualityDisplay.isNotBlank() && quality.isBlank()) {
+                    quality = probe.detectedQualityDisplay
+                    lines.add(msgQualityDetectedTemplate.replace("%1\$s", probe.detectedQualityDisplay))
+                }
+                if (existing != null) {
+                    val dupMsg = msgDuplicateWarningTemplate
+                        .replace("%1\$s", existing.name)
+                        .replace("%2\$s", listOf(existing.city, existing.country).filter { it.isNotBlank() }.joinToString(", "))
+                    lines.add(dupMsg)
+                    statusMessage = dupMsg
+                    isError = true
+                    onSubmittedAnnouncement(dupMsg)
+                } else {
+                    lines.add(msgNoDuplicate)
+                    statusMessage = probe.detail
+                    isError = !probe.isReachable
+                    onSubmittedAnnouncement(probe.detail)
+                }
+                checkSummary = lines.joinToString("\n")
+            }
+        } else {
+            scope.launch {
+                val probe = GitHubSubmissionClient.probeStreamDetailed(url)
+                isBusy = false
+                lastProbe = probe
+                if (probe.isReachable && probe.detectedQualityDisplay.isNotBlank() && quality.isBlank()) {
+                    quality = probe.detectedQualityDisplay
+                }
+                checkSummary = probe.detail
+                statusMessage = probe.detail
+                isError = !probe.isReachable
+                onSubmittedAnnouncement(probe.detail)
+            }
+        }
+    }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (isPreviewPlaying) {
+                isPreviewPlaying = false
+                onStopPreview?.invoke()
+            }
+            onDismiss()
+        },
         modifier = Modifier.testTag("submit_station_dialog"),
         title = {
             Text(
-                text = when {
-                    stepSent -> stringResource(R.string.submit_station_sent_title)
-                    stepPreview -> stringResource(R.string.submit_station_preview_title)
-                    else -> stringResource(R.string.submit_station_title)
+                text = if (stepSent) {
+                    stringResource(R.string.submit_station_sent_title)
+                } else {
+                    stringResource(R.string.submit_station_title)
                 },
                 modifier = Modifier.accessibleHeading(),
             )
@@ -89,194 +187,228 @@ fun SubmitStationDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                when {
-                    stepSent -> {
+                if (stepSent) {
+                    Text(
+                        text = sentMessage,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.assertiveLiveRegion(),
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.submit_station_intro),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it; statusMessage = null },
+                        label = { Text(stringResource(R.string.submit_field_name)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("submit_station_name_input"),
+                    )
+                    OutlinedTextField(
+                        value = country,
+                        onValueChange = { country = it; statusMessage = null },
+                        label = { Text(stringResource(R.string.submit_field_country)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("submit_station_country_input"),
+                    )
+                    OutlinedTextField(
+                        value = city,
+                        onValueChange = { city = it },
+                        label = { Text(stringResource(R.string.submit_field_city)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = genre,
+                        onValueChange = { genre = it },
+                        label = { Text(stringResource(R.string.submit_field_genre)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = streamUrl,
+                        onValueChange = {
+                            streamUrl = it
+                            statusMessage = null
+                            lastProbe = null
+                            duplicateStation = null
+                        },
+                        label = { Text(stringResource(R.string.submit_field_stream_url)) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("submit_station_url_input"),
+                    )
+                    OutlinedTextField(
+                        value = quality,
+                        onValueChange = { quality = it },
+                        label = { Text(stringResource(R.string.submit_field_quality)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        OutlinedButton(
+                            enabled = !isBusy,
+                            onClick = { runStreamCheck() },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.submit_btn_check_stream))
+                        }
+
+                        if (onPreviewStream != null) {
+                            OutlinedButton(
+                                enabled = !isBusy,
+                                onClick = {
+                                    if (isPreviewPlaying) {
+                                        isPreviewPlaying = false
+                                        onStopPreview?.invoke()
+                                        statusMessage = msgPreviewStopped
+                                        isError = false
+                                        onSubmittedAnnouncement(msgPreviewStopped)
+                                    } else {
+                                        val url = streamUrl.trim()
+                                        if (!GitHubSubmissionClient.isValidHttpUrl(url)) {
+                                            statusMessage = errStream
+                                            isError = true
+                                            onSubmittedAnnouncement(errStream)
+                                        } else {
+                                            isPreviewPlaying = true
+                                            onPreviewStream(url, name.trim().ifBlank { "Preview" })
+                                            statusMessage = msgPreviewPlaying
+                                            isError = false
+                                            onSubmittedAnnouncement(msgPreviewPlaying)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .accessibleFocusRing(),
+                            ) {
+                                Text(
+                                    if (isPreviewPlaying) {
+                                        stringResource(R.string.submit_btn_stop_preview)
+                                    } else {
+                                        stringResource(R.string.submit_btn_preview_audio)
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    checkSummary?.let { summary ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = summary,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier
+                                    .padding(10.dp)
+                                    .politeLiveRegion(),
+                            )
+                        }
+                    }
+
+                    statusMessage?.let { msg ->
                         Text(
-                            text = successText,
-                            style = MaterialTheme.typography.bodyLarge,
+                            text = msg,
+                            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.assertiveLiveRegion(),
                         )
-                        Text(
-                            text = stringResource(R.string.submit_station_github_finish_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    stepPreview -> {
-                        Text(
-                            text = stringResource(R.string.submit_station_preview_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = "${stringResource(R.string.submit_field_name)}: ${draft.name.trim()}",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = "${stringResource(R.string.submit_field_country)}: ${draft.country.trim()}",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        if (draft.city.isNotBlank()) {
-                            Text(
-                                text = "${stringResource(R.string.submit_field_city)}: ${draft.city.trim()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        Text(
-                            text = "${stringResource(R.string.submit_field_stream_url)}: ${draft.streamUrl.trim()}",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        if (draft.genre.isNotBlank()) {
-                            Text(
-                                text = "${stringResource(R.string.submit_field_genre)}: ${draft.genre.trim()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        if (draft.website.isNotBlank()) {
-                            Text(
-                                text = "${stringResource(R.string.submit_field_website)}: ${draft.website.trim()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        if (draft.notes.isNotBlank()) {
-                            Text(
-                                text = "${stringResource(R.string.submit_field_notes)}: ${draft.notes.trim()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-
-                    else -> {
-                        Text(
-                            text = stringResource(R.string.submit_station_intro),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it; errorMessage = null },
-                            label = { Text(stringResource(R.string.submit_field_name)) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("submit_station_name_input"),
-                        )
-                        OutlinedTextField(
-                            value = country,
-                            onValueChange = { country = it; errorMessage = null },
-                            label = { Text(stringResource(R.string.submit_field_country)) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("submit_station_country_input"),
-                        )
-                        OutlinedTextField(
-                            value = city,
-                            onValueChange = { city = it },
-                            label = { Text(stringResource(R.string.submit_field_city)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = streamUrl,
-                            onValueChange = { streamUrl = it; errorMessage = null },
-                            label = { Text(stringResource(R.string.submit_field_stream_url)) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("submit_station_url_input"),
-                        )
-                        OutlinedTextField(
-                            value = genre,
-                            onValueChange = { genre = it },
-                            label = { Text(stringResource(R.string.submit_field_genre)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = website,
-                            onValueChange = { website = it; errorMessage = null },
-                            label = { Text(stringResource(R.string.submit_field_website)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = notes,
-                            onValueChange = { notes = it },
-                            label = { Text(stringResource(R.string.submit_field_notes)) },
-                            minLines = 2,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        errorMessage?.let { err ->
-                            Text(
-                                text = err,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.assertiveLiveRegion(),
-                            )
-                        }
                     }
                 }
             }
         },
         confirmButton = {
-            when {
-                stepSent -> {
-                    Button(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .accessibleFocusRing(),
-                    ) {
-                        Text(stringResource(R.string.dialog_confirm))
-                    }
+            if (stepSent) {
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_confirm))
                 }
-
-                stepPreview -> {
-                    Button(
-                        onClick = {
-                            val url = GitHubSubmissionClient.buildPreFilledIssueFormUrl(draft, platform = "Android")
-                            runCatching {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                context.startActivity(intent)
+            } else {
+                Button(
+                    enabled = !isBusy,
+                    onClick = {
+                        val draft = buildDraft()
+                        val validation = GitHubSubmissionClient.validateDraft(draft)
+                        if (!validation.isValid) {
+                            val err = when (validation.errorKey) {
+                                "name" -> errName
+                                "country" -> errCountry
+                                else -> errStream
                             }
-                            stepSent = true
-                            onSubmittedAnnouncement(successText)
-                        },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("submit_station_confirm_btn")
-                            .accessibleFocusRing(),
-                    ) {
-                        Text(stringResource(R.string.submit_station_send_btn))
-                    }
-                }
+                            statusMessage = err
+                            isError = true
+                            onSubmittedAnnouncement(err)
+                            return@Button
+                        }
 
-                else -> {
-                    Button(
-                        onClick = {
-                            val validation = GitHubSubmissionClient.validateDraft(draft)
-                            if (validation.isValid) {
-                                errorMessage = null
-                                stepPreview = true
-                            } else {
-                                errorMessage = when (validation.errorKey) {
-                                    "name" -> errName
-                                    "country" -> errCountry
-                                    "stream_url" -> errStream
-                                    "website" -> errWebsite
-                                    else -> errStream
+                        isBusy = true
+                        isError = false
+                        statusMessage = msgSending
+                        scope.launch {
+                            val adminToken = context
+                                .getSharedPreferences("dwr_admin_session_private", Context.MODE_PRIVATE)
+                                .getString("verified_owner_token", "")
+                                .orEmpty()
+                            val res = GitHubSubmissionClient.submitProposalDirect(
+                                draft = draft,
+                                adminToken = adminToken,
+                                platform = "Android",
+                            )
+                            isBusy = false
+                            if (!res.success) {
+                                statusMessage = res.errorDetail.ifBlank { errStream }
+                                isError = true
+                                onSubmittedAnnouncement(statusMessage.orEmpty())
+                                return@launch
+                            }
+
+                            if (res.openedEmailClient && res.mailtoOrTrackingUrl.isNotBlank()) {
+                                runCatching {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(res.mailtoOrTrackingUrl))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(intent)
                                 }
                             }
-                        },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("submit_station_next_btn")
-                            .accessibleFocusRing(),
-                    ) {
-                        Text(stringResource(R.string.submit_station_preview_btn))
-                    }
+                            if (isPreviewPlaying) {
+                                isPreviewPlaying = false
+                                onStopPreview?.invoke()
+                            }
+                            sentMessage = if (res.sentDirectly) {
+                                msgDirectSuccessTemplate.replace("%1\$s", res.trackingId)
+                            } else {
+                                msgEmailSuccess
+                            }
+                            stepSent = true
+                            onSubmittedAnnouncement(sentMessage)
+                        }
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("submit_station_confirm_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.submit_station_send_btn))
                 }
             }
         },
@@ -284,24 +416,18 @@ fun SubmitStationDialog(
             if (!stepSent) {
                 TextButton(
                     onClick = {
-                        if (stepPreview) {
-                            stepPreview = false
-                        } else {
-                            onDismiss()
+                        if (isPreviewPlaying) {
+                            isPreviewPlaying = false
+                            onStopPreview?.invoke()
                         }
+                        onDismiss()
                     },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("submit_station_dismiss_btn")
                         .accessibleFocusRing(),
                 ) {
-                    Text(
-                        if (stepPreview) {
-                            stringResource(R.string.submit_station_back_edit_btn)
-                        } else {
-                            stringResource(R.string.dialog_cancel)
-                        }
-                    )
+                    Text(stringResource(R.string.dialog_cancel))
                 }
             }
         },

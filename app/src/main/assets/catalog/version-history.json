@@ -1,8 +1,56 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-12T11:25:11Z",
-    "latestVersion":  "3.7.1",
+    "updatedAtUtc":  "2026-12-12T13:57:48Z",
+    "latestVersion":  "3.7.2",
     "releases":  [
+                     {
+                         "version":  "3.7.2",
+                         "releaseDate":  "2026-12-12",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Pojednostavljeno dodavanje stanica, administratorsko brisanje/vraćanje, minimizovano pokretanje i katalog Kule",
+                                       "en":  "Simplified Station Submission, Admin Delete/Restore, Minimized Startup Fix \u0026 Kula Catalog"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dodavanje radio-stanica bez GitHub naloga sa automatskom proverom i preslušavanjem, administratorsko arhiviranje/brisanje i vraćanje stanica iz zajedničkog kataloga, popravljeno pokretanje u minimizovanom stanju na Windowsu i očišćen katalog za Kulu (Klik FM Kula).",
+                                         "en":  "Zero-GitHub accessible station submission with live stream probing and audio preview, server-verified admin archive-delete and 1-click restore, fixed StartMinimized on Windows, and cleaned Kula catalog (Klik FM Kula)."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Radikalno pojednostavljen formular Dodaj radio-stanicu (6 jasnih polja, bez GitHub naloga) sa automatskom proverom linka, prepoznavanjem kvaliteta strima, proverom duplikata, preslušavanjem strima uživo pre slanja i obaveštenjem administratoru (dare.tadija@gmail.com), potpuno pristupačan za NVDA, JAWS, Windows Narator i TalkBack.",
+                                             "en":  "Radically simplified Add Radio Station form (6 clear fields, zero GitHub account required) with automatic stream validation, quality auto-detection, duplicate warnings, live audio preview before sending, and email notification to the administrator (dare.tadija@gmail.com), fully accessible for NVDA, JAWS, Windows Narrator, and TalkBack."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Novo administratorsko brisanje radio-stanica iz zajedničkog kataloga (Aplikacioni taster, Shift+F10 ili desni klik na Windowsu; kontekstni meni i TalkBack radnje na Androidu) vidljivo isključivo vlasniku projekta sa serverskom proverom prava, bezbednim arhiviranjem, sinhronizacijom na obe platforme i vraćanjem jednim klikom.",
+                                             "en":  "New administrator-only station deletion from the shared catalog (Apps key, Shift+F10, or right-click on Windows; station menu and TalkBack custom actions on Android) with server-side permission checks, safe archiving, cross-platform sync, and 1-click restore in the upgraded 4-tab Admin Center."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Popravljena opcija Pokreni program u minimizovanom stanju na Windowsu: program se sada zaista pokreće minimizovan na taskbaru bez iskakanja i krađe fokusa (uključujući i pokretanje sa Windowsom preko --minimized), radio nastavlja reprodukciju u pozadini, a prozor se uredno vraća jednim klikom.",
+                                             "en":  "Fixed Launch application minimized on Windows: the app now genuinely starts minimized on the taskbar without popping up or stealing focus (including Start with Windows via --minimized), keeps playing audio while minimized, and restores cleanly."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Ispravljen zajednički katalog za Kulu (Srbija): uklonjene zastarele stanice Radio Kulska Komuna i Radio Kula Medija (Q Radio); ostaje isključivo živo proverena Klik FM Kula (pop, hits, MP3 128 kbps, https://radio.dukahosting.com:7046/).",
+                                             "en":  "Cleaned up the shared Kula (Serbia) catalog: removed obsolete Radio Kulska Komuna and Radio Kula Medija (Q Radio), keeping only live-verified Klik FM Kula (pop, hits, MP3 128 kbps, https://radio.dukahosting.com:7046/)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Unapređena TalkBack podrška za dodavanje stanica bez GitHub-a, preslušavanje strima uživo i administratorske prilagođene radnje (arhiviranje i vraćanje stanica iz zajedničkog kataloga).",
+                                             "en":  "Improved TalkBack accessibility for zero-GitHub station proposals, live stream preview, and administrator custom actions (archiving and restoring stations from the shared catalog)."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.7.1",
                          "releaseDate":  "2026-12-12",

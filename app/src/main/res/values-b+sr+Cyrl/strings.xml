@@ -428,10 +428,10 @@
     <string name="announce_favorite_restored">Станица %1$s је враћена у омиљене.</string>
     <string name="announce_deleted_favorite_purged">Станица %1$s је трајно обрисана из историје.</string>
 
-    <string name="submit_station_title">Предложи нову радио-станицу</string>
+    <string name="submit_station_title">Додај радио-станицу</string>
     <string name="submit_station_preview_title">Преглед предлога пре слања</string>
     <string name="submit_station_sent_title">Предлог послат</string>
-    <string name="submit_station_intro">Унесите податке о радио-станици. Предлог ће се отворити у званичној GitHub форми ради провере администратора.</string>
+    <string name="submit_station_intro">Попуните основне податке о радио-станици, проверите или преслушајте стрим и додирните Пошаљи предлог. Није потребан GitHub налог нити техничко знање — предлог иде директно администратору на одобравање.</string>
     <string name="submit_station_preview_hint">Проверите унете податке пре потврде слања:</string>
     <string name="submit_station_github_finish_note">У прегледачу потврдите дугме Submit new issue да бисте довршили слање на GitHub.</string>
     <string name="submit_station_success_message">Ваш предлог радио-станице је успешно послат. Станица ће бити проверена од стране администратора пре него што буде доступна свим корисницима.</string>
@@ -746,4 +746,26 @@
     <string name="community_msg_telegram_opened">Отворена је званична Telegram група – Dare World Radio.</string>
     <string name="community_msg_whatsapp_opened">Отворена је званична WhatsApp група – Dare World Radio.</string>
     <string name="community_err_open_failed">Није могуће отворити линк групе. Проверите да ли имате инсталиран Telegram, WhatsApp или интернет прегледач.</string>
+
+    <!-- 3.7.2 Simplified Station Submission & Admin Catalog Delete/Restore -->
+    <string name="submit_field_quality">Квалитет стрима (опционо, нпр. MP3 128 kbps)</string>
+    <string name="submit_btn_check_stream">Провери стрим</string>
+    <string name="submit_btn_preview_audio">Преслушај стрим</string>
+    <string name="submit_btn_stop_preview">Заустави преслушавање</string>
+    <string name="submit_msg_checking_stream">Проверавам линк, квалитет стрима и могуће дупликате…</string>
+    <string name="submit_msg_no_duplicate">Станица није пронађена као дупликат у каталогу.</string>
+    <string name="submit_msg_sending">Слање предлога администратору…</string>
+    <string name="submit_msg_email_success">Предлог је припремљен за слање администратору (dare.tadija@gmail.com). Потврдите слање у програму за е-пошту — GitHub налог није потребан.</string>
+    <string name="submit_msg_direct_success">Предлог је успешно послат администратору на одобравање! Ознака: %1$s</string>
+    <string name="submit_msg_preview_playing">Преслушавање стрима је покренуто.</string>
+    <string name="submit_msg_preview_stopped">Преслушавање стрима је заустављено.</string>
+    <string name="submit_msg_quality_detected">Препознат квалитет стрима: %1$s</string>
+    <string name="submit_warn_duplicate_found">Упозорење: Слична станица већ постоји у каталогу — %1$s (%2$s).</string>
+    <string name="admin_menu_delete_shared_catalog">Обриши радио-станицу из заједничког каталога</string>
+    <string name="admin_confirm_delete_station">Да ли сте сигурни да желите да уклоните радио-станицу \"%1$s\" из заједничког каталога? Станица ће бити архивирана и моћи ће да се врати.</string>
+    <string name="admin_tab_submissions">Предлози станица</string>
+    <string name="admin_tab_archived">Архивиране станице</string>
+    <string name="admin_btn_approve_station">Одобри станицу</string>
+    <string name="admin_btn_delete_duplicate">Обриши дупликат</string>
+    <string name="admin_btn_restore_station">Врати станицу</string>
 </resources>

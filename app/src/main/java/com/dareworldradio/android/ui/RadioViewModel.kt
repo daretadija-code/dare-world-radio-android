@@ -148,6 +148,9 @@ data class RadioScreenState(
     val stationSubmissions: List<GitHubStationSubmission> = emptyList(),
     val isLoadingSubmissions: Boolean = false,
     val submissionsError: String? = null,
+    val isAdminAuthenticated: Boolean = false,
+    val adminLoginName: String = "",
+    val pendingAdminDeleteStation: RadioStation? = null,
     val liveAnnouncement: String = "",
     val announcementId: Long = 0L,
 ) {
@@ -755,6 +758,119 @@ class RadioViewModel(
                 catalogUrls.any { GitHubSubmissionClient.normalizeStreamUrl(it) == normTarget }
             }
             onResult(probe, isDuplicate)
+        }
+    }
+
+    fun previewStreamUrl(url: String, name: String) {
+        val clean = url.trim()
+        if (clean.isBlank()) return
+        val tempStation = RadioStation(
+            stationUuid = "dwr-preview-temp",
+            name = name.trim().ifBlank { "Preview" },
+            streamUrl = clean,
+            resolvedUrl = clean,
+            isHls = clean.contains(".m3u8", ignoreCase = true),
+            source = "preview",
+        )
+        playerController.playStation(tempStation, listOf(tempStation))
+    }
+
+    fun stopPreviewStream() {
+        playerController.stop()
+    }
+
+    fun checkDraftStreamAndDuplicate(
+        stationName: String,
+        streamUrl: String,
+        onResult: (com.dareworldradio.android.data.remote.StreamProbeAnalysis, RadioStation?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val probe = GitHubSubmissionClient.probeStreamDetailed(streamUrl)
+            val normTarget = GitHubSubmissionClient.normalizeStreamUrl(streamUrl)
+            var existing: RadioStation? = null
+            if (normTarget.isNotEmpty()) {
+                val catalogUrls = runCatching { catalogRepository.getAllStreamUrls() }.getOrDefault(emptySet())
+                if (catalogUrls.any { GitHubSubmissionClient.normalizeStreamUrl(it) == normTarget }) {
+                    val byName = if (stationName.trim().length >= 2) {
+                        runCatching { catalogRepository.searchStations(stationName.trim(), SearchScope.NAME, 5) }
+                            .getOrDefault(emptyList())
+                            .firstOrNull { GitHubSubmissionClient.normalizeStreamUrl(it.effectiveStreamUrl) == normTarget }
+                    } else null
+                    existing = byName ?: RadioStation(
+                        stationUuid = "duplicate-url",
+                        name = stationName.trim().ifBlank { streamUrl },
+                        streamUrl = streamUrl,
+                        resolvedUrl = streamUrl,
+                    )
+                }
+            }
+            if (existing == null && stationName.trim().length >= 2) {
+                val matches = runCatching {
+                    catalogRepository.searchStations(stationName.trim(), SearchScope.NAME, 10)
+                }.getOrDefault(emptyList())
+                existing = matches.firstOrNull { it.name.trim().equals(stationName.trim(), ignoreCase = true) }
+            }
+            onResult(probe, existing)
+        }
+    }
+
+    fun refreshAdminAuthState(context: android.content.Context) {
+        viewModelScope.launch {
+            val prefs = context.getSharedPreferences("dwr_admin_session_private", android.content.Context.MODE_PRIVATE)
+            val saved = prefs.getString("verified_owner_token", "").orEmpty().trim()
+            if (saved.length < 12) {
+                _uiState.update { it.copy(isAdminAuthenticated = false, adminLoginName = "") }
+                return@launch
+            }
+            val auth = com.dareworldradio.android.data.remote.StationProblemReportClient.authenticateAdmin(saved)
+            if (auth.isAuthenticated) {
+                _uiState.update { it.copy(isAdminAuthenticated = true, adminLoginName = auth.adminLogin) }
+            } else {
+                prefs.edit().remove("verified_owner_token").apply()
+                _uiState.update { it.copy(isAdminAuthenticated = false, adminLoginName = "") }
+            }
+        }
+    }
+
+    fun requestAdminDeleteStation(station: RadioStation) {
+        if (!_uiState.value.isAdminAuthenticated) return
+        _uiState.update { it.copy(pendingAdminDeleteStation = station) }
+    }
+
+    fun dismissAdminDeleteStation() {
+        _uiState.update { it.copy(pendingAdminDeleteStation = null) }
+    }
+
+    fun confirmAdminDeleteStation(
+        context: android.content.Context,
+        onResult: (Boolean, String) -> Unit,
+    ) {
+        val target = _uiState.value.pendingAdminDeleteStation ?: return
+        _uiState.update { it.copy(pendingAdminDeleteStation = null) }
+        viewModelScope.launch {
+            val prefs = context.getSharedPreferences("dwr_admin_session_private", android.content.Context.MODE_PRIVATE)
+            val token = prefs.getString("verified_owner_token", "").orEmpty().trim()
+            val login = _uiState.value.adminLoginName
+            val res = com.dareworldradio.android.data.remote.StationProblemReportClient.archiveDeleteStationFromSharedCatalog(
+                station = target,
+                verifiedAdminToken = token,
+                verifiedAdminLogin = login,
+            )
+            if (res.success) {
+                applyLocalAdminCatalogPatch(upsertStation = null, removeUuid = target.stationUuid)
+            }
+            postAnnouncement(res.message)
+            onResult(res.success, res.message)
+        }
+    }
+
+    fun applyLocalAdminCatalogPatch(upsertStation: RadioStation? = null, removeUuid: String? = null) {
+        viewModelScope.launch {
+            catalogRepository.applyLocalAdminPatch(upsertStation = upsertStation, removeUuid = removeUuid)
+            val stats = catalogRepository.getCatalogStats()
+            val current = _uiState.value
+            _uiState.update { it.copy(catalogStats = stats) }
+            launchFolderLoad(current.currentFolder, current.browseFilter, current.folderFilterQuery)
         }
     }
 

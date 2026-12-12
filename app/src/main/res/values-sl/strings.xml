@@ -428,10 +428,10 @@
     <string name="announce_favorite_restored">Postaja %1$s je bila obnovljena med priljubljene.</string>
     <string name="announce_deleted_favorite_purged">Postaja %1$s je bila trajno izbrisana iz zgodovine.</string>
 
-    <string name="submit_station_title">Predlagaj novo radijsko postajo</string>
+    <string name="submit_station_title">Dodaj radijsko postajo</string>
     <string name="submit_station_preview_title">Pregled predloga pred pošiljanjem</string>
     <string name="submit_station_sent_title">Predlog poslan</string>
-    <string name="submit_station_intro">Vnesite podatke o radijski postaji. Predlog se bo odprl v uradnem obrazcu GitHub v pregled skrbniku.</string>
+    <string name="submit_station_intro">Izpolnite osnovne podatke o postaji, preverite ali poslušajte tok in tapnite Pošlji predlog. Račun GitHub ni potreben — predlog gre neposredno skrbniku v odobritev.</string>
     <string name="submit_station_preview_hint">Pred potrditvijo preverite vnesene podatke:</string>
     <string name="submit_station_github_finish_note">V brskalniku kliknite Submit new issue, da dokončate oddajo na GitHub.</string>
     <string name="submit_station_success_message">Vaš predlog radijske postaje je bil uspešno poslan. Skrbnik bo postajo preveril, preden bo na voljo vsem uporabnikom.</string>
@@ -746,4 +746,26 @@
     <string name="community_msg_telegram_opened">Odprta je uradna skupina Telegram – Dare World Radio.</string>
     <string name="community_msg_whatsapp_opened">Odprta je uradna skupina WhatsApp – Dare World Radio.</string>
     <string name="community_err_open_failed">Povezave skupine ni bilo mogoče odpreti. Preverite, ali imate nameščen Telegram, WhatsApp ali spletni brskalnik.</string>
+
+    <!-- 3.7.2 Simplified Station Submission & Admin Catalog Delete/Restore -->
+    <string name="submit_field_quality">Kakovost toka (izbirno, npr. MP3 128 kbps)</string>
+    <string name="submit_btn_check_stream">Preveri tok</string>
+    <string name="submit_btn_preview_audio">Poslušaj tok</string>
+    <string name="submit_btn_stop_preview">Ustavi predogled</string>
+    <string name="submit_msg_checking_stream">Preverjam povezavo, kakovost toka in dvojnike…</string>
+    <string name="submit_msg_no_duplicate">Postaja ni bila najdena kot dvojnik v katalogu.</string>
+    <string name="submit_msg_sending">Pošiljanje predloga skrbniku…</string>
+    <string name="submit_msg_email_success">Predlog je pripravljen za pošiljanje skrbniku (dare.tadija@gmail.com). Potrdite pošiljanje v e-pošti — račun GitHub ni potreben.</string>
+    <string name="submit_msg_direct_success">Predlog je bil uspešno poslan skrbniku v odobritev! Oznaka: %1$s</string>
+    <string name="submit_msg_preview_playing">Predogled toka je začet.</string>
+    <string name="submit_msg_preview_stopped">Predogled toka je ustavljen.</string>
+    <string name="submit_msg_quality_detected">Zaznana kakovost toka: %1$s</string>
+    <string name="submit_warn_duplicate_found">Opozorilo: Podobna postaja že obstaja v katalogu — %1$s (%2$s).</string>
+    <string name="admin_menu_delete_shared_catalog">Izbriši radijsko postajo iz skupnega kataloga</string>
+    <string name="admin_confirm_delete_station">Ali ste prepričani, da želite odstraniti postajo \"%1$s\" iz skupnega kataloga? Postaja bo arhivirana in jo bo mogoče obnoviti.</string>
+    <string name="admin_tab_submissions">Predlogi postaj</string>
+    <string name="admin_tab_archived">Arhivirane postaje</string>
+    <string name="admin_btn_approve_station">Odobri postajo</string>
+    <string name="admin_btn_delete_duplicate">Izbriši dvojnik</string>
+    <string name="admin_btn_restore_station">Obnovi postajo</string>
 </resources>
