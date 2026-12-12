@@ -596,8 +596,8 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.7.0) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.7.0")
+        // 3. Verify latest release (3.7.1) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.7.1")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -607,7 +607,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.7.0").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_3.7.1").assertExists()
 
         // 3b. Verify 3.7.0 Copy buttons ("Kopiraj šta je novo" & "Kopiraj istoriju svih verzija") are visible & clickable
         composeRule.onNodeWithTag("whats_new_copy_current_btn").performScrollTo().assertIsDisplayed().performClick()
@@ -638,5 +638,23 @@ class MainActivityLaunchAndAccessibilityTest {
             "Settings hub item must NOT duplicate merged Text with redundant contentDescription",
             whatsNewCat.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
+
+        // 7. Open 3.7.1 "Naša zajednica" (Our Community) section and verify TalkBack accessibility
+        val communityCat = composeRule.onNodeWithTag("settings_cat_community")
+        communityCat.performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("community_welcome_text").performScrollTo().assertIsDisplayed()
+        val telegramBtn = composeRule.onNodeWithTag("community_btn_telegram")
+        val whatsappBtn = composeRule.onNodeWithTag("community_btn_whatsapp")
+        telegramBtn.performScrollTo().assertIsDisplayed()
+        whatsappBtn.performScrollTo().assertIsDisplayed()
+        assertTrue(
+            "Telegram community button must expose TalkBack contentDescription",
+            telegramBtn.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
+        )
+        assertTrue(
+            "WhatsApp community button must expose TalkBack contentDescription",
+            whatsappBtn.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
+        )
+        composeRule.onNodeWithTag("settings_back_button").performClick()
     }
 }

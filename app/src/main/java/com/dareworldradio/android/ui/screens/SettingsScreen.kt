@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Language
@@ -120,6 +121,7 @@ import com.dareworldradio.android.ui.accessibility.PluralFormatter
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
+import com.dareworldradio.android.ui.community.CommunityLinks
 import com.dareworldradio.android.ui.components.formatDurationSeconds
 import com.dareworldradio.android.ui.components.formatLocalizedUpdateError
 import com.dareworldradio.android.ui.components.formatUpdateDate
@@ -138,6 +140,7 @@ enum class SettingsCategory {
     SUBMIT_STATIONS,
     ADMIN_PROPOSALS,
     WHATS_NEW,
+    COMMUNITY,
     ABOUT_APP,
     ABOUT_AUTHOR,
 }
@@ -1274,6 +1277,10 @@ fun SettingsScreen(
                 )
             }
 
+            SettingsCategory.COMMUNITY -> {
+                CommunityCategoryContent()
+            }
+
             SettingsCategory.ABOUT_AUTHOR -> {
                 Text(
                     text = stringResource(R.string.app_author),
@@ -1299,6 +1306,15 @@ fun SettingsScreen(
                         .accessibleFocusRing(),
                 ) {
                     Text(stringResource(R.string.about_author_telegram))
+                }
+                OutlinedButton(
+                    onClick = { activeCategoryName = SettingsCategory.COMMUNITY.name },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.settings_cat_community))
                 }
             }
         }
@@ -1350,6 +1366,11 @@ private fun SettingsHubScreen(
                 SettingsCategory.WHATS_NEW,
                 Icons.Rounded.NewReleases,
                 stringResource(R.string.settings_cat_whats_new_sub, BuildConfig.VERSION_NAME),
+            ),
+            Triple(
+                SettingsCategory.COMMUNITY,
+                Icons.Rounded.Groups,
+                stringResource(R.string.settings_cat_community_sub),
             ),
             Triple(SettingsCategory.ABOUT_APP, Icons.Rounded.Info, stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)),
             Triple(SettingsCategory.ABOUT_AUTHOR, Icons.Rounded.Person, stringResource(R.string.app_author)),
@@ -2163,6 +2184,7 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.SUBMIT_STATIONS -> stringResource(R.string.settings_cat_submit)
     SettingsCategory.ADMIN_PROPOSALS -> stringResource(R.string.settings_cat_admin_proposals)
     SettingsCategory.WHATS_NEW -> stringResource(R.string.settings_cat_whats_new)
+    SettingsCategory.COMMUNITY -> stringResource(R.string.settings_cat_community)
     SettingsCategory.ABOUT_APP -> stringResource(R.string.settings_cat_about_app)
     SettingsCategory.ABOUT_AUTHOR -> stringResource(R.string.settings_cat_about_author)
 }
@@ -2263,5 +2285,92 @@ private fun AccessibleSwitchRow(
             }
         }
         Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun CommunityCategoryContent() {
+    val context = LocalContext.current
+    val view = LocalView.current
+    var statusMessage by rememberSaveable { mutableStateOf("") }
+
+    val telegramA11y = stringResource(R.string.community_a11y_telegram)
+    val whatsappA11y = stringResource(R.string.community_a11y_whatsapp)
+    val msgTelegramOpened = stringResource(R.string.community_msg_telegram_opened)
+    val msgWhatsAppOpened = stringResource(R.string.community_msg_whatsapp_opened)
+    val msgOpenFailed = stringResource(R.string.community_err_open_failed)
+
+    Text(
+        text = stringResource(R.string.community_heading),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.accessibleHeading(),
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Text(
+            text = stringResource(R.string.community_welcome_text),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .padding(16.dp)
+                .testTag("community_welcome_text"),
+        )
+    }
+
+    SectionHeading(stringResource(R.string.community_groups_header))
+
+    Button(
+        onClick = {
+            val opened = CommunityLinks.openTelegramGroup(context)
+            val feedback = if (opened) msgTelegramOpened else msgOpenFailed
+            statusMessage = feedback
+            view.announceForAccessibility(feedback)
+            Toast.makeText(context, feedback, Toast.LENGTH_SHORT).show()
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("community_btn_telegram")
+            .accessibleFocusRing()
+            .semantics { contentDescription = telegramA11y },
+    ) {
+        Text(stringResource(R.string.community_btn_telegram))
+    }
+
+    Button(
+        onClick = {
+            val opened = CommunityLinks.openWhatsAppGroup(context)
+            val feedback = if (opened) msgWhatsAppOpened else msgOpenFailed
+            statusMessage = feedback
+            view.announceForAccessibility(feedback)
+            Toast.makeText(context, feedback, Toast.LENGTH_SHORT).show()
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("community_btn_whatsapp")
+            .accessibleFocusRing()
+            .semantics { contentDescription = whatsappA11y },
+    ) {
+        Text(stringResource(R.string.community_btn_whatsapp))
+    }
+
+    Text(
+        text = stringResource(R.string.community_open_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    if (statusMessage.isNotEmpty()) {
+        Text(
+            text = statusMessage,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.politeLiveRegion(),
+        )
     }
 }

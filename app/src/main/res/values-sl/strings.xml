@@ -733,4 +733,17 @@
     <string name="whats_new_btn_copy_sec_fixed">Kopiraj: Kaj je popravljeno</string>
     <string name="whats_new_btn_copy_sec_changed">Kopiraj: Kaj je spremenjeno</string>
     <string name="whats_new_msg_copied">Vsebina je bila uspešno kopirana.</string>
+    <string name="settings_cat_community">Naša skupnost</string>
+    <string name="settings_cat_community_sub">Uradni skupini Telegram in WhatsApp</string>
+    <string name="community_heading">Naša skupnost</string>
+    <string name="community_welcome_text">Dobrodošli v uradni skupnosti Dare World Radio!\nNaši skupini na Telegramu in WhatsAppu sta namenjeni vsem uporabnikom in ljubiteljem programa, ne le preizkuševalcem.\nV njih lahko spremljate najnovejše novice, posodobitve za Windows in Android, predlagate nove radijske postaje, prijavljate napake, predlagate izboljšave in izmenjujete izkušnje z drugimi uporabniki.\nVsi ste dobrodošli, ne glede na to, katero različico programa uporabljate!</string>
+    <string name="community_groups_header">Uradne skupine skupnosti</string>
+    <string name="community_btn_telegram">✈️ Uradna skupina Telegram – Dare World Radio</string>
+    <string name="community_btn_whatsapp">💬 Uradna skupina WhatsApp – Dare World Radio</string>
+    <string name="community_a11y_telegram">Uradna skupina Telegram – Dare World Radio. Odpre skupino v aplikaciji Telegram ali spletnem brskalniku.</string>
+    <string name="community_a11y_whatsapp">Uradna skupina WhatsApp – Dare World Radio. Odpre skupino v aplikaciji WhatsApp ali spletnem brskalniku.</string>
+    <string name="community_open_hint">S klikom na gumb se izbrana skupina odpre v aplikaciji Telegram ali WhatsApp oziroma v spletnem brskalniku, če aplikacija ni nameščena.</string>
+    <string name="community_msg_telegram_opened">Odprta je uradna skupina Telegram – Dare World Radio.</string>
+    <string name="community_msg_whatsapp_opened">Odprta je uradna skupina WhatsApp – Dare World Radio.</string>
+    <string name="community_err_open_failed">Povezave skupine ni bilo mogoče odpreti. Preverite, ali imate nameščen Telegram, WhatsApp ali spletni brskalnik.</string>
 </resources>

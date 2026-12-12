@@ -1,15 +1,23 @@
-# Dare World Radio 3.7.0 (Android)
+# Dare World Radio 3.7.1 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.7.0 (`versionCode = 30700`, usklađeno sa Windows verzijom `3.7.0`)  
+**Verzija:** 3.7.1 (`versionCode = 30701`, usklađeno sa Windows verzijom `3.7.1`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
+**Zvanična zajednica:** [Telegram grupa](https://t.me/+ytDHHPW48pRjMThk) | [WhatsApp grupa](https://chat.whatsapp.com/FrdnigqhG9f3KFZfP42CTi)  
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
 
-## Novine u verziji 3.7.0
+## Novine u verziji 3.7.1
+
+- **Nova sekcija „Naša zajednica“ (Telegram i WhatsApp grupe):**
+  - Dodata pristupačna sekcija **Naša zajednica** u *Podešavanjima* (sa prečicom iz *O autoru*), namenjena svim korisnicima i ljubiteljima programa za praćenje novosti, ažuriranja, predlaganje stanica, prijavu grešaka i razmenu iskustava.
+  - Direktno pridruživanje **✈️ Zvaničnoj Telegram grupi – Dare World Radio** (`https://t.me/+ytDHHPW48pRjMThk`) i **💬 Zvaničnoj WhatsApp grupi – Dare World Radio** (`https://chat.whatsapp.com/FrdnigqhG9f3KFZfP42CTi`) — automatski otvara Telegram/WhatsApp aplikaciju ako je instalirana, ili internet pregledač ako nije, uz potpunu **TalkBack** podršku i govornu potvrdu.
+- **GNU GPL-3.0-only licenca i zaštita autorskih prava:** dodati `LICENSE`, `COPYRIGHT`, `NOTICE`, `.github/CODEOWNERS`, autorska zaglavlja u izvornom kodu i GitHub zaštita grane `main` i tagova.
+
+## Novine iz verzije 3.7.0
 
 - **Očišćen jedinstveni centralni katalog (`63.165` stanica, `234` države, `3.746` gradova — identičan SHA-256 sa Windows verzijom):** uklonjeno 159 potvrđenih duplikata (uključujući duplikate *OK Radija* u Srbiji), ispravljene 44 stanice (+ 77 novih stanica iz EX_YU_radio_stanice.7z) i proveren paket od 34 makedonske radio-stanice bez dodavanja neispravnih strimova.
 - **Prijavljivanje problema sa radio-stanicama (`Prijavi problem sa stanicom`):** pristupačan dijalog iz kontekstnog menija i TalkBack prilagođenih radnji na svakoj stanici za svih 8 vrsta problema i predlaganje ispravki (naziv, grad, država, URL strima).

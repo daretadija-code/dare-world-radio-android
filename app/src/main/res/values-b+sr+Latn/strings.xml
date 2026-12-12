@@ -733,4 +733,17 @@
     <string name="whats_new_btn_copy_sec_fixed">Kopiraj: Šta je popravljeno</string>
     <string name="whats_new_btn_copy_sec_changed">Kopiraj: Šta je izmenjeno</string>
     <string name="whats_new_msg_copied">Sadržaj je uspešno kopiran.</string>
+    <string name="settings_cat_community">Naša zajednica</string>
+    <string name="settings_cat_community_sub">Zvanične Telegram i WhatsApp grupe</string>
+    <string name="community_heading">Naša zajednica</string>
+    <string name="community_welcome_text">Dobro došli u zvaničnu zajednicu Dare World Radio!\nNaše Telegram i WhatsApp grupe namenjene su svim korisnicima i ljubiteljima programa, a ne samo testerima.\nU njima možete pratiti najnovije vesti, ažuriranja za Windows i Android, predlagati nove radio-stanice, prijavljivati greške, predlagati poboljšanja i razmenjivati iskustva sa drugim korisnicima.\nSvi ste dobrodošli, bez obzira na to koju verziju programa koristite!</string>
+    <string name="community_groups_header">Zvanične grupe zajednice</string>
+    <string name="community_btn_telegram">✈️ Zvanična Telegram grupa – Dare World Radio</string>
+    <string name="community_btn_whatsapp">💬 Zvanična WhatsApp grupa – Dare World Radio</string>
+    <string name="community_a11y_telegram">Zvanična Telegram grupa – Dare World Radio. Otvara grupu u Telegramu ili internet pregledaču.</string>
+    <string name="community_a11y_whatsapp">Zvanična WhatsApp grupa – Dare World Radio. Otvara grupu u WhatsApp-u ili internet pregledaču.</string>
+    <string name="community_open_hint">Klikom na odgovarajuću opciju otvara se izabrana grupa u Telegramu ili WhatsApp-u, odnosno u internet pregledaču ako odgovarajuća aplikacija nije instalirana.</string>
+    <string name="community_msg_telegram_opened">Otvorena je zvanična Telegram grupa – Dare World Radio.</string>
+    <string name="community_msg_whatsapp_opened">Otvorena je zvanična WhatsApp grupa – Dare World Radio.</string>
+    <string name="community_err_open_failed">Nije moguće otvoriti link grupe. Proverite da li imate instaliran Telegram, WhatsApp ili internet pregledač.</string>
 </resources>

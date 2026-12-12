@@ -733,4 +733,17 @@
     <string name="whats_new_btn_copy_sec_fixed">Copy: What\'s Fixed</string>
     <string name="whats_new_btn_copy_sec_changed">Copy: What\'s Changed</string>
     <string name="whats_new_msg_copied">Content copied successfully.</string>
+    <string name="settings_cat_community">Our Community</string>
+    <string name="settings_cat_community_sub">Join our official Telegram and WhatsApp groups</string>
+    <string name="community_heading">Our Community</string>
+    <string name="community_welcome_text">Welcome to the official Dare World Radio community!\nOur Telegram and WhatsApp groups are open to all users and fans of the app, not just testers.\nHere you can follow the latest news, Windows and Android updates, suggest new radio stations, report bugs, propose improvements, and share experiences with other users.\nEveryone is welcome, regardless of which version of the program you use!</string>
+    <string name="community_groups_header">Official Community Groups</string>
+    <string name="community_btn_telegram">✈️ Official Telegram Group – Dare World Radio</string>
+    <string name="community_btn_whatsapp">💬 Official WhatsApp Group – Dare World Radio</string>
+    <string name="community_a11y_telegram">Official Telegram Group – Dare World Radio. Opens in Telegram or your web browser.</string>
+    <string name="community_a11y_whatsapp">Official WhatsApp Group – Dare World Radio. Opens in WhatsApp or your web browser.</string>
+    <string name="community_open_hint">Tapping a button opens the chosen group in Telegram or WhatsApp, or in your web browser if the app is not installed.</string>
+    <string name="community_msg_telegram_opened">Opened the official Dare World Radio Telegram group.</string>
+    <string name="community_msg_whatsapp_opened">Opened the official Dare World Radio WhatsApp group.</string>
+    <string name="community_err_open_failed">Could not open the group link. Please install Telegram, WhatsApp, or a web browser and try again.</string>
 </resources>

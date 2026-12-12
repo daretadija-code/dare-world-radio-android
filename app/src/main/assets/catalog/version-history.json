@@ -1,8 +1,50 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-11T18:50:00Z",
-    "latestVersion":  "3.7.0",
+    "updatedAtUtc":  "2026-12-12T11:25:11Z",
+    "latestVersion":  "3.7.1",
     "releases":  [
+                     {
+                         "version":  "3.7.1",
+                         "releaseDate":  "2026-12-12",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Naša zajednica (Telegram i WhatsApp grupe) i GPL-3.0 zaštita autorskih prava",
+                                       "en":  "Our Community (Telegram \u0026 WhatsApp groups) and GPL-3.0 copyright protection"
+                                   },
+                         "summary":  {
+                                         "sr":  "Verzija 3.7.1 uvodi novu pristupačnu sekciju „Naša zajednica“ na Windowsu i Androidu sa direktnim pristupom zvaničnim Telegram i WhatsApp grupama Dare World Radio za sve korisnike i ljubitelje programa, uz usklađenu GNU GPL-3.0-only licencu i zaštitu autorskih prava.",
+                                         "en":  "Version 3.7.1 introduces a new accessible Our Community section on Windows and Android with direct access to the official Dare World Radio Telegram and WhatsApp groups for all users and fans, alongside unified GNU GPL-3.0-only licensing and copyright protection."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nova sekcija „Naša zajednica“ na Windowsu i Androidu sa jasnim objašnjenjem za sve korisnike i direktnim linkovima ka zvaničnoj Telegram grupi i zvaničnoj WhatsApp grupi programa Dare World Radio (otvaranje u odgovarajućoj aplikaciji ili internet pregledaču).",
+                                             "en":  "New Our Community section on Windows and Android with a clear welcome message for all users and direct buttons to join the official Dare World Radio Telegram and WhatsApp groups (opening in the native app or default web browser)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Potpuna pristupačnost prozora „Naša zajednica“ za NVDA, JAWS i Windows Narator: čitljiv opis sa fokusom tastature, jasni nazivi i opisi dugmadi za Telegram i WhatsApp, najava otvaranja linka i brz pristup iz glavnog menija i prozora „O programu“.",
+                                             "en":  "Full NVDA, JAWS, and Windows Narrator accessibility in the Our Community window: keyboard-focusable welcome message, clear accessible button names and help text for Telegram and WhatsApp, live status announcements, and quick access from both the main menu and About dialog."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Potpuna TalkBack pristupačnost sekcije „Naša zajednica“ u Podešavanjima, pametno otvaranje zvaničnih Telegram i WhatsApp aplikacija uz automatski prelazak na pregledač kada aplikacija nije instalirana i govorna potvrda akcije.",
+                                             "en":  "Full TalkBack accessibility in the Settings Our Community screen, smart launching of the native Telegram and WhatsApp apps with automatic browser fallback when not installed, and spoken action confirmation."
+                                         },
+                                         {
+                                             "category":  "changed",
+                                             "platform":  "both",
+                                             "sr":  "Uvedena zvanična licenca GNU GPL-3.0-only (LICENSE, COPYRIGHT, NOTICE), autorska zaglavlja Darko Tadić – Dare u izvornim fajlovima, usklađeni tekstovi licence na svih 18 jezika i zaštita glavnih GitHub grana i tagova.",
+                                             "en":  "Adopted official GNU GPL-3.0-only licensing (LICENSE, COPYRIGHT, NOTICE), added Darko Tadić – Dare copyright headers across source files, aligned all 18 localized license notices, and enabled GitHub branch and release tag protection."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.7.0",
                          "releaseDate":  "2026-12-11",
@@ -22,8 +64,8 @@
                                          {
                                              "category":  "fixed",
                                              "platform":  "both",
-                                             "sr":  "Detaljna revizija zajedničkog centralnog kataloga (Windows + Android): uklonjeno 159 potvrđenih duplikata (uključujući 2 potvrđena duplikata OK Radija u Srbiji i 1 duplikat OK Radio Boem, uz očuvanje posebnih stanica OK Radio Prelo i OK Radio Plus), ispravljene 44 stanice (uključujući Klik FM Kula -> Kula / Srbija sa zvaničnim strimom) i obrađena kompletna arhiva EX_YU_radio_stanice.7z (1.368 fajlova) uz dodavanje 77 novih uživo potvrđenih radio-stanica.",
-                                             "en":  "Comprehensive shared central catalog audit (Windows + Android): removed 159 confirmed duplicates (including 2 confirmed duplicates of OK Radio in Serbia and 1 of OK Radio Boem while preserving distinct OK Radio Prelo and OK Radio Plus stations), fixed 44 stations (including Klik FM Kula -> Kula / Serbia with its verified official stream), and audited the full 1,368-file EX_YU_radio_stanice.7z archive adding 77 newly live-verified stations."
+                                             "sr":  "Detaljna revizija zajedničkog centralnog kataloga (Windows + Android): uklonjeno 159 potvrđenih duplikata (uključujući 2 potvrđena duplikata OK Radija u Srbiji i 1 duplikat OK Radio Boem, uz očuvanje posebnih stanica OK Radio Prelo i OK Radio Plus), ispravljene 44 stanice (uključujući Klik FM Kula -\u003e Kula / Srbija sa zvaničnim strimom) i obrađena kompletna arhiva EX_YU_radio_stanice.7z (1.368 fajlova) uz dodavanje 77 novih uživo potvrđenih radio-stanica.",
+                                             "en":  "Comprehensive shared central catalog audit (Windows + Android): removed 159 confirmed duplicates (including 2 confirmed duplicates of OK Radio in Serbia and 1 of OK Radio Boem while preserving distinct OK Radio Prelo and OK Radio Plus stations), fixed 44 stations (including Klik FM Kula -\u003e Kula / Serbia with its verified official stream), and audited the full 1,368-file EX_YU_radio_stanice.7z archive adding 77 newly live-verified stations."
                                          },
                                          {
                                              "category":  "added",

@@ -188,8 +188,10 @@ class Version370AndroidTests {
         ).first { it.exists() }
 
         val releases = VersionHistoryRepository.parseJson(file.readText(Charsets.UTF_8))
-        assertEquals("3.7.0", releases[0].version)
-        assertEquals("3.6.0", releases[1].version)
+        val rel370 = releases.first { it.version == "3.7.0" }
+        val rel360 = releases.first { it.version == "3.6.0" }
+        assertEquals("3.7.0", rel370.version)
+        assertEquals("3.6.0", rel360.version)
 
         val labels = VersionHistoryRepository.CopyLabels(
             allVersionsHeading = "Sve verzije",
@@ -203,7 +205,7 @@ class Version370AndroidTests {
         )
 
         val single = VersionHistoryRepository.formatSingleVersionForCopy(
-            releases[0],
+            rel370,
             VersionPlatformFilter.ALL,
             "sr-Latn",
             labels,
@@ -219,12 +221,13 @@ class Version370AndroidTests {
             "sr-Latn",
             labels,
         )
+        assertTrue(all.contains("Dare World Radio 3.7.1"))
         assertTrue(all.contains("Dare World Radio 3.7.0"))
         assertTrue(all.contains("Dare World Radio 3.6.0"))
         assertTrue(all.contains("Dare World Radio 2.0.0"))
 
         val fixedOnly = VersionHistoryRepository.formatSectionForCopy(
-            releases[0],
+            rel370,
             "fixed",
             VersionPlatformFilter.ALL,
             "sr-Latn",

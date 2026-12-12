@@ -733,4 +733,17 @@
     <string name="whats_new_btn_copy_sec_fixed">Копирај: Шта је поправљено</string>
     <string name="whats_new_btn_copy_sec_changed">Копирај: Шта је измењено</string>
     <string name="whats_new_msg_copied">Садржај је успешно копиран.</string>
+    <string name="settings_cat_community">Наша заједница</string>
+    <string name="settings_cat_community_sub">Званичне Telegram и WhatsApp групе</string>
+    <string name="community_heading">Наша заједница</string>
+    <string name="community_welcome_text">Добро дошли у званичну заједницу Dare World Radio!\nНаше Telegram и WhatsApp групе намењене су свим корисницима и љубитељима програма, а не само тестерима.\nУ њима можете пратити најновије вести, ажурирања за Windows и Android, предлагати нове радио-станице, пријављивати грешке, предлагати побољшања и размењивати искуства са другим корисницима.\nСви сте добродошли, без обзира на то коју верзију програма користите!</string>
+    <string name="community_groups_header">Званичне групе заједнице</string>
+    <string name="community_btn_telegram">✈️ Званична Telegram група – Dare World Radio</string>
+    <string name="community_btn_whatsapp">💬 Званична WhatsApp група – Dare World Radio</string>
+    <string name="community_a11y_telegram">Званична Telegram група – Dare World Radio. Отвара групу у Telegram-у или интернет прегледачу.</string>
+    <string name="community_a11y_whatsapp">Званична WhatsApp група – Dare World Radio. Отвара групу у WhatsApp-у или интернет прегледачу.</string>
+    <string name="community_open_hint">Кликом на одговарајућу опцију отвара се изабрана група у Telegram-у или WhatsApp-у, односно у интернет прегледачу ако апликација није инсталирана.</string>
+    <string name="community_msg_telegram_opened">Отворена је званична Telegram група – Dare World Radio.</string>
+    <string name="community_msg_whatsapp_opened">Отворена је званична WhatsApp група – Dare World Radio.</string>
+    <string name="community_err_open_failed">Није могуће отворити линк групе. Проверите да ли имате инсталиран Telegram, WhatsApp или интернет прегледач.</string>
 </resources>

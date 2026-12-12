@@ -271,19 +271,21 @@ jobs:
 
           ## Šta je novo u verziji ${VERSION} (Srpski)
 
-          - **Detaljna revizija zajedničkog centralnog kataloga (63.088 stanica, identičan SHA-256 na Androidu i Windowsu):** uklonjeno 159 potvrđenih duplikata (uključujući 2 potvrđena duplikata *OK Radija* u Srbiji i 1 *OK Radio Boem*, uz očuvanje zasebnih stanica *OK Radio Prelo* i *OK Radio Plus*), ispravljene 43 stanice i provereno 34 makedonske radio-stanice bez dodavanja neispravnih strimova.
-          - **Prijavljivanje problema sa radio-stanicama:** nova pristupačna forma (*Prijavi problem sa stanicom*) iz kontekstnog menija i TalkBack prilagođenih radnji za svih 8 vrsta problema i predloge ispravki, uz jasnu potvrdu ili poruku o grešci ako nema interneta.
-          - **Centralni sistem prijava i zaštićeni administratorski pregled:** jedinstvena baza prijava za Android i Windows (`DWR-REP-#`), obaveštenja na `dare.tadija@gmail.com`, autentifikacija vlasnika za izmenu/odobravanje/odbijanje/rešavanje i trajna istorija obrade (`problem-reports-audit.json`).
-          - **Kopiranje izmena verzija u sekciji „Šta je novo“:** dugmad **„Kopiraj šta je novo“**, **„Kopiraj istoriju svih verzija“** i kopiranje pojedinačnih odeljaka uz TalkBack potvrdu **„Sadržaj je uspešno kopiran.“**.
+          - **Nova sekcija „Naša zajednica“ (Telegram i WhatsApp grupe):** direktan i potpuno pristupačan pristup zvaničnim zajednicama programa iz sekcije *Podešavanja -> Naša zajednica* za sve korisnike i ljubitelje programa (vesti, ažuriranja za Windows i Android, predlozi radio-stanica, prijave grešaka i razmena iskustava):
+            - ✈️ **Zvanična Telegram grupa – Dare World Radio:** https://t.me/+ytDHHPW48pRjMThk
+            - 💬 **Zvanična WhatsApp grupa – Dare World Radio:** https://chat.whatsapp.com/FrdnigqhG9f3KFZfP42CTi
+          - **Pametno otvaranje i TalkBack pristupačnost:** automatski otvara Telegram ili WhatsApp aplikaciju kada je instalirana, odnosno internet pregledač ako nije, uz jasne TalkBack opise i govornu potvrdu.
+          - **GNU GPL-3.0-only licenca i zaštita autorskih prava:** zvanična licenca otvorenog koda (`LICENSE`, `COPYRIGHT`, `NOTICE`) sa jasnim autorstvom **Darko Tadić – Dare** i očuvanim svim funkcionalnostima i zajedničkim katalogom od `63.165` stanica iz verzije `3.7.0`.
 
           ---
 
           ## What's New in ${VERSION} (English)
 
-          - **Comprehensive Shared Central Catalog Audit (63,088 stations, byte-identical SHA-256 with Windows):** removed 159 confirmed duplicates (including OK Radio duplicates in Serbia), fixed 43 stations, and live-audited 34 Macedonian station files without adding dead streams.
-          - **Station Problem Reporting:** accessible report form from station menus and TalkBack custom actions supporting all 8 problem types and proposed corrections with honest offline/error handling.
-          - **Central Problem Reporting & Authenticated Admin Review:** shared database across Android & Windows (`DWR-REP-#`), notifications to `dare.tadija@gmail.com`, owner-only authenticated review/edit/approve/reject/resolve actions, and permanent audit history.
-          - **One-Tap Version History Copy:** **Copy What's New**, **Copy Full Version History**, and per-section copy buttons with TalkBack confirmation.
+          - **New "Our Community" Section (Telegram & WhatsApp Groups):** accessible entry in *Settings -> Our Community* welcoming all users and fans to follow Windows & Android updates, suggest stations, report issues, and exchange experiences:
+            - ✈️ **Official Telegram Group – Dare World Radio:** https://t.me/+ytDHHPW48pRjMThk
+            - 💬 **Official WhatsApp Group – Dare World Radio:** https://chat.whatsapp.com/FrdnigqhG9f3KFZfP42CTi
+          - **Smart App Launching & TalkBack Accessibility:** opens the native Telegram or WhatsApp app when installed with automatic web browser fallback, complete with TalkBack labels and spoken feedback.
+          - **GNU GPL-3.0-only Licensing & Copyright Protection:** official open-source licensing (`LICENSE`, `COPYRIGHT`, `NOTICE`) attributing **Darko Tadić – Dare**, while preserving all features and the shared `63,165`-station catalog from `3.7.0`.
 
           ---
 
