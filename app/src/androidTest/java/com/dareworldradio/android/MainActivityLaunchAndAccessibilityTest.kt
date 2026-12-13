@@ -466,7 +466,7 @@ class MainActivityLaunchAndAccessibilityTest {
             }
             composeRule.onNodeWithTag("eq_reset_defaults_btn").performScrollTo().performClick()
             composeRule.onNodeWithTag("settings_back_button").performClick()
-            composeRule.onNodeWithTag("settings_cat_equalizer").assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_cat_equalizer").performScrollTo().assertIsDisplayed()
         } finally {
             // Restore clean defaults for subsequent tests
             runBlocking {
