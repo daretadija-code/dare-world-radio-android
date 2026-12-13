@@ -5,6 +5,9 @@
 
 package com.dareworldradio.android
 
+import com.dareworldradio.android.data.history.VersionHistoryRepository
+import com.dareworldradio.android.data.history.VersionPlatformFilter
+import com.dareworldradio.android.data.update.GitHubReleaseChecker
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.AudioOutputMode
 import com.dareworldradio.android.domain.model.EqualizerPreset
@@ -309,5 +312,48 @@ class RecordingAndFullCatalogNavigationTests {
                 assertTrue("Missing $k in $loc/strings.xml", xml.contains("name=\"$k\""))
             }
         }
+    }
+
+    @Test
+    fun versionHistory373AndroidDescriptionAndUpdateManifestChangelogWork() {
+        val historyFile = resolveRepoFile(
+            "src/main/assets/catalog/version-history.json",
+            "app/src/main/assets/catalog/version-history.json",
+        )
+        val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
+        val v373 = releases.first()
+        val v372 = releases[1]
+        assertEquals("3.7.3", v373.version)
+        assertEquals("3.7.2", v372.version)
+        assertTrue(v373.summarySr.isNotBlank())
+        assertTrue(v373.summarySr != v372.summarySr)
+        assertTrue(v373.platforms.contains("android"))
+
+        val androidEntries = VersionHistoryRepository.filterReleases(listOf(v373), VersionPlatformFilter.ANDROID)
+            .first().second
+        assertTrue("Expected >= 5 Android 3.7.3 changelog entries", androidEntries.size >= 5)
+        val combinedSr = androidEntries.joinToString("\n") { it.sr }
+        assertTrue(combinedSr.contains("snimanja", ignoreCase = true))
+        assertTrue(combinedSr.contains("07:00"))
+        assertTrue(combinedSr.contains("50"))
+        assertTrue(combinedSr.contains("Resetuj podešavanja"))
+        assertTrue(combinedSr.contains("TalkBack"))
+
+        // Verify update-manifest.json changelog field parses cleanly for rate-limit-free update dialog
+        val manifestJson = """
+            {
+              "version_name": "3.7.3",
+              "version_code": 30703,
+              "min_sdk": 26,
+              "application_id": "com.dareworldradio.android",
+              "apk_name": "Dare-World-Radio-3.7.3-Android.apk",
+              "apk_size_bytes": 19527775,
+              "apk_sha256": "7c2b0e3d9fc03f1aa42c84ce710f7f8b99787edb65dbe6a1755806857aee803f",
+              "changelog": "Kompletan sistem snimanja za Android 3.7.3"
+            }
+        """.trimIndent()
+        val parsed = GitHubReleaseChecker.parseUpdateManifest(manifestJson)
+        assertNotNull(parsed)
+        assertEquals("Kompletan sistem snimanja za Android 3.7.3", parsed!!.changelog)
     }
 }

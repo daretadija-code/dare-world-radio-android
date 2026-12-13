@@ -97,7 +97,7 @@ class GitHubReleaseChecker(
                                     tagName = tag,
                                     versionName = m.versionName,
                                     publishedAtUtc = m.publishedAtUtc,
-                                    changelog = "",
+                                    changelog = m.changelog,
                                     apkName = m.apkName,
                                     apkDownloadUrl = "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/download/$tag/${m.apkName}",
                                     apkSizeBytes = m.apkSizeBytes,
@@ -213,6 +213,7 @@ class GitHubReleaseChecker(
         var supportedAbis = emptyList<String>()
         var apkSize = candidate.apkSizeBytes
         var publishedAt = candidate.publishedAtUtc
+        var changelog = candidate.changelog
 
         fun applyManifest(manifest: UpdateManifestMetadata) {
             if (manifest.apkSha256.isNotBlank()) sha256 = manifest.apkSha256
@@ -222,6 +223,7 @@ class GitHubReleaseChecker(
             if (manifest.supportedAbis.isNotEmpty()) supportedAbis = manifest.supportedAbis
             if (manifest.apkSizeBytes > 0L) apkSize = manifest.apkSizeBytes
             if (publishedAt.isBlank() && manifest.publishedAtUtc.isNotBlank()) publishedAt = manifest.publishedAtUtc
+            if (changelog.isBlank() && manifest.changelog.isNotBlank()) changelog = manifest.changelog
         }
 
         // 0. Apply preloaded manifest if already fetched from direct manifest endpoint
@@ -256,7 +258,7 @@ class GitHubReleaseChecker(
             versionName = candidate.versionName,
             versionCode = versionCode,
             publishedAtUtc = publishedAt,
-            changelog = candidate.changelog,
+            changelog = changelog,
             apkName = candidate.apkName,
             apkDownloadUrl = candidate.apkDownloadUrl,
             apkSizeBytes = apkSize,
@@ -298,6 +300,7 @@ class GitHubReleaseChecker(
         val supportedAbis: List<String>,
         val publishedAtUtc: String = "",
         val isPrerelease: Boolean = false,
+        val changelog: String = "",
     )
 
     companion object {
@@ -459,6 +462,7 @@ class GitHubReleaseChecker(
                 supportedAbis = abis,
                 publishedAtUtc = obj.optString("published_at_utc", obj.optString("publishedAtUtc", "")).trim(),
                 isPrerelease = obj.optBoolean("prerelease", false),
+                changelog = obj.optString("changelog", obj.optString("release_notes", "")).trim(),
             )
         }.getOrNull()
 

@@ -182,6 +182,18 @@ jobs:
 
           python3 - <<EOF
           import json, pathlib
+          history = json.loads(pathlib.Path("app/src/main/assets/catalog/version-history.json").read_text(encoding="utf-8"))
+          rel = next((r for r in history.get("releases", []) if r.get("version") == "${VERSION}"), None)
+          changelog_lines = []
+          if rel:
+              summary_sr = (rel.get("summary") or {}).get("sr", "").strip()
+              if summary_sr:
+                  changelog_lines.append(summary_sr)
+              for entry in rel.get("entries", []):
+                  if entry.get("platform") in ("android", "both"):
+                      sr_text = (entry.get("sr") or "").strip()
+                      if sr_text:
+                          changelog_lines.append(f"- {sr_text}")
           manifest = {
               "schema_version": 1,
               "application_id": "${APP_ID}",
@@ -195,10 +207,11 @@ jobs:
               "published_at_utc": "${PUBLISHED_UTC}",
               "supported_abis": [],
               "compatibility": "Android 8.0+ (API ${MIN_SDK}+), universal APK",
-              "prerelease": False
+              "prerelease": False,
+              "changelog": "\n".join(changelog_lines)
           }
           pathlib.Path("release-out/update-manifest.json").write_text(
-              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+              json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
           )
           EOF
 
@@ -259,61 +272,94 @@ jobs:
           APK_NAME="${{ steps.package.outputs.apk_name }}"
           APK_SHA="${{ steps.package.outputs.apk_sha256 }}"
 
-          cat > release-notes.md <<EOF
-          # Dare World Radio ${VERSION} za Android / for Android
+          VERSION="${{ steps.package.outputs.version }}" \
+          TAG="$TAG" \
+          APK_NAME="${{ steps.package.outputs.apk_name }}" \
+          APK_SHA="${{ steps.package.outputs.apk_sha256 }}" \
+          python3 - <<'PYEOF'
+          import json, os, pathlib
 
-          **Autor / Author:** Darko Tadić – Dare (`Copyright © 2026 Darko Tadić – Dare`)
-          **Minimalna verzija Androida / Minimum Android version:** Android 8.0 (API 26)
-          **Licenca / License:** GNU General Public License v3.0 only (`GPL-3.0-only`) — pogledajte `LICENSE`, `COPYRIGHT` i `NOTICE`
+          version = os.environ["VERSION"]
+          tag = os.environ["TAG"]
+          apk_name = os.environ["APK_NAME"]
+          apk_sha = os.environ["APK_SHA"]
 
-          ---
+          history = json.loads(pathlib.Path("app/src/main/assets/catalog/version-history.json").read_text(encoding="utf-8"))
+          rel = next((r for r in history.get("releases", []) if r.get("version") == version), None)
 
-          ## Direktni linkovi za preuzimanje / Direct Download Links
+          sr_bullets = []
+          en_bullets = []
+          summary_sr = ""
+          summary_en = ""
+          if rel:
+              summary_sr = ((rel.get("summary") or {}).get("sr") or "").strip()
+              summary_en = ((rel.get("summary") or {}).get("en") or "").strip()
+              for e in rel.get("entries", []):
+                  if e.get("platform") in ("android", "both"):
+                      sr = (e.get("sr") or "").strip()
+                      en = (e.get("en") or "").strip()
+                      if sr:
+                          sr_bullets.append(f"- {sr}")
+                      if en:
+                          en_bullets.append(f"- {en}")
 
-          - **Android APK (direktno preuzimanje):** [${APK_NAME}](https://github.com/daretadija-code/dare-world-radio-android/releases/download/${TAG}/${APK_NAME})
-          - **Windows instalacija (Setup EXE):** [Dare.World.Radio.${VERSION}.Setup.exe](https://github.com/daretadija-code/dare-world-radio/releases/download/${TAG}/Dare.World.Radio.${VERSION}.Setup.exe)
-          - **Windows prenosiva verzija (Portable ZIP):** [Dare.World.Radio.${VERSION}.Portable.zip](https://github.com/daretadija-code/dare-world-radio/releases/download/${TAG}/Dare.World.Radio.${VERSION}.Portable.zip)
-          - **Stalni linkovi / Latest:** [Android (Latest)](https://github.com/daretadija-code/dare-world-radio-android/releases/latest) | [Windows (Latest)](https://github.com/daretadija-code/dare-world-radio/releases/latest)
+          sr_section = "\n".join(sr_bullets) if sr_bullets else f"- Novo izdanje Dare World Radio {version} za Android."
+          en_section = "\n".join(en_bullets) if en_bullets else f"- New Dare World Radio {version} release for Android."
 
-          ---
-
-          ## Šta je novo u verziji ${VERSION} (Srpski)
-
-          - **Kompletan sistem snimanja radio-programa bez vremenskog ograničenja (*Podešavanja → Snimanje i snimci*):**
-            - Snimanje cele emisije/programa u jednom fajlu (sa opcionim nazivom) i automatsko razdvajanje po pesmama na osnovu ICY metapodataka (izvođač i naziv pesme).
-            - Izbor formata (`Automatski / MP3 / AAC / OGG`), kvaliteta i foldera za čuvanje, ručna kontrola **Pokreni / Pauziraj / Nastavi / Zaustavi** (i u obaveštenju i u prozoru *Trenutno svira*) i zaštita od punog skladišta.
-          - **Napredno zakazivanje snimanja:** zakazivanje više snimanja sa izborom datuma, vremena početka (npr. `07:00`), bilo koje radio-stanice, načina snimanja i opcionog vremena završetka/trajanja ili snimanja bez ograničenja, uz pregled, izmenu, otkazivanje i pouzdano pokretanje pri zaključanom ekranu.
-          - **Pregled sačuvanih snimaka i nezavisni plejer sa premotavanjem:** reprodukcija, preimenovanje i brisanje snimaka, pristupačan klizač za poziciju, premotavanje `-10 s / +10 s` i prikaz trenutnog i ukupnog trajanja, nezavisno od radio-strima uživo.
-          - **Navigacija kroz kompletan katalog bez granice od 50 stanica:** dugmad *Prethodna* i *Sledeća stanica* (u aplikaciji, na zaključanom ekranu i preko Bluetootha) sada neprimetno prelaze `49 → 50 → 51 → 52 → ...` kroz sve stanice izabrane države, grada, kategorije, favorita ili kompletnog kataloga (`63.163+`).
-          - **Ekvilajzer — dugme „Resetuj podešavanja“ i potpuna TalkBack pristupačnost:** vraćanje svih frekvencija, nivoa, preseta i audio efekata na fabričke vrednosti jednim pritiskom, uz potpunu podršku za TalkBack i čitače ekrana.
-
-          ---
-
-          ## What's New in ${VERSION} (English)
-
-          - **Complete Unlimited Radio Recording Hub (*Settings → Recording & Recordings*):**
-            - Single-file show recording (with optional custom name) and automatic ICY artist/song track splitting.
-            - Format (`Auto / MP3 / AAC / OGG`), quality, and folder selection, manual **Start / Pause / Resume / Stop** controls (including notification and Now Playing), and low-storage protection with no preset duration limit.
-          - **Advanced Recording Scheduling:** schedule multiple recordings with date, start time (e.g. `07:00`), any station, recording mode, and optional duration/end time or unlimited recording, with view/edit/cancel and reliable locked-screen execution.
-          - **Saved Recordings Manager & Independent Seekable Player:** play, rename, and delete recordings with an accessible seek slider, `-10 s / +10 s` rewind/forward buttons, and elapsed/total duration completely independent of live radio streaming.
-          - **Full-Catalog Next/Previous Navigation (No 50-Station Limit):** smoothly steps `49 → 50 → 51 → 52 → ...` through all stations in the active country, city, category, favorites, or full `63,163+` catalog without wrapping prematurely at 50.
-          - **Equalizer "Reset settings" & Full TalkBack Accessibility:** one-tap reset of all frequencies, tone levels, preset, and audio effects to factory defaults, with full TalkBack labels, focus order, and spoken announcements.
-
-          ---
-
-          ## SHA-256 kontrolni zbir / Checksum
-
-          \`\`\`text
-          ${APK_SHA}  ${APK_NAME}
-          \`\`\`
-
-          *(Kompletni SHA-256 kontrolni zbirovi za APK, \`update-manifest.json\`, \`catalog.db.gz\` i \`catalog-manifest.json\` nalaze se u priloženom fajlu \`SHA256SUMS.txt\`.)*
-
-          ## Instalacija i ažuriranje / Installation & Upgrade
-
-          1. Aplikacija automatski detektuje ovo izdanje i omogućava ažuriranje direktno iz aplikacije (*Podešavanja -> Ažuriranje aplikacije*).
-          2. Ručno preuzimanje: preuzmite **\`${APK_NAME}\`** (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest) i instalirajte direktno preko prethodnih verzija (**3.5.0 i starijih**) bez gubitka podataka.
-          EOF
+          lines = [
+              f"# Dare World Radio {version} za Android / for Android",
+              "",
+              "**Autor / Author:** Darko Tadić – Dare (`Copyright © 2026 Darko Tadić – Dare`)",
+              "**Minimalna verzija Androida / Minimum Android version:** Android 8.0 (API 26)",
+              "**Licenca / License:** GNU General Public License v3.0 only (`GPL-3.0-only`) — pogledajte `LICENSE`, `COPYRIGHT` i `NOTICE`",
+              "",
+              "---",
+              "",
+              "## Direktni linkovi za preuzimanje / Direct Download Links",
+              "",
+              f"- **Android APK (direktno preuzimanje):** [{apk_name}](https://github.com/daretadija-code/dare-world-radio-android/releases/download/{tag}/{apk_name})",
+              f"- **Windows instalacija (Setup EXE):** [Dare.World.Radio.{version}.Setup.exe](https://github.com/daretadija-code/dare-world-radio/releases/download/{tag}/Dare.World.Radio.{version}.Setup.exe)",
+              f"- **Windows prenosiva verzija (Portable ZIP):** [Dare.World.Radio.{version}.Portable.zip](https://github.com/daretadija-code/dare-world-radio/releases/download/{tag}/Dare.World.Radio.{version}.Portable.zip)",
+              "- **Stalni linkovi / Latest:** [Android (Latest)](https://github.com/daretadija-code/dare-world-radio-android/releases/latest) | [Windows (Latest)](https://github.com/daretadija-code/dare-world-radio/releases/latest)",
+              "",
+              "---",
+              "",
+              f"## Šta je novo u verziji {version} (Srpski)",
+              "",
+          ]
+          if summary_sr:
+              lines.extend([summary_sr, ""])
+          lines.extend([
+              sr_section,
+              "",
+              "---",
+              "",
+              f"## What's New in {version} (English)",
+              "",
+          ])
+          if summary_en:
+              lines.extend([summary_en, ""])
+          lines.extend([
+              en_section,
+              "",
+              "---",
+              "",
+              "## SHA-256 kontrolni zbir / Checksum",
+              "",
+              "```text",
+              f"{apk_sha}  {apk_name}",
+              "```",
+              "",
+              "*(Kompletni SHA-256 kontrolni zbirovi za APK, `update-manifest.json`, `catalog.db.gz` i `catalog-manifest.json` nalaze se u priloženom fajlu `SHA256SUMS.txt`.)*",
+              "",
+              "## Instalacija i ažuriranje / Installation & Upgrade",
+              "",
+              "1. Aplikacija automatski detektuje ovo izdanje i omogućava ažuriranje direktno iz aplikacije (*Podešavanja -> Ažuriranje aplikacije*).",
+              f"2. Ručno preuzimanje: preuzmite **`{apk_name}`** (stalni link: https://github.com/daretadija-code/dare-world-radio-android/releases/latest) i instalirajte direktno preko prethodnih verzija (**3.5.0 i starijih**) bez gubitka podataka.",
+              "",
+          ])
+          pathlib.Path("release-notes.md").write_text("\n".join(lines), encoding="utf-8")
+          PYEOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \

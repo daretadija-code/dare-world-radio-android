@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.R
+import com.dareworldradio.android.data.history.VersionHistoryRepository
+import com.dareworldradio.android.data.history.VersionPlatformFilter
 import com.dareworldradio.android.data.update.ApkVerificationFailureReason
 import com.dareworldradio.android.data.update.ApkVerificationResult
 import com.dareworldradio.android.data.update.AppReleaseInfo
@@ -228,6 +230,33 @@ fun AppUpdateDialog(
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
+                val fallbackHistoryChangelog = androidx.compose.runtime.remember(release.versionName, release.changelog) {
+                    if (release.changelog.isNotBlank()) {
+                        ""
+                    } else {
+                        val matched = VersionHistoryRepository.loadFromAssets(context)
+                            .firstOrNull { it.version.equals(release.versionName, ignoreCase = true) }
+                        if (matched != null) {
+                            val langTag = context.resources.configuration.locales[0]?.toLanguageTag().orEmpty()
+                            val labels = VersionHistoryRepository.CopyLabels(
+                                allVersionsHeading = context.getString(R.string.whats_new_all_versions_heading),
+                                sectionNew = context.getString(R.string.whats_new_sec4_new),
+                                sectionFixed = context.getString(R.string.whats_new_sec4_fixed),
+                                sectionChanged = context.getString(R.string.whats_new_sec4_changed),
+                                sectionRemoved = context.getString(R.string.whats_new_sec4_removed),
+                                platformBoth = context.getString(R.string.whats_new_platform_both),
+                                platformWindows = context.getString(R.string.whats_new_platform_windows_only),
+                                platformAndroid = context.getString(R.string.whats_new_platform_android_only),
+                            )
+                            VersionHistoryRepository.formatSingleVersionForCopy(
+                                release = matched,
+                                filter = VersionPlatformFilter.ANDROID,
+                                languageTag = langTag,
+                                labels = labels,
+                            )
+                        } else ""
+                    }
+                }
                 Text(
                     text = stringResource(R.string.update_dialog_changelog_heading),
                     style = MaterialTheme.typography.titleSmall,
@@ -235,7 +264,9 @@ fun AppUpdateDialog(
                 )
                 Text(
                     text = release.changelog.ifBlank {
-                        stringResource(R.string.update_dialog_no_changelog)
+                        fallbackHistoryChangelog.ifBlank {
+                            stringResource(R.string.update_dialog_no_changelog)
+                        }
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
