@@ -2644,6 +2644,8 @@ private fun HomeCatalogSection(
                                     Text(
                                         text = summary,
                                         style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 4,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
