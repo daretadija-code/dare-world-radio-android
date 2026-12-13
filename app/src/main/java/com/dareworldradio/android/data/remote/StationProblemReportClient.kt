@@ -731,7 +731,7 @@ object StationProblemReportClient {
 
             val root = JSONObject(rawJson)
             val nowUtc = utcNowIso()
-            root.put("catalog_version", "3.7.2")
+            root.put("catalog_version", com.dareworldradio.android.BuildConfig.VERSION_NAME)
             root.put("updated_at_utc", nowUtc)
 
             // Remove from upsert_stations if present
@@ -848,7 +848,7 @@ object StationProblemReportClient {
 
             val root = JSONObject(rawJson)
             val nowUtc = utcNowIso()
-            root.put("catalog_version", "3.7.2")
+            root.put("catalog_version", com.dareworldradio.android.BuildConfig.VERSION_NAME)
             root.put("updated_at_utc", nowUtc)
 
             // Remove from remove_uuids
@@ -983,7 +983,7 @@ object StationProblemReportClient {
                 val uuid = "dwr-gh-${submission.issueNumber}-$hash"
                 val (codec, bitrate) = GitHubSubmissionClient.parseQualityString(quality)
 
-                root.put("catalog_version", "3.7.2")
+                root.put("catalog_version", com.dareworldradio.android.BuildConfig.VERSION_NAME)
                 root.put("updated_at_utc", nowUtc)
 
                 val upserts = root.optJSONArray("upsert_stations") ?: JSONArray()
@@ -1215,7 +1215,7 @@ object StationProblemReportClient {
             readTimeout = 12_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.0")
+            setRequestProperty("User-Agent", "DareWorldRadioAndroid/${com.dareworldradio.android.BuildConfig.VERSION_NAME}")
             if (!token.isNullOrBlank()) {
                 setRequestProperty("Authorization", "Bearer $token")
             }

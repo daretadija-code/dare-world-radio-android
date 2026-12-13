@@ -256,7 +256,7 @@ object GitHubSubmissionClient {
                 readTimeout = 15_000
                 instanceFollowRedirects = true
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.2")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/${com.dareworldradio.android.BuildConfig.VERSION_NAME}")
             }
             try {
                 val code = conn.responseCode
@@ -280,7 +280,7 @@ object GitHubSubmissionClient {
                 connectTimeout = 5_000
                 readTimeout = 5_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.2")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/${com.dareworldradio.android.BuildConfig.VERSION_NAME}")
                 setRequestProperty("Icy-MetaData", "1")
             }
             val code = conn.responseCode
@@ -321,7 +321,7 @@ object GitHubSubmissionClient {
                 connectTimeout = 6_000
                 readTimeout = 6_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/3.7.2")
+                setRequestProperty("User-Agent", "DareWorldRadioAndroid/${com.dareworldradio.android.BuildConfig.VERSION_NAME}")
                 setRequestProperty("Icy-MetaData", "1")
             }
             val code = conn.responseCode

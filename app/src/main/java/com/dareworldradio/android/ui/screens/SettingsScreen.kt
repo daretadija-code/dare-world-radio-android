@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -74,6 +75,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,6 +101,8 @@ import com.dareworldradio.android.data.history.VersionReleaseRecord
 import com.dareworldradio.android.data.remote.GitHubStationSubmission
 import com.dareworldradio.android.data.remote.StreamProbeResult
 import com.dareworldradio.android.data.remote.SubmissionStatus
+import com.dareworldradio.android.data.stats.DownloadStatisticsSnapshot
+import com.dareworldradio.android.data.stats.GitHubDownloadStatsRepository
 import com.dareworldradio.android.data.update.AppUpdateUiState
 import com.dareworldradio.android.data.update.UpdateCheckStatus
 import com.dareworldradio.android.data.update.UpdateCheckWorker
@@ -130,6 +134,12 @@ import com.dareworldradio.android.ui.community.CommunityLinks
 import com.dareworldradio.android.ui.components.formatDurationSeconds
 import com.dareworldradio.android.ui.components.formatLocalizedUpdateError
 import com.dareworldradio.android.ui.components.formatUpdateDate
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class SettingsCategory {
@@ -146,6 +156,7 @@ enum class SettingsCategory {
     SUBMIT_STATIONS,
     ADMIN_PROPOSALS,
     WHATS_NEW,
+    DOWNLOAD_STATS,
     COMMUNITY,
     ABOUT_APP,
     ABOUT_AUTHOR,
@@ -1379,6 +1390,10 @@ fun SettingsScreen(
                 )
             }
 
+            SettingsCategory.DOWNLOAD_STATS -> {
+                DownloadStatsSubScreen()
+            }
+
             SettingsCategory.COMMUNITY -> {
                 CommunityCategoryContent()
             }
@@ -1469,6 +1484,11 @@ private fun SettingsHubScreen(
                 SettingsCategory.WHATS_NEW,
                 Icons.Rounded.NewReleases,
                 stringResource(R.string.settings_cat_whats_new_sub, BuildConfig.VERSION_NAME),
+            ),
+            Triple(
+                SettingsCategory.DOWNLOAD_STATS,
+                Icons.Rounded.BarChart,
+                stringResource(R.string.settings_cat_download_stats_sub),
             ),
             Triple(
                 SettingsCategory.COMMUNITY,
@@ -2288,6 +2308,7 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.SUBMIT_STATIONS -> stringResource(R.string.settings_cat_submit)
     SettingsCategory.ADMIN_PROPOSALS -> stringResource(R.string.settings_cat_admin_proposals)
     SettingsCategory.WHATS_NEW -> stringResource(R.string.settings_cat_whats_new)
+    SettingsCategory.DOWNLOAD_STATS -> stringResource(R.string.settings_cat_download_stats)
     SettingsCategory.COMMUNITY -> stringResource(R.string.settings_cat_community)
     SettingsCategory.ABOUT_APP -> stringResource(R.string.settings_cat_about_app)
     SettingsCategory.ABOUT_AUTHOR -> stringResource(R.string.settings_cat_about_author)
@@ -2476,5 +2497,311 @@ private fun CommunityCategoryContent() {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.politeLiveRegion(),
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DownloadStatsSubScreen() {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { GitHubDownloadStatsRepository(context.applicationContext) }
+    val numberFmt = remember { NumberFormat.getIntegerInstance(Locale.getDefault()) }
+    val dateTimeFmt = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy. HH:mm", Locale.ROOT) }
+
+    var snapshot by remember { mutableStateOf<DownloadStatisticsSnapshot?>(repository.loadCachedSnapshot()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf("") }
+
+    val msgLoading = stringResource(R.string.stats_loading)
+    val msgFromCache = stringResource(R.string.stats_loaded_from_cache)
+    val msgRefreshed = stringResource(R.string.stats_refreshed_success)
+    val msgOfflineCached = stringResource(R.string.stats_offline_cached_notice)
+    val msgUnavailable = stringResource(R.string.stats_unavailable_no_cache)
+    val msgCopied = stringResource(R.string.stats_copied_summary)
+    val neverRefreshed = stringResource(R.string.stats_never_refreshed)
+    val titleOverall = stringResource(R.string.stats_section_overall)
+    val lblTotalWin = stringResource(R.string.stats_total_windows_label)
+    val lblTotalAnd = stringResource(R.string.stats_total_android_label)
+    val lblTotalCombined = stringResource(R.string.stats_total_combined_label)
+    val lblWinSetup = stringResource(R.string.stats_win_setup_label)
+    val lblWinPortable = stringResource(R.string.stats_win_portable_label)
+    val lblWinUpdateZip = stringResource(R.string.stats_win_update_zip_label)
+    val lblAndApk = stringResource(R.string.stats_android_apk_label)
+    val lblLatest = stringResource(R.string.stats_latest_version_label)
+
+    fun formatEpoch(epochMs: Long): String = runCatching {
+        if (epochMs <= 0L) neverRefreshed
+        else dateTimeFmt.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+    }.getOrDefault(neverRefreshed)
+
+    fun runLoad(forceRefresh: Boolean) {
+        if (isLoading) return
+        scope.launch {
+            isLoading = true
+            statusMessage = msgLoading
+            val res = repository.loadStatistics(forceRefresh = forceRefresh)
+            isLoading = false
+            if (res.snapshot != null) {
+                snapshot = res.snapshot
+            }
+            statusMessage = when {
+                res.gitHubUnavailableFallback && res.snapshot != null ->
+                    String.format(msgOfflineCached, formatEpoch(res.snapshot.fetchedAtEpochMs))
+                res.gitHubUnavailableFallback -> msgUnavailable
+                res.fromCache -> msgFromCache
+                else -> msgRefreshed
+            }
+            if (forceRefresh || res.gitHubUnavailableFallback) {
+                view.announceForAccessibility(statusMessage)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        runLoad(forceRefresh = false)
+    }
+
+    val lastRefreshedDisplay = snapshot?.let { formatEpoch(it.fetchedAtEpochMs) } ?: neverRefreshed
+
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = { runLoad(forceRefresh = true) },
+            enabled = !isLoading,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("stats_btn_refresh")
+                .accessibleFocusRing(),
+        ) {
+            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+            Text(stringResource(R.string.stats_btn_refresh))
+        }
+
+        OutlinedButton(
+            onClick = {
+                val s = snapshot ?: return@OutlinedButton
+                val summaryText = buildString {
+                    appendLine("$titleOverall (${formatEpoch(s.fetchedAtEpochMs)})")
+                    appendLine("$lblTotalWin: ${numberFmt.format(s.totalWindowsDownloads)}")
+                    appendLine("  $lblWinSetup: ${numberFmt.format(s.windowsSetupDownloads)}")
+                    appendLine("  $lblWinPortable: ${numberFmt.format(s.windowsPortableDownloads)}")
+                    appendLine("  $lblWinUpdateZip: ${numberFmt.format(s.windowsUpdateZipDownloads)}")
+                    appendLine("  $lblLatest: v${s.latestWindowsVersion} (${numberFmt.format(s.latestWindowsDownloads)})")
+                    appendLine("$lblTotalAnd: ${numberFmt.format(s.totalAndroidDownloads)}")
+                    appendLine("  $lblAndApk: ${numberFmt.format(s.androidApkDownloads)}")
+                    appendLine("  $lblLatest: v${s.latestAndroidVersion} (${numberFmt.format(s.latestAndroidDownloads)})")
+                    appendLine("$lblTotalCombined: ${numberFmt.format(s.totalCombinedDownloads)}")
+                }
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                clipboard?.setPrimaryClip(ClipData.newPlainText("Dare World Radio Stats", summaryText))
+                Toast.makeText(context, msgCopied, Toast.LENGTH_SHORT).show()
+                view.announceForAccessibility(msgCopied)
+            },
+            enabled = snapshot != null,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("stats_btn_copy_summary")
+                .accessibleFocusRing(),
+        ) {
+            Text(stringResource(R.string.stats_btn_copy_summary))
+        }
+    }
+
+    Text(
+        text = "${stringResource(R.string.stats_last_refreshed_label)}: $lastRefreshedDisplay",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag("stats_last_refreshed"),
+    )
+
+    if (isLoading) {
+        Row(
+            modifier = Modifier.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(modifier = Modifier.padding(2.dp))
+            Text(text = msgLoading, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+
+    if (statusMessage.isNotBlank()) {
+        Text(
+            text = statusMessage,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .politeLiveRegion()
+                .testTag("stats_status_message"),
+        )
+    }
+
+    val s = snapshot
+    if (s != null) {
+        // 14.1 Ukupna statistika
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("stats_card_overall"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SectionHeading(titleOverall)
+                Text(
+                    text = "$lblTotalWin: ${numberFmt.format(s.totalWindowsDownloads)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "$lblTotalAnd: ${numberFmt.format(s.totalAndroidDownloads)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "$lblTotalCombined: ${numberFmt.format(s.totalCombinedDownloads)}",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+        }
+
+        // 14.2 Windows statistika
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("stats_card_windows"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SectionHeading(stringResource(R.string.stats_section_windows))
+                Text(text = "$lblTotalWin: ${numberFmt.format(s.totalWindowsDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblWinSetup: ${numberFmt.format(s.windowsSetupDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblWinPortable: ${numberFmt.format(s.windowsPortableDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblWinUpdateZip: ${numberFmt.format(s.windowsUpdateZipDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "$lblLatest: v${s.latestWindowsVersion} (${numberFmt.format(s.latestWindowsDownloads)})",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        // 14.3 Android statistika
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("stats_card_android"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SectionHeading(stringResource(R.string.stats_section_android))
+                Text(text = "$lblTotalAnd: ${numberFmt.format(s.totalAndroidDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblAndApk: ${numberFmt.format(s.androidApkDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "$lblLatest: v${s.latestAndroidVersion} (${numberFmt.format(s.latestAndroidDownloads)})",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        // 14.4 Statistika ažuriranja i poređenje verzija (Windows vs Android)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("stats_card_updates_comparison"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SectionHeading(stringResource(R.string.stats_section_updates_comparison))
+                Text(
+                    text = stringResource(
+                        R.string.stats_updates_windows_detail,
+                        numberFmt.format(s.windowsUpdateZipDownloads),
+                        numberFmt.format(s.windowsUpdateReleasesDownloads),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.stats_updates_android_detail,
+                        numberFmt.format(s.androidUpdateReleasesDownloads),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+                s.versionComparisons.forEach { row ->
+                    Text(
+                        text = "v${row.version} • Windows: ${numberFmt.format(row.windowsDownloads)} • Android: ${numberFmt.format(row.androidDownloads)} • Σ ${numberFmt.format(row.combinedDownloads)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics(mergeDescendants = true) {},
+                    )
+                }
+            }
+        }
+
+        // 14.5 Kompletna istorija svih izdanja (od prvog do najnovijeg)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("stats_card_release_history"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SectionHeading(stringResource(R.string.stats_section_release_history))
+                s.allReleasesHistory.forEachIndexed { idx, rel ->
+                    if (idx > 0) HorizontalDivider()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics(mergeDescendants = true) {},
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "v${rel.version} • ${rel.platform} • ${rel.publishedDateDisplay()} • ${numberFmt.format(rel.totalPackageDownloads)}",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = rel.fileTypesSummary(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // 14.7 Tačnost statistike (obavezna transparentna napomena)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("stats_card_accuracy_note"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SectionHeading(stringResource(R.string.stats_accuracy_heading))
+            Text(
+                text = stringResource(R.string.stats_accuracy_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

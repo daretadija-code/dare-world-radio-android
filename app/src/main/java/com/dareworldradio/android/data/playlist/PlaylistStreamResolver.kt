@@ -93,12 +93,10 @@ object PlaylistStreamResolver {
         if (!isWrapperPlaylist) return@withContext url
 
         runCatching {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 6_000
-                readTimeout = 6_000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "DareWorldRadioAndroid/${BuildConfig.VERSION_NAME}")
-            }
+            val connection = openFollowingCrossProtocolRedirects(
+                initialUrl = url,
+                acceptHeader = "*/*",
+            ) ?: return@runCatching url
             try {
                 if (connection.responseCode in 200..299) {
                     val body = connection.inputStream.bufferedReader().use { reader ->
@@ -117,13 +115,10 @@ object PlaylistStreamResolver {
     }
 
     private fun resolveMrtPlayLiveStream(pageUrl: String): String = runCatching {
-        val connection = (URL(pageUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 6_000
-            readTimeout = 6_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "DareWorldRadioAndroid/2.8.0")
-            setRequestProperty("Accept", "text/html,application/xhtml+xml")
-        }
+        val connection = openFollowingCrossProtocolRedirects(
+            initialUrl = pageUrl,
+            acceptHeader = "text/html,application/xhtml+xml",
+        ) ?: return@runCatching pageUrl
         try {
             if (connection.responseCode in 200..299) {
                 val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
@@ -146,6 +141,32 @@ object PlaylistStreamResolver {
             connection.disconnect()
         }
     }.getOrDefault(pageUrl)
+
+    private fun openFollowingCrossProtocolRedirects(
+        initialUrl: String,
+        acceptHeader: String,
+        maxRedirects: Int = 5,
+    ): HttpURLConnection? {
+        var currentUrl = initialUrl
+        repeat(maxRedirects + 1) {
+            val connection = (URL(currentUrl).openConnection() as? HttpURLConnection) ?: return null
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("User-Agent", "DareWorldRadioAndroid/${BuildConfig.VERSION_NAME}")
+            connection.setRequestProperty("Accept", acceptHeader)
+            val code = connection.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val location = connection.getHeaderField("Location")?.trim().orEmpty()
+                connection.disconnect()
+                if (location.isBlank()) return null
+                currentUrl = runCatching { URL(URL(currentUrl), location).toString() }.getOrElse { return null }
+            } else {
+                return connection
+            }
+        }
+        return null
+    }
 
     private fun isHttpUrl(candidate: String): Boolean {
         val lower = candidate.lowercase()

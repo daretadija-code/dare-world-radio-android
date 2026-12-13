@@ -385,7 +385,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         return list
     }
 
-    fun getCities(country: String, limit: Int = 250): List<FacetItem> {
+    fun getCities(country: String, limit: Int = 2000): List<FacetItem> {
         val list = ArrayList<FacetItem>(64)
         readableDatabase.rawQuery(
             """
@@ -490,11 +490,28 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             args.add("%$escapedCat%")
         }
         if (queryNorm.isNotEmpty()) {
-            val likePattern = "%${escapeLikePattern(queryNorm)}%"
-            where.add("(name_norm LIKE ? ESCAPE '\\' OR city_norm LIKE ? ESCAPE '\\' OR tags_norm LIKE ? ESCAPE '\\')")
-            args.add(likePattern)
-            args.add(likePattern)
-            args.add(likePattern)
+            val tokens = ftsTokenRegex.findAll(queryNorm)
+                .map { it.value }
+                .filter { it.isNotEmpty() }
+                .take(5)
+                .toList()
+                .ifEmpty { listOf(queryNorm) }
+            for (token in tokens) {
+                val variants = TextNormalizer.expandDiacriticVariants(token)
+                val orParts = mutableListOf<String>()
+                for (v in variants) {
+                    val likePattern = "%${escapeLikePattern(v)}%"
+                    orParts.add("name_norm LIKE ? ESCAPE '\\'")
+                    orParts.add("city_norm LIKE ? ESCAPE '\\'")
+                    orParts.add("country_norm LIKE ? ESCAPE '\\'")
+                    orParts.add("tags_norm LIKE ? ESCAPE '\\'")
+                    args.add(likePattern)
+                    args.add(likePattern)
+                    args.add(likePattern)
+                    args.add(likePattern)
+                }
+                where.add("(${orParts.joinToString(" OR ")})")
+            }
         }
 
         val whereClause = if (where.isEmpty()) "" else "WHERE ${where.joinToString(" AND ")}"
@@ -568,8 +585,9 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     fun searchStations(query: String, scope: SearchScope, limit: Int = 150): List<RadioStation> {
-        val normalized = TextNormalizer.normalize(query)
-        if (normalized.isEmpty()) return emptyList()
+        val rawNormalized = TextNormalizer.normalize(query)
+        if (rawNormalized.isEmpty()) return emptyList()
+        val normalized = mapLocalizedCountryQuery(rawNormalized, scope)
 
         // Fast FTS5 path when available
         if (fts5Ready) {
@@ -582,14 +600,23 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                         JOIN stations s ON s.station_uuid = f.station_uuid
                         WHERE stations_fts MATCH ?
                         ORDER BY
-                            CASE WHEN s.name_norm LIKE ? ESCAPE '\' THEN 0 ELSE 1 END,
+                            CASE
+                                WHEN s.name_norm = ? THEN 0
+                                WHEN s.city_norm = ? THEN 1
+                                WHEN s.name_norm LIKE ? ESCAPE '\' THEN 2
+                                WHEN s.city_norm LIKE ? ESCAPE '\' THEN 3
+                                WHEN s.country_norm = ? THEN 4
+                                ELSE 5
+                            END,
                             s.votes DESC,
                             s.name_lower ASC
                         LIMIT ?
                     """.trimIndent()
                     val prefix = "${escapeLikePattern(normalized)}%"
-                    readableDatabase.rawQuery(sql, arrayOf(ftsMatch, prefix, limit.toString()))
-                        .use { readStationsFast(it) }
+                    readableDatabase.rawQuery(
+                        sql,
+                        arrayOf(ftsMatch, normalized, normalized, prefix, prefix, normalized, limit.toString()),
+                    ).use { readStationsFast(it) }
                 }.getOrNull()
                 if (!ftsResult.isNullOrEmpty()) return ftsResult
             }
@@ -646,16 +673,45 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
 
         val prefixPattern = "${escapeLikePattern(normalized)}%"
-        val orderBy = if (scope == SearchScope.ALL) {
-            args.add(prefixPattern)
-            "ORDER BY CASE WHEN name_norm LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, votes DESC, name_lower ASC"
-        } else {
-            "ORDER BY votes DESC, name_lower ASC"
-        }
+        args.add(normalized)
+        args.add(normalized)
+        args.add(prefixPattern)
+        args.add(prefixPattern)
+        val orderBy = """
+            ORDER BY CASE
+                WHEN name_norm = ? THEN 0
+                WHEN city_norm = ? THEN 1
+                WHEN name_norm LIKE ? ESCAPE '\' THEN 2
+                WHEN city_norm LIKE ? ESCAPE '\' THEN 3
+                ELSE 4
+            END, votes DESC, name_lower ASC
+        """.trimIndent()
         args.add(limit.toString())
 
         val sql = "SELECT $LIST_PROJECTION FROM stations WHERE ${whereParts.joinToString(" AND ")} $orderBy LIMIT ?"
         return readableDatabase.rawQuery(sql, args.toTypedArray()).use { readStationsFast(it) }
+    }
+
+    private fun mapLocalizedCountryQuery(normalized: String, scope: SearchScope): String {
+        if (scope != SearchScope.COUNTRY && scope != SearchScope.ALL) return normalized
+        return when (normalized) {
+            "srbija" -> "serbia"
+            "hrvatska" -> "croatia"
+            "bosna", "bosna i hercegovina", "bih" -> "bosnia and herzegovina"
+            "crna gora" -> "montenegro"
+            "slovenija" -> "slovenia"
+            "makedonija", "severna makedonija", "sjeverna makedonija" -> "north macedonia"
+            "nemacka", "njemacka" -> "germany"
+            "austrija" -> "austria"
+            "svajcarska", "svicarska" -> "switzerland"
+            "italija" -> "italy"
+            "francuska" -> "france"
+            "grcka" -> "greece"
+            "madjarska", "madarska" -> "hungary"
+            "bugarska" -> "bulgaria"
+            "rumunija", "rumunjska" -> "romania"
+            else -> normalized
+        }
     }
 
     private fun scalarInt(db: SQLiteDatabase, sql: String): Int =

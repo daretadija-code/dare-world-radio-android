@@ -8,6 +8,10 @@ package com.dareworldradio.android.player
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -53,6 +57,7 @@ class RadioPlayerController(private val context: Context) {
     private var stepJob: Job? = null
     private var prefetchJob: Job? = null
     private var reconnectJob: Job? = null
+    private var bufferingWatchdogJob: Job? = null
     private var sleepTimerJob: Job? = null
 
     private val queueNavigator = StationQueueNavigator()
@@ -61,8 +66,26 @@ class RadioPlayerController(private val context: Context) {
     private var isFavoritesQueueActive: Boolean = false
     private var autoReconnectEnabled: Boolean = true
     private var showSongMetadataEnabled: Boolean = true
+    private var userStopped: Boolean = true
     private var reconnectAttempts: Int = 0
     private var pendingStationToPlay: RadioStation? = null
+    private var networkCallbackRegistered: Boolean = false
+    private val connectivityManager: ConnectivityManager? =
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            scope.launch {
+                if (userStopped || !autoReconnectEnabled) return@launch
+                val state = _playbackState.value
+                if (state.currentStation != null && state.status == PlaybackStatus.ERROR) {
+                    reconnectAttempts = 0
+                    scheduleReconnectIfAllowed(immediate = true)
+                }
+            }
+        }
+    }
+
     private var onSleepTimerFinishedCallback: (() -> Unit)? = null
     private var onStationStartedCallback: ((RadioStation) -> Unit)? = null
     private var onBluetoothDisconnectStoppedCallback: (() -> Unit)? = null
@@ -70,9 +93,32 @@ class RadioPlayerController(private val context: Context) {
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY) {
-                reconnectAttempts = 0
-                reconnectJob?.cancel()
+            when (playbackState) {
+                Player.STATE_READY -> {
+                    reconnectAttempts = 0
+                    reconnectJob?.cancel()
+                    bufferingWatchdogJob?.cancel()
+                    unregisterNetworkRecoveryCallback()
+                }
+                Player.STATE_BUFFERING -> {
+                    startBufferingWatchdog()
+                }
+                Player.STATE_ENDED -> {
+                    bufferingWatchdogJob?.cancel()
+                    if (!userStopped && autoReconnectEnabled && _playbackState.value.currentStation != null) {
+                        _playbackState.update {
+                            it.copy(
+                                status = PlaybackStatus.ERROR,
+                                errorMessage = "Stream ended unexpectedly",
+                            )
+                        }
+                        scheduleReconnectIfAllowed()
+                        return
+                    }
+                }
+                else -> {
+                    bufferingWatchdogJob?.cancel()
+                }
             }
             syncStateFromPlayer()
         }
@@ -81,6 +127,8 @@ class RadioPlayerController(private val context: Context) {
             if (isPlaying) {
                 reconnectAttempts = 0
                 reconnectJob?.cancel()
+                bufferingWatchdogJob?.cancel()
+                unregisterNetworkRecoveryCallback()
             }
             syncStateFromPlayer()
         }
@@ -156,9 +204,12 @@ class RadioPlayerController(private val context: Context) {
     }
 
     internal fun notifyStoppedByBluetoothDisconnect() {
+        userStopped = true
         playJob?.cancel()
         stepJob?.cancel()
         reconnectJob?.cancel()
+        bufferingWatchdogJob?.cancel()
+        unregisterNetworkRecoveryCallback()
         reconnectAttempts = 0
         pendingStationToPlay = null
         _playbackState.update {
@@ -319,7 +370,10 @@ class RadioPlayerController(private val context: Context) {
 
     private fun startPlaybackForStation(station: RadioStation) {
         onBeforePlayLiveStreamCallback?.invoke()
+        userStopped = false
         reconnectJob?.cancel()
+        bufferingWatchdogJob?.cancel()
+        unregisterNetworkRecoveryCallback()
         reconnectAttempts = 0
         playJob?.cancel()
 
@@ -458,10 +512,13 @@ class RadioPlayerController(private val context: Context) {
     }
 
     fun stop() {
+        userStopped = true
         playJob?.cancel()
         stepJob?.cancel()
         prefetchJob?.cancel()
         reconnectJob?.cancel()
+        bufferingWatchdogJob?.cancel()
+        unregisterNetworkRecoveryCallback()
         reconnectAttempts = 0
         pendingStationToPlay = null
 
@@ -482,11 +539,14 @@ class RadioPlayerController(private val context: Context) {
      * MediaController, and stops [RadioPlaybackService] so nothing remains running in the background.
      */
     fun stopAndShutdownService() {
+        userStopped = true
         connectJob?.cancel()
         playJob?.cancel()
         stepJob?.cancel()
         prefetchJob?.cancel()
         reconnectJob?.cancel()
+        bufferingWatchdogJob?.cancel()
+        unregisterNetworkRecoveryCallback()
         sleepTimerJob?.cancel()
         reconnectAttempts = 0
         pendingStationToPlay = null
@@ -565,31 +625,86 @@ class RadioPlayerController(private val context: Context) {
     }
 
     fun release() {
+        userStopped = true
         connectJob?.cancel()
         playJob?.cancel()
         stepJob?.cancel()
         prefetchJob?.cancel()
         reconnectJob?.cancel()
+        bufferingWatchdogJob?.cancel()
+        unregisterNetworkRecoveryCallback()
         sleepTimerJob?.cancel()
         mediaController?.removeListener(playerListener)
         mediaController?.release()
         mediaController = null
     }
 
-    private fun scheduleReconnectIfAllowed() {
-        if (!autoReconnectEnabled) return
+    private fun startBufferingWatchdog() {
+        bufferingWatchdogJob?.cancel()
+        if (userStopped || !autoReconnectEnabled) return
+        val stationUuid = _playbackState.value.currentStation?.stationUuid ?: return
+        bufferingWatchdogJob = scope.launch {
+            delay(BUFFERING_STALL_TIMEOUT_MS)
+            val controller = mediaController ?: return@launch
+            if (!userStopped &&
+                autoReconnectEnabled &&
+                _playbackState.value.currentStation?.stationUuid == stationUuid &&
+                controller.playbackState == Player.STATE_BUFFERING
+            ) {
+                _playbackState.update {
+                    it.copy(
+                        status = PlaybackStatus.ERROR,
+                        errorMessage = "Buffering timeout",
+                    )
+                }
+                scheduleReconnectIfAllowed()
+            }
+        }
+    }
+
+    private fun registerNetworkRecoveryCallback() {
+        if (networkCallbackRegistered) return
+        val cm = connectivityManager ?: return
+        runCatching {
+            val req = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            cm.registerNetworkCallback(req, networkCallback)
+            networkCallbackRegistered = true
+        }
+    }
+
+    private fun unregisterNetworkRecoveryCallback() {
+        if (!networkCallbackRegistered) return
+        val cm = connectivityManager ?: return
+        runCatching {
+            cm.unregisterNetworkCallback(networkCallback)
+        }
+        networkCallbackRegistered = false
+    }
+
+    private fun scheduleReconnectIfAllowed(immediate: Boolean = false) {
+        if (!autoReconnectEnabled || userStopped) return
         val station = _playbackState.value.currentStation ?: return
+        registerNetworkRecoveryCallback()
         if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
 
         reconnectAttempts++
-        val delayMs = when (reconnectAttempts) {
-            1 -> 3_000L
-            2 -> 6_000L
-            else -> 10_000L
+        val delayMs = if (immediate) {
+            800L
+        } else {
+            when (reconnectAttempts) {
+                1 -> 2_000L
+                2 -> 4_000L
+                3 -> 8_000L
+                4 -> 12_000L
+                else -> 15_000L
+            }
         }
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
             delay(delayMs)
+            if (userStopped) return@launch
             val current = _playbackState.value.currentStation
             if (current?.stationUuid == station.stationUuid && _playbackState.value.status == PlaybackStatus.ERROR) {
                 val controller = mediaController
@@ -613,6 +728,7 @@ class RadioPlayerController(private val context: Context) {
                             errorMessage = throwable.localizedMessage ?: "Reconnect error",
                         )
                     }
+                    scheduleReconnectIfAllowed()
                 }
             }
         }
@@ -719,7 +835,8 @@ class RadioPlayerController(private val context: Context) {
     }
 
     companion object {
-        private const val MAX_RECONNECT_ATTEMPTS = 3
+        private const val MAX_RECONNECT_ATTEMPTS = 5
+        private const val BUFFERING_STALL_TIMEOUT_MS = 22_000L
         private const val MAX_LOCKSCREEN_QUEUE_SIZE = 500
     }
 }

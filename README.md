@@ -1,7 +1,7 @@
-# Dare World Radio 3.7.3 (Android)
+# Dare World Radio 3.8.0 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.7.3 (`versionCode = 30703`, usklađeno sa Windows verzijom `3.7.3`)  
+**Verzija:** 3.8.0 (`versionCode = 30800`, usklađeno sa Windows verzijom `3.8.0`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -10,7 +10,15 @@
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
 
-## Novine u verziji 3.7.3
+## Novine u verziji 3.8.0
+
+- **Ojačana Media3/ExoPlayer reprodukcija i dugotrajno slušanje:** prilagođen `DefaultHttpDataSource` (cross-protocol preusmeravanja, `15 s`/`20 s` timeout, ICY zaglavlja), 4 pokušaja pri mrežnim greškama, ručno praćenje HTTP↔HTTPS preusmeravanja u `PlaylistStreamResolver`, detekcija zaglavljenog baferovanja (`22 s`), oporavak pri iznenadnom prekidu živog strima (`STATE_ENDED`) i automatsko ponovno povezivanje pri povratku mreže (`ConnectivityManager`).
+- **Unapređen PLS i TXT uvoz sa TalkBack pregledom pre uvoza:** ispravljen redosled prepoznavanja PLS/TXT/JSON formata, podrška za PLS unutar `.txt` datoteka, UTF-16/UTF-8/Windows-1250 kodiranja, razne TXT strukture i pristupačan dijalog za izbor stanica i proveru duplikata pre uvoza.
+- **Jedinstveni revidirani centralni katalog 3.8.0 (`63.081` stanica, `232` države, `3.891` grad — identičan SHA-256 sa Windows verzijom):** provereno svih `1.782` EX-YU stanica (`1.616` aktivnih strimova), popravljeno `25` strimova (uključujući **Radio Klik FM Kula** na zvanični strim `https://radio.dukahosting.com:7046/stream` i **HRT HR 1 / HR 2**), uklonjeno `64` duplikata i `97` neispravnih adresa, dodato `79` novih proverenih regionalnih stanica i dopunjeno `266` gradova.
+- **Popravljena pretraga gradova, država i stanica:** podržava pretragu bez kvačica (`Kula`, `Cacak = Čačak`, `Nis = Niš`, `Banja Luka`, `Novi Sad`, `Podgorica`), lokalizovane nazive država (`Srbija`, `Hrvatska`, `BiH`), tačno rangiranje i do `2.000` gradova u listi.
+- **Nova 14. kartica u podešavanjima — „Statistika preuzimanja i ažuriranja“:** povezana sa oba GitHub repozitorijuma (Windows i Android), sa ukupnom statistikom, razvrstanim Windows i Android preuzimanjima, statistikom ažuriranja, poređenjem verzija, kompletnom istorijom svih izdanja od v1.0 do `3.8.0+`, dugmetom **Osveži statistiku**, 6-časovnim keširanjem i offline prikazom, potpuno pristupačno za **TalkBack**.
+
+## Novine iz verzije 3.7.3
 
 - **Kompletan sistem snimanja bez vremenskog ograničenja (*Podešavanja → Snimanje i snimci*):** snimanje cele emisije u jednom fajlu (sa opcionim nazivom) i automatsko razdvajanje po pesmama na osnovu ICY metapodataka (izvođač i naziv pesme), izbor formata (`AUTO / MP3 / AAC / OGG`) i kvaliteta, izbor foldera, ručno **Pokreni / Pauziraj / Nastavi / Zaustavi** i zaštita od punog skladišta.
 - **Napredno zakazivanje snimanja:** više zakazanih snimanja sa izborom datuma, vremena početka (npr. `07:00`), bilo koje stanice, načina snimanja i opcionog trajanja/vremena završetka ili snimanja bez ograničenja, uz pregled, izmenu, otkazivanje i pouzdano buđenje pri zaključanom ekranu (`AlarmManager.setAlarmClock` + `WakeLock`).

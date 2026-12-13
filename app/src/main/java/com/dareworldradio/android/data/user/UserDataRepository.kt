@@ -288,6 +288,78 @@ class UserDataRepository(
         val addedStations: List<RadioStation>,
     )
 
+    data class StationFileImportPreview(
+        val fileName: String,
+        val sourceFormat: String,
+        val totalFound: Int,
+        val newStations: List<com.dareworldradio.android.data.playlist.ParsedStationEntry>,
+        val duplicateStations: List<com.dareworldradio.android.data.playlist.ParsedStationEntry>,
+    )
+
+    suspend fun previewStationsFromSourceFile(
+        content: String,
+        fileName: String,
+        existingCatalogUrls: Set<String> = emptySet(),
+    ): Result<StationFileImportPreview> = withContext(Dispatchers.IO) {
+        runCatching {
+            val format = StationSourceFileParser.detectFormat(fileName, content)
+            val parsed = StationSourceFileParser.parse(content = content, fileName = fileName)
+            val existingCustom = dbHelper.getCustomStations()
+            val allExistingUrls = HashSet<String>(existingCatalogUrls.size + existingCustom.size).apply {
+                addAll(existingCatalogUrls)
+                existingCustom.forEach { add(it.effectiveStreamUrl) }
+            }
+            val dedup = StationSourceFileParser.filterDuplicates(
+                candidates = parsed,
+                existingUrls = allExistingUrls,
+            )
+            StationFileImportPreview(
+                fileName = fileName,
+                sourceFormat = format.name,
+                totalFound = parsed.size,
+                newStations = dedup.newStations,
+                duplicateStations = dedup.duplicateStations,
+            )
+        }
+    }
+
+    suspend fun commitImportedStationEntries(
+        entries: List<com.dareworldradio.android.data.playlist.ParsedStationEntry>,
+        duplicateCount: Int = 0,
+        totalFound: Int = entries.size + duplicateCount,
+    ): Result<StationImportSummary> = withContext(Dispatchers.IO) {
+        runCatching {
+            val added = mutableListOf<RadioStation>()
+            val nowUtc = Instant.now().toString()
+            entries.forEach { entry ->
+                val station = RadioStation(
+                    stationUuid = "custom-${UUID.randomUUID()}",
+                    name = entry.name,
+                    streamUrl = entry.streamUrl,
+                    resolvedUrl = entry.streamUrl,
+                    country = entry.country,
+                    city = entry.city,
+                    tags = entry.genre.ifBlank { entry.sourceFormat.name.lowercase() },
+                    isHls = entry.isHls,
+                    isCustom = true,
+                    source = "imported-${entry.sourceFormat.name.lowercase()}",
+                    addedAtUtc = nowUtc,
+                )
+                dbHelper.upsertCustomStation(station)
+                added.add(station)
+            }
+            if (added.isNotEmpty()) {
+                refreshInMemory()
+            }
+            StationImportSummary(
+                totalFound = totalFound,
+                addedCount = added.size,
+                duplicateCount = duplicateCount,
+                addedStations = added,
+            )
+        }
+    }
+
     suspend fun importStationsFromSourceFile(
         content: String,
         fileName: String,

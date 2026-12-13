@@ -151,6 +151,7 @@ data class RadioScreenState(
     val moveCategoryTargetStation: RadioStation? = null,
     val pendingRemoveFavorite: RadioStation? = null,
     val pendingFavoritesImport: FavoritesImportPreview? = null,
+    val pendingStationFileImport: UserDataRepository.StationFileImportPreview? = null,
     val stationSubmissions: List<GitHubStationSubmission> = emptyList(),
     val isLoadingSubmissions: Boolean = false,
     val submissionsError: String? = null,
@@ -1533,6 +1534,48 @@ class RadioViewModel(
                 content = content,
                 fileName = fileName,
                 existingCatalogUrls = catalogUrls,
+            )
+            onDone(result)
+        }
+    }
+
+    fun previewStationsFromSourceFile(
+        content: String,
+        fileName: String,
+        onNoNewStations: (UserDataRepository.StationFileImportPreview) -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val catalogUrls = runCatching { catalogRepository.getAllStreamUrls() }.getOrDefault(emptySet())
+            userDataRepository.previewStationsFromSourceFile(
+                content = content,
+                fileName = fileName,
+                existingCatalogUrls = catalogUrls,
+            ).onSuccess { preview ->
+                if (preview.newStations.isEmpty()) {
+                    onNoNewStations(preview)
+                } else {
+                    _uiState.update { it.copy(pendingStationFileImport = preview) }
+                }
+            }.onFailure(onError)
+        }
+    }
+
+    fun dismissStationFileImportDialog() {
+        _uiState.update { it.copy(pendingStationFileImport = null) }
+    }
+
+    fun confirmStationFileImport(
+        selectedEntries: List<com.dareworldradio.android.data.playlist.ParsedStationEntry>,
+        onDone: (Result<UserDataRepository.StationImportSummary>) -> Unit,
+    ) {
+        val preview = _uiState.value.pendingStationFileImport ?: return
+        _uiState.update { it.copy(pendingStationFileImport = null) }
+        viewModelScope.launch {
+            val result = userDataRepository.commitImportedStationEntries(
+                entries = selectedEntries,
+                duplicateCount = preview.duplicateStations.size,
+                totalFound = preview.totalFound,
             )
             onDone(result)
         }

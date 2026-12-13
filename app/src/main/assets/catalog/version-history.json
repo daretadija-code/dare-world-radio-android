@@ -1,8 +1,68 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-13T03:45:00Z",
-    "latestVersion":  "3.7.3",
+    "updatedAtUtc":  "2026-12-13T19:00:00Z",
+    "latestVersion":  "3.8.0",
     "releases":  [
+                     {
+                         "version":  "3.8.0",
+                         "releaseDate":  "2026-12-13",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Veliko unapređenje reprodukcije, revizija kataloga 3.8.0, PLS/TXT uvoz, popravka pretrage i 14. kartica Statistika preuzimanja i ažuriranja",
+                                       "en":  "Major Playback Stability Upgrade, 3.8.0 Catalog Audit, PLS/TXT Import, Search Fixes & 14th Tab Download and Update Statistics"
+                                   },
+                         "summary":  {
+                                         "sr":  "Zajedničko veliko izdanje 3.8.0 za Windows i Android: otklonjeno seckanje HLS i StreamTheWorld strimova na Windowsu (Radio Beograd 1, HRT 2, Radio Klik FM Kula), ojačana Media3/ExoPlayer reprodukcija na Androidu, uveden usklađen PLS i TXT uvoz sa pregledom pre uvoza i proverom duplikata, sprovedena kompletna revizija EX-YU kataloga (1.782 proverene stanice, 25 popravljenih strimova, 79 novih proverenih stanica, 64 uklonjena duplikata, 97 uklonjenih neispravnih adresa, 266 obogaćenih gradova), popravljena pretraga gradova i država bez kvačica (Kula, Čačak/Cacak, Niš/Nis, Banja Luka, Novi Sad, Podgorica) i dodata nova 14. kartica „Statistika preuzimanja i ažuriranja“ povezana sa GitHub izdanjima obe platforme.",
+                                         "en":  "Unified major 3.8.0 release for Windows and Android: fixed Windows HLS and StreamTheWorld stuttering (Radio Beograd 1, HRT 2, Radio Klik FM Kula), hardened Android Media3/ExoPlayer playback and reconnection, delivered unified PLS and TXT station import with pre-import preview and duplicate checks, completed a full EX-YU catalog audit (1,782 stations probed, 25 streams repaired, 79 new verified stations added, 64 duplicates removed, 97 dead streams removed, 266 city labels enriched), fixed diacritic-insensitive city/country search (Kula, Čačak/Cacak, Niš/Nis, Banja Luka, Novi Sad, Podgorica), and added the new 14th Settings tab \"Download and Update Statistics\" synced with both GitHub repositories."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Otklonjeno seckanje na Radio Beograd 1, HRT 2 i sličnim strimovima: dodat lokalni HLS MPEG-TS → kontinuirani ADTS AAC/MP3 bridge u LocalStreamProxyService koji uklanja resetovanje MPEG-TS continuity brojača između 10-sekundnih segmenata (0 izgubljenih audio bafera i 0 prekida), dodata automatska sanitizacija URL-ova (\\u0026 i burst-time=15 za StreamTheWorld/HRT 2), forsiran avcodec dekoder za AAC/AAC+ i uklonjeno dvostruko pokretanje WASAPI ekvilajzera posle starta.",
+                                             "en":  "Fixed stuttering on Radio Beograd 1, HRT 2, and similar streams: added a local HLS MPEG-TS to continuous ADTS AAC/MP3 bridge in LocalStreamProxyService eliminating MPEG-TS continuity resets across 10 s segments (0 lost audio buffers and 0 dropouts), added automatic URL sanitization (\\u0026 and burst-time=15 for StreamTheWorld/HRT 2), forced avcodec decoding for AAC/AAC+, and removed post-play WASAPI EQ double-apply."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Unapređena Media3/ExoPlayer stabilnost i dugotrajna reprodukcija: prilagođen DefaultHttpDataSource (cross-protocol redirect, 15 s/20 s timeout, ICY zaglavlja), 4 pokušaja pri mrežnim greškama, ručno praćenje HTTP↔HTTPS preusmeravanja u PlaylistStreamResolver, detekcija zaglavljenog baferovanja (22 s), oporavak pri iznenadnom prekidu živog strima (STATE_ENDED) i automatsko ponovno povezivanje čim se mreža vrati (ConnectivityManager).",
+                                             "en":  "Hardened Media3/ExoPlayer stability and long-running playback: custom DefaultHttpDataSource (cross-protocol redirects, 15 s/20 s timeouts, ICY headers), 4 load error retries, cross-protocol HTTP↔HTTPS redirect resolution in PlaylistStreamResolver, 22 s buffering stall watchdog, unexpected live STATE_ENDED recovery, and automatic ConnectivityManager network-return reconnection."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Uvoz radio-stanica iz PLS i TXT datoteka na obe platforme: automatsko prepoznavanje naziva, URL-ova i metapodataka iz raznih PLS/TXT formata (uključujući CP1250/UTF-8/UTF-16 kodiranja i PLS strukture u TXT datotekama), uvoz više datoteka odjednom, provera duplikata, jasne poruke o greškama i pristupačan prozor za pregled i izbor stanica pre uvoza (NVDA, JAWS, Narator i TalkBack).",
+                                             "en":  "Unified PLS and TXT station import on both platforms: automatic detection of names, URLs, and metadata across diverse PLS/TXT layouts (including Windows-1250/UTF-8/UTF-16 and PLS inside .txt), multi-file import, duplicate detection, clear error messages, and an accessible pre-import station selection preview (NVDA, JAWS, Narrator, and TalkBack)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Kompletna revizija jedinstvenog centralnog kataloga 3.8.0 (63.081 stanica, 232 države, 3.891 grad): uživo provereno 1.782 EX-YU stanica (1.616 aktivnih strimova), popravljeno 25 strimova (uključujući Radio Klik FM Kula na zvanični strim radio.dukahosting.com:7046/stream i HRT HR 1/HR 2 StreamTheWorld redirektore), uklonjeno 64 duplikata i 97 neispravnih adresa, dodato 79 novih proverenih regionalnih stanica i dopunjeno 266 naziva gradova za Srbiju, BiH, Crnu Goru, Severnu Makedoniju, Sloveniju i Hrvatsku.",
+                                             "en":  "Full audit of the shared 3.8.0 central catalog (63,081 stations, 232 countries, 3,891 cities): live-probed 1,782 EX-YU stations (1,616 working streams), repaired 25 streams (including Radio Klik FM Kula on its verified official stream radio.dukahosting.com:7046/stream and clean HRT HR 1/HR 2 StreamTheWorld redirectors), removed 64 duplicates and 97 dead streams, added 79 new live-verified regional stations, and enriched 266 city entries across Serbia, Bosnia & Herzegovina, Montenegro, North Macedonia, Slovenia, and Croatia."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Popravljena pretraga gradova, država i stanica na Windowsu i Androidu: pretraga sada pouzdano pronalazi gradove (npr. Kula, Čačak/Cacak, Niš/Nis, Banja Luka, Novi Sad, Podgorica) bez obzira na velika/mala slova, dijakritičke znake (č, ć, š, ž, đ/dj), višerečne nazive i lokalizovana imena država (Srbija, Hrvatska, BiH), uz tačno rangiranje i povećano ograničenje liste gradova na 2.000.",
+                                             "en":  "Fixed city, country, and station search on Windows and Android: reliably matches cities (e.g. Kula, Čačak/Cacak, Niš/Nis, Banja Luka, Novi Sad, Podgorica) regardless of case, diacritics (č, ć, š, ž, đ/dj), multi-word names, or localized country names (Srbija, Hrvatska, BiH), with exact-match ranking and city dropdown capacity raised to 2,000."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Nova 14. kartica u podešavanjima — „Statistika preuzimanja i ažuriranja“: povezana sa oba GitHub repozitorijuma (Windows i Android), prikazuje ukupna preuzimanja obe platforme, razvrstana Windows preuzimanja (Setup EXE, Portable ZIP, Update ZIP), Android APK preuzimanja, statistiku ažuriranja i poređenje verzija, kompletnu istoriju svih objavljenih izdanja od v1.0 do 3.8.0+, dugme „Osveži statistiku“, datum poslednjeg osvežavanja, 6-časovno keširanje sa offline prikazom i jasnu napomenu o tačnosti GitHub brojača, potpuno pristupačno za NVDA, JAWS, Narator i TalkBack.",
+                                             "en":  "New 14th Settings tab — \"Download and Update Statistics\": connected to both GitHub repositories (Windows and Android), displaying combined totals, Windows breakdown (Setup EXE, Portable ZIP, Update ZIP), Android APK downloads, update release statistics and cross-platform version comparison, complete release history from v1.0 to 3.8.0+, \"Refresh statistics\" button, last refreshed timestamp, 6-hour caching with offline fallback, and a transparent accuracy note, fully accessible to NVDA, JAWS, Narrator, and TalkBack."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Usklađen sistem predlaganja novih stanica: prozor za slanje predloga otvoren iz Podešavanja na Windowsu sada ima punu proveru duplikata, proveru strima i preslušavanje kao i glavni prozor; uklonjene stare ugrađene oznake verzije na Androidu i zadržana bezbedna serverska arhitektura bez tajnih ključeva u aplikacijama uz obaveštenja za administratora (dare.tadija@gmail.com).",
+                                             "en":  "Harmonized station proposal system: opening the submission dialog from Windows Settings now has full duplicate checking, stream probing, and audio preview parity with the main window; removed hardcoded legacy version strings on Android while keeping zero-secret server-side moderation and administrator notifications (dare.tadija@gmail.com)."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.7.3",
                          "releaseDate":  "2026-12-13",

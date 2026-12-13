@@ -351,35 +351,38 @@ private fun DareRadioScaffoldContent(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            val fileName = resolveDisplayName(context, uri)
-            val content = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                ?: error("Cannot read selected file")
-            fileName to content
-        }.onSuccess { (fileName, content) ->
-            viewModel.previewImportFavorites(
-                content = content,
-                fileName = fileName,
-                onNoNewStations = { preview ->
-                    viewModel.postAnnouncement(
-                        context.getString(
-                            R.string.favorites_import_none_new,
-                            preview.duplicateCount,
-                            preview.invalidUrlCount,
+        coroutineScope.launch {
+            runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val fileName = resolveDisplayName(context, uri)
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: error("Cannot read selected file")
+                    fileName to com.dareworldradio.android.data.playlist.StationSourceFileParser.decodeBytes(bytes)
+                }
+            }.onSuccess { (fileName, content) ->
+                viewModel.previewImportFavorites(
+                    content = content,
+                    fileName = fileName,
+                    onNoNewStations = { preview ->
+                        viewModel.postAnnouncement(
+                            context.getString(
+                                R.string.favorites_import_none_new,
+                                preview.duplicateCount,
+                                preview.invalidUrlCount,
+                            )
                         )
-                    )
-                },
-                onError = { err ->
-                    viewModel.postAnnouncement(
-                        context.getString(R.string.announce_sync_error, err.localizedMessage ?: "Parse")
-                    )
-                },
-            )
-        }.onFailure { err ->
-            viewModel.postAnnouncement(
-                context.getString(R.string.announce_sync_error, err.localizedMessage ?: "I/O")
-            )
+                    },
+                    onError = { err ->
+                        viewModel.postAnnouncement(
+                            context.getString(R.string.announce_sync_error, err.localizedMessage ?: "Parse")
+                        )
+                    },
+                )
+            }.onFailure { err ->
+                viewModel.postAnnouncement(
+                    context.getString(R.string.announce_sync_error, err.localizedMessage ?: "I/O")
+                )
+            }
         }
     }
 
@@ -403,38 +406,40 @@ private fun DareRadioScaffoldContent(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            val fileName = resolveDisplayName(context, uri)
-            val content = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                ?: error("Cannot read selected file")
-            fileName to content
-        }.onSuccess { (fileName, content) ->
-            viewModel.importStationsFromSourceFile(content, fileName) { result ->
-                result.onSuccess { summary ->
-                    val msg = when {
-                        summary.totalFound == 0 -> context.getString(R.string.announce_station_file_empty)
-                        summary.addedCount == 0 -> context.getString(
-                            R.string.announce_station_file_all_duplicates,
-                            summary.duplicateCount,
-                        )
-                        else -> context.getString(
-                            R.string.announce_station_file_imported,
-                            summary.addedCount,
-                            summary.duplicateCount,
-                        )
-                    }
-                    viewModel.postAnnouncement(msg)
-                }.onFailure { err ->
-                    viewModel.postAnnouncement(
-                        context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "Parse")
-                    )
+        coroutineScope.launch {
+            runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val fileName = resolveDisplayName(context, uri)
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: error("Cannot read selected file")
+                    fileName to com.dareworldradio.android.data.playlist.StationSourceFileParser.decodeBytes(bytes)
                 }
+            }.onSuccess { (fileName, content) ->
+                viewModel.previewStationsFromSourceFile(
+                    content = content,
+                    fileName = fileName,
+                    onNoNewStations = { preview ->
+                        val msg = if (preview.totalFound == 0) {
+                            context.getString(R.string.announce_station_file_empty)
+                        } else {
+                            context.getString(
+                                R.string.announce_station_file_all_duplicates,
+                                preview.duplicateStations.size,
+                            )
+                        }
+                        viewModel.postAnnouncement(msg)
+                    },
+                    onError = { err ->
+                        viewModel.postAnnouncement(
+                            context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "Parse")
+                        )
+                    },
+                )
+            }.onFailure { err ->
+                viewModel.postAnnouncement(
+                    context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "I/O")
+                )
             }
-        }.onFailure { err ->
-            viewModel.postAnnouncement(
-                context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "I/O")
-            )
         }
     }
 
@@ -596,43 +601,39 @@ private fun DareRadioScaffoldContent(
             return@LaunchedEffect
         }
         runCatching {
-            when {
-                req.uri != null -> {
-                    val fileName = resolveDisplayName(context, req.uri)
-                    val content = context.contentResolver.openInputStream(req.uri)
-                        ?.bufferedReader(Charsets.UTF_8)
-                        ?.use { it.readText() }
-                        ?: error("Cannot read shared file")
-                    fileName to content
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                when {
+                    req.uri != null -> {
+                        val fileName = resolveDisplayName(context, req.uri)
+                        val bytes = context.contentResolver.openInputStream(req.uri)?.use { it.readBytes() }
+                            ?: error("Cannot read shared file")
+                        fileName to com.dareworldradio.android.data.playlist.StationSourceFileParser.decodeBytes(bytes)
+                    }
+                    !req.sharedText.isNullOrBlank() -> "shared.txt" to req.sharedText
+                    else -> error("Empty import")
                 }
-                !req.sharedText.isNullOrBlank() -> "shared.txt" to req.sharedText
-                else -> error("Empty import")
             }
         }.onSuccess { (fileName, content) ->
-            viewModel.importStationsFromSourceFile(content, fileName) { result ->
-                result.onSuccess { summary ->
-                    val msg = when {
-                        summary.totalFound == 0 -> context.getString(R.string.announce_station_file_empty)
-                        summary.addedCount == 0 -> context.getString(
+            viewModel.previewStationsFromSourceFile(
+                content = content,
+                fileName = fileName,
+                onNoNewStations = { preview ->
+                    val msg = if (preview.totalFound == 0) {
+                        context.getString(R.string.announce_station_file_empty)
+                    } else {
+                        context.getString(
                             R.string.announce_station_file_all_duplicates,
-                            summary.duplicateCount,
-                        )
-                        else -> context.getString(
-                            R.string.announce_station_file_imported,
-                            summary.addedCount,
-                            summary.duplicateCount,
+                            preview.duplicateStations.size,
                         )
                     }
                     viewModel.postAnnouncement(msg)
-                    if (summary.addedCount > 0) {
-                        viewModel.selectDestination(AppDestination.FAVORITES)
-                    }
-                }.onFailure { err ->
+                },
+                onError = { err ->
                     viewModel.postAnnouncement(
                         context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "Parse")
                     )
-                }
-            }
+                },
+            )
         }.onFailure { err ->
             viewModel.postAnnouncement(
                 context.getString(R.string.announce_station_file_error, err.localizedMessage ?: "I/O")
@@ -1677,6 +1678,123 @@ private fun DareRadioScaffoldContent(
         )
     }
 
+    uiState.pendingStationFileImport?.let { preview ->
+        val selectedUrls = remember(preview) {
+            mutableStateOf(preview.newStations.map { it.streamUrl }.toSet())
+        }
+        val selectedList = preview.newStations.filter { selectedUrls.value.contains(it.streamUrl) }
+        AlertDialog(
+            onDismissRequest = viewModel::dismissStationFileImportDialog,
+            title = {
+                Text(
+                    text = stringResource(R.string.import_preview_title),
+                    modifier = Modifier.accessibleHeading(),
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(
+                            R.string.import_preview_summary,
+                            preview.sourceFormat,
+                            preview.newStations.size,
+                            preview.duplicateStations.size,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(preview.newStations, key = { it.streamUrl }) { entry ->
+                            val isChecked = selectedUrls.value.contains(entry.streamUrl)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable {
+                                        selectedUrls.value = if (isChecked) {
+                                            selectedUrls.value - entry.streamUrl
+                                        } else {
+                                            selectedUrls.value + entry.streamUrl
+                                        }
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = isChecked,
+                                    onCheckedChange = null,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = entry.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = entry.streamUrl,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = selectedList.isNotEmpty(),
+                    onClick = {
+                        viewModel.confirmStationFileImport(selectedList) { result ->
+                            result.onSuccess { summary ->
+                                viewModel.postAnnouncement(
+                                    context.getString(
+                                        R.string.announce_station_file_imported,
+                                        summary.addedCount,
+                                        summary.duplicateCount,
+                                    )
+                                )
+                                if (summary.addedCount > 0) {
+                                    viewModel.selectDestination(AppDestination.FAVORITES)
+                                }
+                            }.onFailure { err ->
+                                viewModel.postAnnouncement(
+                                    context.getString(
+                                        R.string.announce_station_file_error,
+                                        err.localizedMessage ?: "Import",
+                                    )
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.import_preview_confirm_btn, selectedList.size))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissStationFileImportDialog,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
+        )
+    }
+
     uiState.pendingFavoritesImport?.let { preview ->
         AlertDialog(
             onDismissRequest = viewModel::dismissImportFavoritesDialog,
@@ -2265,16 +2383,36 @@ private fun HomeCatalogSection(
     val filteredCities = remember(uiState.cities, uiState.folderFilterQuery, isCountryCitiesView) {
         if (!isCountryCitiesView) return@remember emptyList()
         val normQ = TextNormalizer.normalize(uiState.folderFilterQuery)
-        if (normQ.isEmpty()) uiState.cities else uiState.cities.filter {
-            TextNormalizer.normalize(it.label).contains(normQ)
+        if (normQ.isEmpty()) {
+            uiState.cities
+        } else {
+            val tokens = normQ.split(' ').filter { it.isNotBlank() }
+            uiState.cities.filter { facet ->
+                val normLabel = TextNormalizer.normalize(facet.label)
+                tokens.all { token ->
+                    TextNormalizer.expandDiacriticVariants(token).any { variant ->
+                        normLabel.contains(variant)
+                    }
+                }
+            }
         }
     }
 
     val filteredWorldCountries = remember(uiState.worldCountries, uiState.folderFilterQuery, currentFolder) {
         if (currentFolder !is CatalogFolderNode.ContinentCountries) return@remember emptyList()
         val normQ = TextNormalizer.normalize(uiState.folderFilterQuery)
-        if (normQ.isEmpty()) uiState.worldCountries else uiState.worldCountries.filter {
-            TextNormalizer.normalize(it.label).contains(normQ)
+        if (normQ.isEmpty()) {
+            uiState.worldCountries
+        } else {
+            val tokens = normQ.split(' ').filter { it.isNotBlank() }
+            uiState.worldCountries.filter { facet ->
+                val normLabel = TextNormalizer.normalize(facet.label)
+                tokens.all { token ->
+                    TextNormalizer.expandDiacriticVariants(token).any { variant ->
+                        normLabel.contains(variant)
+                    }
+                }
+            }
         }
     }
 

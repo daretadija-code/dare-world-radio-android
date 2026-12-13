@@ -20,8 +20,11 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
+import com.dareworldradio.android.BuildConfig
 import com.dareworldradio.android.domain.metadata.NowPlayingMetadataParser
 import com.dareworldradio.android.domain.metadata.ParsedNowPlaying
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -29,6 +32,8 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.dareworldradio.android.DareRadioApp
@@ -384,6 +389,17 @@ class RadioPlaybackService : MediaSessionService() {
             }
         }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
 
+        // Resilient HTTP/ICY DataSource with cross-protocol (HTTP <-> HTTPS) redirect support,
+        // non-browser User-Agent (avoids SHOUTcast/SonicPanel HTML status page traps), and generous timeouts.
+        val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(20_000)
+            .setUserAgent("DareWorldRadioAndroid/${BuildConfig.VERSION_NAME} (Media3)")
+            .setDefaultRequestProperties(mapOf("Icy-MetaData" to "1"))
+        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpDataSourceFactory))
+            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(/* minimumLoadableRetryCount = */ 4))
+
         // Resilient buffering profile for live internet radio streams (fewer dropouts on mobile data/Wi-Fi)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
@@ -395,6 +411,7 @@ class RadioPlaybackService : MediaSessionService() {
             .build()
 
         val player = ExoPlayer.Builder(this, renderersFactory)
+            .setMediaSourceFactory(mediaSourceFactory)
             .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
             .setHandleAudioBecomingNoisy(true)

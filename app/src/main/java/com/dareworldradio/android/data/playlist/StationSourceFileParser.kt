@@ -51,23 +51,34 @@ object StationSourceFileParser {
     private val inlineUrlRegex = Regex("(https?://\\S+)", RegexOption.IGNORE_CASE)
 
     fun detectFormat(fileName: String, content: String): StationSourceFormat {
+        val trimmed = content.removePrefix("\uFEFF").trimStart()
         val ext = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        // Always detect PLS / M3U / JSON by actual content signature first when ambiguous (e.g. PLS saved as .txt or extensionless)
+        if (trimmed.startsWith("[playlist]", ignoreCase = true) ||
+            (trimmed.contains("File1=", ignoreCase = true) && trimmed.contains("NumberOfEntries=", ignoreCase = true))
+        ) {
+            return StationSourceFormat.PLS
+        }
+        if (trimmed.contains("#EXT-X-STREAM-INF", ignoreCase = true) ||
+            trimmed.contains("#EXT-X-TARGETDURATION", ignoreCase = true)
+        ) {
+            return StationSourceFormat.M3U8
+        }
+        if (trimmed.startsWith("#EXTM3U", ignoreCase = true) ||
+            trimmed.contains("#EXTINF:", ignoreCase = true)
+        ) {
+            return StationSourceFormat.M3U
+        }
         return when (ext) {
             "pls" -> StationSourceFormat.PLS
             "m3u8" -> StationSourceFormat.M3U8
             "m3u" -> StationSourceFormat.M3U
             "json" -> StationSourceFormat.JSON
             "csv" -> StationSourceFormat.CSV
-            "txt" -> StationSourceFormat.TXT
+            "txt" -> if (looksLikeCsv(trimmed)) StationSourceFormat.CSV else StationSourceFormat.TXT
             else -> {
-                val trimmed = content.trimStart()
                 when {
                     trimmed.startsWith("[") || trimmed.startsWith("{") -> StationSourceFormat.JSON
-                    trimmed.startsWith("[playlist]", ignoreCase = true) -> StationSourceFormat.PLS
-                    trimmed.contains("#EXT-X-STREAM-INF", ignoreCase = true) ||
-                        trimmed.contains("#EXT-X-TARGETDURATION", ignoreCase = true) -> StationSourceFormat.M3U8
-                    trimmed.startsWith("#EXTM3U", ignoreCase = true) ||
-                        trimmed.contains("#EXTINF:", ignoreCase = true) -> StationSourceFormat.M3U
                     looksLikeCsv(trimmed) -> StationSourceFormat.CSV
                     else -> StationSourceFormat.TXT
                 }
@@ -332,42 +343,131 @@ object StationSourceFileParser {
     ): List<ParsedStationEntry> {
         val entries = mutableListOf<ParsedStationEntry>()
         var pendingLabel = ""
+        var pendingCountry = ""
+        var pendingCity = ""
+        var pendingGenre = ""
+        var blankLinesSinceLabel = 0
 
         for (rawLine in content.lineSequence()) {
             val line = rawLine.trim()
-            if (line.isEmpty()) continue
-            if (line.startsWith("#") || line.startsWith("//")) continue
-
-            val urlMatch = inlineUrlRegex.find(line)
-            if (urlMatch != null) {
-                val url = urlMatch.groupValues[1].trim().trimEnd(',', '"', '\'')
-                if (!isValidStreamUrl(url)) continue
-
-                val prefixBeforeUrl = line.substring(0, urlMatch.range.first)
-                    .trim()
-                    .trimEnd(':', '-', '|', '–', '—')
-                    .trim()
-
-                val chosenName = when {
-                    prefixBeforeUrl.isNotBlank() -> prefixBeforeUrl
-                    pendingLabel.isNotBlank() -> pendingLabel
-                    else -> ""
+            if (line.isEmpty()) {
+                blankLinesSinceLabel++
+                // Allow 1 blank line between label and URL (e.g. "Kalman radio:\n\nhttp://..."),
+                // but reset stale headers after multiple blank lines.
+                if (blankLinesSinceLabel >= 2) {
+                    pendingLabel = ""
+                    pendingCountry = ""
+                    pendingCity = ""
+                    pendingGenre = ""
                 }
+                continue
+            }
+            if (line.startsWith("#") || line.startsWith("//") || line.startsWith(";")) continue
 
-                entries.add(
-                    ParsedStationEntry(
-                        name = chosenName,
-                        streamUrl = url,
-                        sourceFormat = if (isHlsUrl(url)) StationSourceFormat.M3U8 else StationSourceFormat.TXT,
-                        isHls = isHlsUrl(url),
-                        originalTitle = chosenName,
-                        sourceFileName = fileName,
+            val matches = inlineUrlRegex.findAll(line).toList()
+            if (matches.isNotEmpty()) {
+                for (urlMatch in matches) {
+                    val url = urlMatch.groupValues[1].trim().trimEnd(',', '"', '\'', ')', ']', '>', ';')
+                    if (!isValidStreamUrl(url)) continue
+
+                    var prefixBeforeUrl = line.substring(0, urlMatch.range.first)
+                        .trim()
+                        .trimEnd(':', '-', '|', '–', '—', '=', '\t', ',')
+                        .trim()
+                    val suffixAfterUrl = line.substring(urlMatch.range.last + 1)
+                        .trim()
+                        .trimStart(':', '-', '|', '–', '—', '=', '\t', ',')
+                        .trim()
+
+                    // Handle key-value labels like "URL: http://..." or "Stream: http://..."
+                    if (isGenericUrlKey(prefixBeforeUrl)) {
+                        prefixBeforeUrl = ""
+                    }
+
+                    // Parse optional structured pipe/tab metadata: "Name | URL | Country | City | Genre"
+                    var entryCountry = pendingCountry
+                    var entryCity = pendingCity
+                    var entryGenre = pendingGenre
+                    var trailingName = ""
+                    if (suffixAfterUrl.isNotBlank() && matches.size == 1) {
+                        val extraParts = suffixAfterUrl.split('|', '\t').map { it.trim() }.filter { it.isNotEmpty() }
+                        if (prefixBeforeUrl.isBlank() && pendingLabel.isBlank() && extraParts.isNotEmpty()) {
+                            // Pattern: "http://... - Station Name" or "http://... | Station Name | Country | City"
+                            trailingName = extraParts[0]
+                            if (extraParts.size >= 2) entryCountry = extraParts[1]
+                            if (extraParts.size >= 3) entryCity = extraParts[2]
+                            if (extraParts.size >= 4) entryGenre = extraParts[3]
+                        } else if (extraParts.isNotEmpty()) {
+                            if (entryCountry.isBlank()) entryCountry = extraParts[0]
+                            if (extraParts.size >= 2 && entryCity.isBlank()) entryCity = extraParts[1]
+                            if (extraParts.size >= 3 && entryGenre.isBlank()) entryGenre = extraParts[2]
+                        }
+                    }
+
+                    val chosenName = when {
+                        prefixBeforeUrl.isNotBlank() && matches.size == 1 -> prefixBeforeUrl
+                        pendingLabel.isNotBlank() && matches.size == 1 -> pendingLabel
+                        trailingName.isNotBlank() -> trailingName
+                        else -> ""
+                    }
+
+                    entries.add(
+                        ParsedStationEntry(
+                            name = chosenName,
+                            streamUrl = url,
+                            sourceFormat = if (isHlsUrl(url)) StationSourceFormat.M3U8 else StationSourceFormat.TXT,
+                            isHls = isHlsUrl(url),
+                            originalTitle = chosenName,
+                            sourceFileName = fileName,
+                            country = entryCountry,
+                            city = entryCity,
+                            genre = entryGenre,
+                        )
                     )
-                )
+                }
                 pendingLabel = ""
+                pendingCountry = ""
+                pendingCity = ""
+                pendingGenre = ""
+                blankLinesSinceLabel = 0
             } else {
+                // Handle structured key-value lines (Name: ..., Country: ..., City: ..., Genre: ...)
+                val colonIdx = line.indexOf(':')
+                val eqIdx = line.indexOf('=')
+                val sepIdx = when {
+                    colonIdx > 0 && (eqIdx < 0 || colonIdx < eqIdx) -> colonIdx
+                    eqIdx > 0 -> eqIdx
+                    else -> -1
+                }
+                if (sepIdx in 1..20) {
+                    val key = line.substring(0, sepIdx).trim().lowercase(Locale.ROOT)
+                    val value = line.substring(sepIdx + 1).trim()
+                    when (key) {
+                        "name", "naziv", "station", "stanica", "title", "radio" -> {
+                            if (value.isNotBlank()) pendingLabel = value
+                            blankLinesSinceLabel = 0
+                            continue
+                        }
+                        "country", "drzava", "država" -> {
+                            pendingCountry = value
+                            blankLinesSinceLabel = 0
+                            continue
+                        }
+                        "city", "grad" -> {
+                            pendingCity = value
+                            blankLinesSinceLabel = 0
+                            continue
+                        }
+                        "genre", "zanr", "žanr", "tags", "category", "kategorija" -> {
+                            pendingGenre = value
+                            blankLinesSinceLabel = 0
+                            continue
+                        }
+                    }
+                }
                 // Non-URL text line acts as label for the upcoming URL line (e.g. "Moj radio", "Kalman radio:")
-                pendingLabel = line.trimEnd(':', '-', '|').trim()
+                pendingLabel = line.trimEnd(':', '-', '|', '=').trim()
+                blankLinesSinceLabel = 0
             }
         }
 
@@ -380,6 +480,38 @@ object StationSourceFileParser {
             entry.copy(name = resolvedName)
         }
         return deduplicateWithinBatch(finalized)
+    }
+
+    private fun isGenericUrlKey(text: String): Boolean {
+        val lower = text.trim().lowercase(Locale.ROOT)
+        return lower in setOf("url", "stream", "strim", "link", "stream_url", "stream url", "adresa", "address", "file", "file1")
+    }
+
+    /**
+     * Decodes raw file bytes with BOM / UTF-8 / Windows-1250 fallback so Serbian/Croatian/Bosnian
+     * diacritics in legacy .pls and .txt files are never garbled.
+     */
+    fun decodeBytes(bytes: ByteArray): String {
+        if (bytes.size >= 2) {
+            if (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) {
+                return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+            }
+            if (bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) {
+                return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+            }
+        }
+        if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
+            return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+        }
+        val utf8Decoder = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+        return runCatching {
+            utf8Decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        }.getOrElse {
+            runCatching { String(bytes, java.nio.charset.Charset.forName("windows-1250")) }
+                .getOrElse { String(bytes, Charsets.ISO_8859_1) }
+        }
     }
 
     /**
@@ -460,7 +592,17 @@ object StationSourceFileParser {
         if (base.isEmpty()) return ""
         val lower = base.lowercase(Locale.ROOT)
         // Generic container file names shouldn't overwrite parsed individual names
-        if (lower.startsWith("linkovi") || lower.startsWith("playlist") || lower.startsWith("stations")) {
+        if (lower.startsWith("linkovi") ||
+            lower.startsWith("playlist") ||
+            lower.startsWith("stations") ||
+            lower == "listen" ||
+            lower == "stream" ||
+            lower == "radio" ||
+            lower == "favorites" ||
+            lower == "omiljene" ||
+            lower == "export" ||
+            lower == "import"
+        ) {
             return ""
         }
         return base
