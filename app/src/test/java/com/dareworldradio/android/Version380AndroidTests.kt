@@ -6,6 +6,7 @@
 package com.dareworldradio.android
 
 import com.dareworldradio.android.data.playlist.StationSourceFileParser
+import com.dareworldradio.android.data.playlist.StationSourceFormat
 import com.dareworldradio.android.data.stats.GitHubDownloadStatsRepository
 import com.dareworldradio.android.data.stats.ReleaseAssetKind
 import org.junit.Assert.assertEquals
@@ -28,12 +29,12 @@ class Version380AndroidTests {
             Title2=Radio Beograd 1
         """.trimIndent()
 
-        val result = StationSourceFileParser.parse(plsBody, "stanice.txt")
-        assertEquals("PLS", result.sourceFormat)
-        assertEquals(2, result.entries.size)
-        assertEquals("Radio Klik FM Kula", result.entries[0].name)
-        assertEquals("https://radio.dukahosting.com:7046/stream", result.entries[0].streamUrl)
-        assertEquals("Radio Beograd 1", result.entries[1].name)
+        val entries = StationSourceFileParser.parse(plsBody, "stanice.txt")
+        assertEquals(2, entries.size)
+        assertEquals(StationSourceFormat.PLS, entries[0].sourceFormat)
+        assertEquals("Radio Klik FM Kula", entries[0].name)
+        assertEquals("https://radio.dukahosting.com:7046/stream", entries[0].streamUrl)
+        assertEquals("Radio Beograd 1", entries[1].name)
     }
 
     @Test
@@ -51,13 +52,13 @@ class Version380AndroidTests {
             URL: https://example.com/kula.mp3
         """.trimIndent()
 
-        val parsed = StationSourceFileParser.parse(txt, "radio.txt")
-        assertEquals("TXT", parsed.sourceFormat)
-        assertEquals(4, parsed.entries.size)
-        assertTrue(parsed.entries.any { it.name == "Radio Čačak" })
-        assertTrue(parsed.entries.any { it.name == "Radio Niš" && it.city == "Niš" && it.country == "Serbia" })
-        assertTrue(parsed.entries.any { it.name == "Radio Podgorica" })
-        assertTrue(parsed.entries.any { it.name == "Radio Kula" && it.city == "Kula" })
+        val entries = StationSourceFileParser.parse(txt, "radio.txt")
+        assertEquals(4, entries.size)
+        assertEquals(StationSourceFormat.TXT, entries[0].sourceFormat)
+        assertTrue(entries.any { it.name == "Radio Čačak" })
+        assertTrue(entries.any { it.name == "Radio Niš" && it.city == "Niš" && it.country == "Serbia" })
+        assertTrue(entries.any { it.name == "Radio Podgorica" })
+        assertTrue(entries.any { it.name == "Radio Kula" && it.city == "Kula" })
 
         val cp1250 = Charset.forName("windows-1250")
         val rawBytes = "Radio Čačak Šabac\r\nhttps://example.com/cp1250.mp3\r\n".toByteArray(cp1250)
