@@ -596,8 +596,8 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.7.3) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.7.3")
+        // 3. Verify latest release (3.8.0) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.8.0")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -607,7 +607,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.7.3").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_3.8.0").assertExists()
 
         // 3b. Verify 3.7.0 Copy buttons ("Kopiraj šta je novo" & "Kopiraj istoriju svih verzija") are visible & clickable
         composeRule.onNodeWithTag("whats_new_copy_current_btn").performScrollTo().assertIsDisplayed().performClick()
@@ -638,6 +638,19 @@ class MainActivityLaunchAndAccessibilityTest {
             "Settings hub item must NOT duplicate merged Text with redundant contentDescription",
             whatsNewCat.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
+
+        // 6b. Open 3.8.0 14th Settings item "Statistika preuzimanja i ažuriranja" and verify TalkBack accessibility
+        val downloadStatsCat = composeRule.onNodeWithTag("settings_cat_download_stats")
+        downloadStatsCat.performScrollTo().assertIsDisplayed()
+        assertFalse(
+            "Download stats hub item must NOT duplicate merged Text with redundant contentDescription",
+            downloadStatsCat.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
+        )
+        downloadStatsCat.performClick()
+        composeRule.onNodeWithTag("stats_btn_refresh").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("stats_last_refreshed").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("stats_card_accuracy_note").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_back_button").performClick()
 
         // 7. Open 3.7.1 "Naša zajednica" (Our Community) section and verify TalkBack accessibility
         val communityCat = composeRule.onNodeWithTag("settings_cat_community")
