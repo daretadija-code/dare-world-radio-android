@@ -1,6 +1,6 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-13T02:30:00Z",
+    "updatedAtUtc":  "2026-12-13T03:45:00Z",
     "latestVersion":  "3.7.3",
     "releases":  [
                      {
@@ -11,12 +11,12 @@
                                            "android"
                                        ],
                          "title":  {
-                                       "sr":  "Kompletan Android snimač, zakazivanje, plejer sa premotavanjem, navigacija kroz ceo katalog i stabilnost Windows zvuka",
-                                       "en":  "Complete Android Recorder, Scheduling, Seekable Playback, Full-Catalog Navigation \u0026 Windows Audio Stability"
+                                       "sr":  "Stabilnost Windows reprodukcije i kompletan Android snimač, zakazivanje, plejer sa premotavanjem i navigacija kroz ceo katalog",
+                                       "en":  "Windows Playback Stability \u0026 Complete Android Recorder, Scheduling, Seekable Playback \u0026 Full-Catalog Navigation"
                                    },
                          "summary":  {
-                                         "sr":  "Android verzija dobija kompletan sistem snimanja bez vremenskog ograničenja (jedan fajl i automatsko razdvajanje po pesmama sa pauzom/nastavkom), napredno zakazivanje snimanja (npr. u 07:00), pregled i nezavisni plejer snimaka sa premotavanjem, ispravljenu navigaciju kroz kompletan katalog (preko 50. stanice na 51, 52... sve do poslednje) i pristupačno dugme „Resetuj podešavanja“ u ekvilajzeru; Windows verzija donosi prioritetnu ispravku seckanja i prekida zvuka.",
-                                         "en":  "Android gains a complete unlimited recording hub (single-file and ICY track-splitting with pause/resume), multi-schedule background recording (e.g. 07:00), saved recordings manager and independent seekable player, fixed full-catalog Next/Previous navigation past station 50 across all 63,000+ stations, and an accessible Equalizer Reset button; Windows includes the priority audio stuttering/dropout fix."
+                                         "sr":  "Windows verzija otklanja uzroke seckanja i prekida reprodukcije (uklonjeni suvišni WASAPI/LibVLC restarti, optimizovan Speex resampler, popravljen Pause/Resume živih strimova i unapređen HTTP/ICY bridge). Android verzija donosi kompletan sistem snimanja bez vremenskog ograničenja (jedan fajl i automatsko razdvajanje po pesmama sa pauzom/nastavkom), napredno zakazivanje snimanja (npr. u 07:00), pregled i nezavisni plejer snimaka sa premotavanjem, navigaciju kroz kompletan katalog preko 50. stanice i pristupačno dugme „Resetuj podešavanja“ u ekvilajzeru.",
+                                         "en":  "Windows eliminates playback stuttering and dropouts (removed spurious WASAPI/LibVLC restarts, optimized Speex resampler, fixed live Pause/Resume, and upgraded the local HTTP/ICY bridge). Android introduces a complete unlimited recording hub (single-file and ICY track splitting with pause/resume), multi-schedule background recording (e.g. 07:00), saved recordings manager and independent seekable player, full-catalog Next/Previous navigation past station 50, and an accessible Equalizer Reset button."
                                      },
                          "entries":  [
                                          {
@@ -52,8 +52,32 @@
                                          {
                                              "category":  "fixed",
                                              "platform":  "windows",
-                                             "sr":  "Prioritetna ispravka stabilnosti audio reprodukcije na Windowsu: stabilizovan LibVLC audio izlaz i baferovanje (uklonjeno seckanje, preskakanje i povremeni prekidi zvuka pri dugotrajnom slušanju).",
-                                             "en":  "Priority Windows audio playback stability fix: stabilized LibVLC audio output and network buffering to eliminate stuttering, micro-skipping, and intermittent dropouts during continuous listening."
+                                             "sr":  "Uklonjeni suvišni restarti WASAPI audio izlaza (LibVLC restart requested 7) koji su izazivali prekide tišine od 140–950 ms i pražnjenje bafera odmah po pokretanju svake stanice i pri izmeni ekvilajzera: AudioEqualizerEngine sada prati stvarno primenjeno stanje i ne poziva suvišne UnsetEqualizer/SetChannel/WASAPI COM operacije kada je ekvilajzer isključen ili nepromenjen.",
+                                             "en":  "Eliminated spurious WASAPI audio output restarts (LibVLC restart requested 7) that caused 140–950 ms silence dropouts and buffer flushes on stream startup and equalizer adjustments: AudioEqualizerEngine now tracks applied state and skips redundant UnsetEqualizer/SetChannel/WASAPI COM operations when EQ is off or unchanged."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Popravljen Pause/Resume za žive internet radio-strimove na Windowsu: pauziranje živog strima sada uredno zatvara HTTP konekciju umesto zamrzavanja TCP socketa, a nastavak reprodukcije se čisto povezuje uživo bez seckanja iz zastarelog bafera (lokalni snimci i dalje koriste nativnu pauzu).",
+                                             "en":  "Fixed Pause/Resume for live internet radio streams on Windows: pausing a live stream now cleanly closes the HTTP connection instead of freezing the TCP socket, and resuming reconnects cleanly to the live edge without stale-buffer stuttering (local recordings continue to use native pause)."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Unapređen lokalni Schannel HTTP/ICY bridge (LocalStreamProxyService): dodato ispravno dekodiranje HTTP/1.1 Transfer-Encoding: chunked strimova, asinhrono prosleđivanje ICY metapodataka van audio petlje, veći TCP baferi (128 KiB), detekcija zastoja strima (30 s), automatsko zatvaranje starih sesija pri promeni stanice i oporavak od SHOUTcast HTML stranica.",
+                                             "en":  "Upgraded the local Schannel HTTP/ICY bridge (LocalStreamProxyService) with proper HTTP/1.1 Transfer-Encoding: chunked decoding, non-blocking asynchronous ICY metadata dispatch, 128 KiB TCP buffers, 30 s stall detection, immediate cancellation of superseded sessions on station switch, and SHOUTcast HTML status-page recovery."
+                                         },
+                                         {
+                                             "category":  "optimizations",
+                                             "platform":  "windows",
+                                             "sr":  "Optimizovana LibVLC reprodukcija za MP3, AAC, AAC+/HE-AAC, OGG/Opus i HLS strimove: Speex resampler podešen na optimalan kvalitet 5 (transparentan zvuk uz ~4× manje CPU opterećenje i nižu latenciju prilagođavanja takta), pametno prilagođeno baferovanje po formatu (2,5 s MP3/OGG, 3 s AAC/AAC+, 4 s HLS sa adaptivnim rate režimom), ograničeno osvežavanje UI događaja tokom baferovanja i izolovane niti snimanja (--avcodec-threads=1).",
+                                             "en":  "Optimized LibVLC playback across MP3, AAC, AAC+/HE-AAC, OGG/Opus, and HLS streams: tuned Speex resampler to quality 5 (transparent audio with ~4x lower CPU load and drift-correction latency), smart per-format caching (2.5 s MP3/OGG, 3 s AAC/AAC+, 4 s HLS with rate-adaptive logic), throttled buffering UI updates, and isolated recording codec threads (--avcodec-threads=1)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Dodato strukturisano dijagnostičko logovanje reprodukcije u dnevnik programa (način transporta Direct/LocalBridge/HLS, vreme pokretanja i punjenja bafera, mid-stream rebuffer događaji, odigrani i izgubljeni audio baferi, prekidi demuxera i ograničena LibVLC audio upozorenja) uz puno očuvanje NVDA, JAWS i Windows Narator pristupačnosti.",
+                                             "en":  "Added structured playback diagnostic logging (Direct/LocalBridge/HLS transport mode, startup and buffer-ready latency, mid-stream rebuffer tracking, played/lost audio buffer stats, demux discontinuities, and rate-limited LibVLC audio warnings) while preserving full NVDA, JAWS, and Windows Narrator accessibility."
                                          }
                                      ]
                      },
