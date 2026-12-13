@@ -1,7 +1,7 @@
-# Dare World Radio 3.7.2 (Android)
+# Dare World Radio 3.7.3 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.7.2 (`versionCode = 30702`, usklađeno sa Windows verzijom `3.7.2`)  
+**Verzija:** 3.7.3 (`versionCode = 30703`, usklađeno sa Windows verzijom `3.7.3`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -10,7 +10,15 @@
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
 
-## Novine u verziji 3.7.2
+## Novine u verziji 3.7.3
+
+- **Kompletan sistem snimanja bez vremenskog ograničenja (*Podešavanja → Snimanje i snimci*):** snimanje cele emisije u jednom fajlu (sa opcionim nazivom) i automatsko razdvajanje po pesmama na osnovu ICY metapodataka (izvođač i naziv pesme), izbor formata (`AUTO / MP3 / AAC / OGG`) i kvaliteta, izbor foldera, ručno **Pokreni / Pauziraj / Nastavi / Zaustavi** i zaštita od punog skladišta.
+- **Napredno zakazivanje snimanja:** više zakazanih snimanja sa izborom datuma, vremena početka (npr. `07:00`), bilo koje stanice, načina snimanja i opcionog trajanja/vremena završetka ili snimanja bez ograničenja, uz pregled, izmenu, otkazivanje i pouzdano buđenje pri zaključanom ekranu (`AlarmManager.setAlarmClock` + `WakeLock`).
+- **Pregled snimaka i nezavisni plejer sa premotavanjem:** reprodukcija, preimenovanje i brisanje snimaka, klizač za poziciju, premotavanje `-10 s / +10 s` i prikaz trenutnog i ukupnog trajanja, potpuno nezavisno od radio-strima uživo.
+- **Navigacija kroz kompletan katalog bez granice od 50 stanica:** dugmad *Prethodna* i *Sledeća stanica* (i Bluetooth / zaključani ekran) sada neprimetno prelaze `49 → 50 → 51 → 52 → ... → 63.163 → 1` poštujući izabranu državu, grad, kategoriju ili favorite.
+- **Ekvilajzer — „Resetuj podešavanja“ i potpuna TalkBack pristupačnost:** jednim pritiskom vraća sva podešavanja ekvilajzera na fabričke vrednosti uz jasne TalkBack opise i najave.
+
+## Novine iz verzije 3.7.2
 
 - **Pojednostavljeno dodavanje radio-stanica bez GitHub naloga (`Dodaj radio-stanicu`):** 6 jasnih polja sa TalkBack podrškom, automatskom proverom ispravnosti strima, prepoznavanjem kvaliteta (`MP3/AAC/bitrate`), proverom duplikata, preslušavanjem strima uživo pre slanja i jednim dugmetom **Pošalji predlog** (obaveštenje na `dare.tadija@gmail.com`).
 - **Administratorsko brisanje/arhiviranje i vraćanje stanica iz zajedničkog kataloga:** dostupno isključivo autentifikovanom vlasniku projekta (`daretadija-code`) iz menija stanice i TalkBack prilagođenih radnji uz serversku proveru prava, sinhronizaciju sa Windows verzijom i vraćanje jednim klikom u novom administratorskom panelu sa 4 kartice (*Predlozi stanica, Prijave problema, Arhivirane stanice, Istorija izmena*).

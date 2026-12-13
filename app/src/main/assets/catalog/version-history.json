@@ -1,8 +1,62 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-12T13:57:48Z",
-    "latestVersion":  "3.7.2",
+    "updatedAtUtc":  "2026-12-13T02:30:00Z",
+    "latestVersion":  "3.7.3",
     "releases":  [
+                     {
+                         "version":  "3.7.3",
+                         "releaseDate":  "2026-12-13",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Kompletan Android snimač, zakazivanje, plejer sa premotavanjem, navigacija kroz ceo katalog i stabilnost Windows zvuka",
+                                       "en":  "Complete Android Recorder, Scheduling, Seekable Playback, Full-Catalog Navigation \u0026 Windows Audio Stability"
+                                   },
+                         "summary":  {
+                                         "sr":  "Android verzija dobija kompletan sistem snimanja bez vremenskog ograničenja (jedan fajl i automatsko razdvajanje po pesmama sa pauzom/nastavkom), napredno zakazivanje snimanja (npr. u 07:00), pregled i nezavisni plejer snimaka sa premotavanjem, ispravljenu navigaciju kroz kompletan katalog (preko 50. stanice na 51, 52... sve do poslednje) i pristupačno dugme „Resetuj podešavanja“ u ekvilajzeru; Windows verzija donosi prioritetnu ispravku seckanja i prekida zvuka.",
+                                         "en":  "Android gains a complete unlimited recording hub (single-file and ICY track-splitting with pause/resume), multi-schedule background recording (e.g. 07:00), saved recordings manager and independent seekable player, fixed full-catalog Next/Previous navigation past station 50 across all 63,000+ stations, and an accessible Equalizer Reset button; Windows includes the priority audio stuttering/dropout fix."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Kompletan sistem snimanja radio-programa bez vremenskog ograničenja (Podešavanja → Snimanje i snimci): snimanje cele emisije u jednom fajlu sa opcionim nazivom, automatsko razdvajanje po pesmama (ICY izvođač i pesma), izbor formata i kvaliteta, izbor foldera, ručno Pokreni / Pauziraj / Nastavi / Zaustavi (i iz obaveštenja i prozora Trenutno svira) i zaštita od punog skladišta.",
+                                             "en":  "Complete unlimited radio recording hub on Android (Settings → Recording \u0026 Recordings): single-file show recording with optional custom filename, automatic ICY artist/song track splitting, format and quality preferences, SAF/MediaStore folder choice, manual Start / Pause / Resume / Stop (including notification and Now Playing controls), and low-storage protection."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Napredno zakazivanje snimanja: više zakazanih snimanja sa izborom datuma i vremena početka (npr. 07:00), izborom bilo koje radio-stanice, načina snimanja i opcionog trajanja/vremena završetka ili snimanja bez ograničenja, pregled, izmena i otkazivanje, uz pouzdano buđenje pri zaključanom ekranu (AlarmManager.setAlarmClock + WakeLock + obnavljanje posle restarta).",
+                                             "en":  "Advanced multi-schedule recording timer: pick date and start time (e.g. 07:00), any radio station, recording mode, and optional duration/end time or unlimited recording, with view/edit/cancel and reliable locked-screen wakeup (AlarmManager.setAlarmClock + WakeLock + boot reschedule)."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Pregled sačuvanih snimaka i nezavisni plejer sa premotavanjem: reprodukcija, preimenovanje i brisanje snimaka, klizač za poziciju, premotavanje -10 s / +10 s i prikaz trenutnog i ukupnog trajanja, potpuno nezavisno od radio-strima uživo i u potpunosti pristupačno za TalkBack.",
+                                             "en":  "Saved recordings manager and independent seekable player: play, rename, and delete recordings with an accessible seek slider, -10 s / +10 s rewind/forward controls, and elapsed/total time display completely independent of live radio streaming."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Ispravljena navigacija „Prethodna stanica“ i „Sledeća stanica“ kroz kompletan katalog: uklonjena granica od 50 stanica — prelazak sada ide redom 49 → 50 → 51 → 52 → ... sve do poslednje stanice (1.000, 10.000, 63.163+) pa tek onda na prvu (i obrnuto), uz poštovanje izabrane države, grada, kategorije ili favorita i minimalnu potrošnju memorije.",
+                                             "en":  "Fixed Next/Previous station navigation across the entire catalog: removed the 50-station wrap boundary so stepping smoothly continues 49 → 50 → 51 → 52 → ... through all 63,163+ stations before wrapping, respecting the active country, city, category, or favorites filter with minimal RAM usage."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Ekvilajzer: jasno označeno i TalkBack-pristupačno dugme „Resetuj podešavanja“ koje jednim pritiskom vraća sve frekvencije, nivoe, preset i audio efekte na fabričke vrednosti.",
+                                             "en":  "Equalizer: clearly labeled, TalkBack-accessible \"Reset settings\" button that restores all frequencies, tone levels, preset, and audio effects to factory defaults in one tap."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Prioritetna ispravka stabilnosti audio reprodukcije na Windowsu: stabilizovan LibVLC audio izlaz i baferovanje (uklonjeno seckanje, preskakanje i povremeni prekidi zvuka pri dugotrajnom slušanju).",
+                                             "en":  "Priority Windows audio playback stability fix: stabilized LibVLC audio output and network buffering to eliminate stuttering, micro-skipping, and intermittent dropouts during continuous listening."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.7.2",
                          "releaseDate":  "2026-12-12",
