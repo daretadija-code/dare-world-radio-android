@@ -53,6 +53,13 @@ interface StationCatalogRepository {
         val rows = getStations(filter = filter, limit = limit)
         return StationPageResult(stations = rows, totalCount = rows.size, hasMore = false)
     }
+    fun getStationsSliceSync(
+        filter: BrowseFilter = BrowseFilter(),
+        limit: Int = 50,
+        offset: Int = 0,
+        inlineQuery: String = "",
+    ): List<RadioStation> = emptyList()
+    suspend fun getStationCountForFilter(filter: BrowseFilter = BrowseFilter(), inlineQuery: String = ""): Int = 0
     suspend fun getStationByUuid(stationUuid: String): RadioStation? = null
     suspend fun getAllStreamUrls(): Set<String> = emptySet()
     suspend fun getRandomStation(): RadioStation?
@@ -223,6 +230,25 @@ class SqliteStationCatalogRepository(
             firstPageCache.put(cacheKey, result)
         }
         result
+    }
+
+    override fun getStationsSliceSync(
+        filter: BrowseFilter,
+        limit: Int,
+        offset: Int,
+        inlineQuery: String,
+    ): List<RadioStation> = dbHelper.getStations(
+        filter = filter,
+        limit = limit,
+        offset = offset,
+        inlineQuery = inlineQuery.trim(),
+    )
+
+    override suspend fun getStationCountForFilter(
+        filter: BrowseFilter,
+        inlineQuery: String,
+    ): Int = withContext(Dispatchers.IO) {
+        dbHelper.getStationCountForFilter(filter, inlineQuery.trim())
     }
 
     override suspend fun getStationByUuid(stationUuid: String): RadioStation? =

@@ -166,6 +166,38 @@ enum class RecordingMode {
     }
 }
 
+enum class RecordingFormat(val extension: String, val mimeType: String) {
+    AUTO(".mp3", "audio/mpeg"),
+    MP3(".mp3", "audio/mpeg"),
+    AAC(".aac", "audio/aac"),
+    OGG(".ogg", "audio/ogg");
+
+    companion object {
+        fun fromName(name: String?): RecordingFormat =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: AUTO
+    }
+}
+
+enum class RecordingQuality(val bitrateKbps: Int) {
+    ORIGINAL(0),
+    STANDARD_128(128),
+    HIGH_192(192),
+    ULTRA_320(320);
+
+    companion object {
+        fun fromName(name: String?): RecordingQuality =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: ORIGINAL
+    }
+}
+
+enum class RecordingStatus {
+    IDLE,
+    RECORDING,
+    PAUSED,
+    STOPPING,
+    ERROR,
+}
+
 enum class FavoriteSortMode {
     ADDED_NEWEST_FIRST,
     ADDED_OLDEST_FIRST,
@@ -574,6 +606,8 @@ data class AppSettings(
     val customEqProfiles: List<CustomEqualizerProfile> = emptyList(),
     val alcEnabled: Boolean = false,
     val recordingMode: RecordingMode = RecordingMode.SINGLE_FILE,
+    val recordingFormat: RecordingFormat = RecordingFormat.AUTO,
+    val recordingQuality: RecordingQuality = RecordingQuality.ORIGINAL,
     val recordingFolderUri: String = "",
     val autoUpdateCheckEnabled: Boolean = true,
     val autoCatalogUpdateEnabled: Boolean = true,

@@ -48,7 +48,9 @@ import com.dareworldradio.android.domain.search.TextNormalizer
 import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecentStationEntry
+import com.dareworldradio.android.domain.model.RecordingFormat
 import com.dareworldradio.android.domain.model.RecordingMode
+import com.dareworldradio.android.domain.model.RecordingQuality
 import com.dareworldradio.android.domain.model.SearchScope
 import com.dareworldradio.android.domain.model.StationSortOrder
 import com.dareworldradio.android.domain.model.TextScaleOption
@@ -57,8 +59,12 @@ import com.dareworldradio.android.domain.sync.FavoritesImportPreview
 import com.dareworldradio.android.domain.sync.FavoritesMergeResult
 import com.dareworldradio.android.player.RadioPlayerController
 import com.dareworldradio.android.recording.RadioRecorderService
+import com.dareworldradio.android.recording.RecordingPlaybackController
+import com.dareworldradio.android.recording.RecordingPlaybackState
 import com.dareworldradio.android.recording.RecordingTimerManager
 import com.dareworldradio.android.recording.RecordingUiState
+import com.dareworldradio.android.recording.SavedRecordingItem
+import com.dareworldradio.android.recording.SavedRecordingsRepository
 import com.dareworldradio.android.recording.ScheduledRecordingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -169,6 +175,8 @@ class RadioViewModel(
     private val appUpdateManager: AppUpdateManager,
     private val recordingTimerManager: RecordingTimerManager,
     private val radioAlarmManager: RadioAlarmManager,
+    private val savedRecordingsRepository: SavedRecordingsRepository? = null,
+    private val recordingPlaybackController: RecordingPlaybackController? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RadioScreenState())
@@ -185,6 +193,16 @@ class RadioViewModel(
 
     val recordingState: StateFlow<RecordingUiState> = RadioRecorderService.state
     val scheduledRecordingConfig: StateFlow<ScheduledRecordingConfig> = recordingTimerManager.config
+    val scheduledRecordings: StateFlow<List<ScheduledRecordingConfig>> = recordingTimerManager.schedules
+    val recordingPlaybackState: StateFlow<RecordingPlaybackState> =
+        recordingPlaybackController?.state ?: MutableStateFlow(RecordingPlaybackState()).asStateFlow()
+
+    private val _savedRecordings = MutableStateFlow<List<SavedRecordingItem>>(emptyList())
+    val savedRecordings: StateFlow<List<SavedRecordingItem>> = _savedRecordings.asStateFlow()
+
+    private val _isLoadingSavedRecordings = MutableStateFlow(false)
+    val isLoadingSavedRecordings: StateFlow<Boolean> = _isLoadingSavedRecordings.asStateFlow()
+
     val alarmConfig: StateFlow<RadioAlarmConfig> = radioAlarmManager.config
     val alarmRingingState: StateFlow<AlarmRingingState> = RadioAlarmService.ringingState
 
@@ -210,17 +228,34 @@ class RadioViewModel(
         }
         observeSettings()
         observeFavoritesQueue()
+        observeSavedRecordingsAutoRefresh()
         initializeData()
         appUpdateManager.initializePeriodicScheduleAndHydrate()
     }
 
+    private fun observeSavedRecordingsAutoRefresh() {
+        if (savedRecordingsRepository == null) return
+        viewModelScope.launch {
+            combine(recordingState, settings) { rec, set ->
+                rec.savedCountVersion to set.recordingFolderUri
+            }.collect { (_, folderUri) ->
+                val list = runCatching { savedRecordingsRepository.listRecordings(folderUri) }.getOrDefault(emptyList())
+                _savedRecordings.value = list
+            }
+        }
+    }
+
     private fun observeFavoritesQueue() {
         viewModelScope.launch {
-            combine(userDataRepository.favorites, settings) { favs, currentSettings ->
-                TextNormalizer.sortFavorites(favs, currentSettings.favoriteSortMode)
+            combine(userDataRepository.favorites, settings, _uiState) { favs, currentSettings, state ->
+                val catId = state.selectedFavoriteCategoryId
+                val filtered = if (catId == null) favs else favs.filter { it.categoryId == catId }
+                TextNormalizer.sortFavorites(filtered, currentSettings.favoriteSortMode)
                     .map { it.toRadioStation() }
-            }.collect { allSortedFavorites ->
-                playerController.updateFavoritesQueue(allSortedFavorites)
+            }.collect { activeFavoritesQueue ->
+                if (activeFavoritesQueue.isNotEmpty()) {
+                    playerController.updateFavoritesQueue(activeFavoritesQueue)
+                }
             }
         }
     }
@@ -330,7 +365,17 @@ class RadioViewModel(
             limit = INITIAL_PAGE_SIZE,
             offset = 0,
         )
-        playerController.setStationQueue(firstPage.stations)
+        playerController.setPagedCatalogFallback(
+            totalCount = firstPage.totalCount,
+            seedStations = firstPage.stations,
+        ) { offset, limit ->
+            catalogRepository.getStationsSliceSync(
+                filter = rootFilter,
+                limit = limit,
+                offset = offset,
+                inlineQuery = "",
+            )
+        }
         _uiState.update {
             it.copy(
                 catalogStats = stats,
@@ -493,7 +538,17 @@ class RadioViewModel(
             offset = 0,
             inlineQuery = query,
         )
-        playerController.setStationQueue(page.stations)
+        playerController.setPagedCatalogFallback(
+            totalCount = page.totalCount,
+            seedStations = page.stations,
+        ) { offset, limit ->
+            catalogRepository.getStationsSliceSync(
+                filter = filter,
+                limit = limit,
+                offset = offset,
+                inlineQuery = query,
+            )
+        }
         _uiState.update { state ->
             state.copy(
                 worldCountries = if (folder is CatalogFolderNode.ContinentCountries) worldCountries else state.worldCountries,
@@ -547,10 +602,21 @@ class RadioViewModel(
                         }
                     }
                     val stillHasMore = page.hasMore && merged.size < MAX_LOADED_STATIONS
-                    playerController.setStationQueue(merged)
+                    val effectiveTotal = page.totalCount.coerceAtLeast(merged.size)
+                    playerController.setPagedCatalogFallback(
+                        totalCount = effectiveTotal,
+                        seedStations = merged,
+                    ) { sliceOffset, sliceLimit ->
+                        catalogRepository.getStationsSliceSync(
+                            filter = filter,
+                            limit = sliceLimit,
+                            offset = sliceOffset,
+                            inlineQuery = query,
+                        )
+                    }
                     state.copy(
                         stations = merged,
-                        totalStationsInView = page.totalCount.coerceAtLeast(merged.size),
+                        totalStationsInView = effectiveTotal,
                         hasMoreStations = stillHasMore,
                         isLoadingMoreStations = false,
                     )
@@ -914,7 +980,8 @@ class RadioViewModel(
     }
 
     fun onStationActivated(station: RadioStation, queueContext: List<RadioStation>? = null) {
-        if (_uiState.value.currentDestination == AppDestination.FAVORITES &&
+        val state = _uiState.value
+        if (state.currentDestination == AppDestination.FAVORITES &&
             userDataRepository.isStationFavorite(station)
         ) {
             onFavoriteStationActivated(station)
@@ -923,14 +990,31 @@ class RadioViewModel(
         val current = playbackState.value
         if (current.currentStation?.stationUuid == station.stationUuid && current.isActive) {
             playerController.stop()
-        } else {
-            playStationAndRecordHistory(station, queueContext, isFavoritesQueue = false)
+            return
         }
+        if (state.currentDestination == AppDestination.HOME && state.totalStationsInView > 0) {
+            val activeFilter = state.browseFilter
+            val activeQuery = state.folderFilterQuery
+            val seedList = state.stations
+            val activeIdx = seedList.indexOfFirst { it.stationUuid == station.stationUuid }
+            if (activeIdx >= 0) {
+                playCatalogStationAndRecordHistory(
+                    station = station,
+                    totalCount = state.totalStationsInView.coerceAtLeast(seedList.size),
+                    activeIndex = activeIdx,
+                    seedStations = seedList,
+                    filter = activeFilter,
+                    inlineQuery = activeQuery,
+                )
+                return
+            }
+        }
+        playStationAndRecordHistory(station, queueContext, isFavoritesQueue = false)
     }
 
     /**
-     * Plays a favorite station using ALL favorites across every country, folder, and category
-     * as one single unlimited unified playlist so Bluetooth Next/Previous never hits a 50/100 cap.
+     * Plays a favorite station using ALL favorites in the active category (or all favorites when
+     * no category filter is active) as one unlimited playlist so Next/Previous never hits a 50/100 cap.
      */
     fun onFavoriteStationActivated(station: RadioStation) {
         val current = playbackState.value
@@ -938,8 +1022,14 @@ class RadioViewModel(
             playerController.stop()
             return
         }
+        val selectedCatId = _uiState.value.selectedFavoriteCategoryId
+        val sourceFavs = if (selectedCatId == null) {
+            userDataRepository.favorites.value
+        } else {
+            userDataRepository.favorites.value.filter { it.categoryId == selectedCatId }
+        }
         val allSortedFavorites = TextNormalizer.sortFavorites(
-            userDataRepository.favorites.value,
+            sourceFavs,
             settings.value.favoriteSortMode,
         ).map { it.toRadioStation() }
         val unifiedQueue = if (allSortedFavorites.any { it.stationUuid == station.stationUuid }) {
@@ -1051,13 +1141,11 @@ class RadioViewModel(
     }
 
     fun playNextStation() {
-        val next = playerController.playNextStation()
-        if (next != null) {
+        playerController.playNextStationAsync { next ->
             viewModelScope.launch {
                 settingsRepository.saveLastPlayedStationSnapshot(
                     stationJson = encodeStationSnapshotJson(next),
-                    fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES ||
-                        userDataRepository.isStationFavorite(next),
+                    fromFavorites = playerController.isPlayingFavoritesQueue(),
                 )
                 if (settings.value.saveListeningHistory) {
                     userDataRepository.recordListening(next)
@@ -1067,17 +1155,70 @@ class RadioViewModel(
     }
 
     fun playPreviousStation() {
-        val prev = playerController.playPreviousStation()
-        if (prev != null) {
+        playerController.playPreviousStationAsync { prev ->
             viewModelScope.launch {
                 settingsRepository.saveLastPlayedStationSnapshot(
                     stationJson = encodeStationSnapshotJson(prev),
-                    fromFavorites = _uiState.value.currentDestination == AppDestination.FAVORITES ||
-                        userDataRepository.isStationFavorite(prev),
+                    fromFavorites = playerController.isPlayingFavoritesQueue(),
                 )
                 if (settings.value.saveListeningHistory) {
                     userDataRepository.recordListening(prev)
                 }
+            }
+        }
+    }
+
+    private fun playCatalogStationAndRecordHistory(
+        station: RadioStation,
+        totalCount: Int,
+        activeIndex: Int,
+        seedStations: List<RadioStation>,
+        filter: BrowseFilter,
+        inlineQuery: String,
+    ) {
+        val fetcher: (Int, Int) -> List<RadioStation> = { offset, limit ->
+            catalogRepository.getStationsSliceSync(
+                filter = filter,
+                limit = limit,
+                offset = offset,
+                inlineQuery = inlineQuery,
+            )
+        }
+        if (station.effectiveStreamUrl.isNotBlank()) {
+            playerController.playStationFromPagedCatalog(
+                station = station,
+                totalCount = totalCount,
+                activeIndex = activeIndex,
+                seedStations = seedStations,
+                fetcher = fetcher,
+            )
+            viewModelScope.launch {
+                settingsRepository.saveLastPlayedStationSnapshot(
+                    stationJson = encodeStationSnapshotJson(station),
+                    fromFavorites = false,
+                )
+                if (settings.value.saveListeningHistory) {
+                    userDataRepository.recordListening(station)
+                }
+            }
+            return
+        }
+        viewModelScope.launch {
+            val refreshed = runCatching { catalogRepository.getStationByUuid(station.stationUuid) }.getOrNull()
+            val effective = refreshed?.takeIf { it.effectiveStreamUrl.isNotBlank() } ?: station
+            playerController.playStationFromPagedCatalog(
+                station = effective,
+                totalCount = totalCount,
+                activeIndex = activeIndex,
+                seedStations = seedStations,
+                fetcher = fetcher,
+            )
+            settingsRepository.saveLastPlayedStationSnapshot(
+                stationJson = encodeStationSnapshotJson(effective),
+                fromFavorites = false,
+            )
+            if (settings.value.saveListeningHistory) {
+                userDataRepository.recordListening(effective)
             }
         }
     }
@@ -1678,11 +1819,33 @@ class RadioViewModel(
         viewModelScope.launch { settingsRepository.setRecordingMode(mode) }
     }
 
-    fun setRecordingFolderUri(uri: String) {
-        viewModelScope.launch { settingsRepository.setRecordingFolderUri(uri) }
+    fun setRecordingFormat(format: RecordingFormat) {
+        viewModelScope.launch { settingsRepository.setRecordingFormat(format) }
     }
 
-    fun startRecording(context: Context, station: RadioStation) {
+    fun setRecordingQuality(quality: RecordingQuality) {
+        viewModelScope.launch { settingsRepository.setRecordingQuality(quality) }
+    }
+
+    fun setRecordingFolderUri(uri: String) {
+        viewModelScope.launch {
+            settingsRepository.setRecordingFolderUri(uri)
+            refreshSavedRecordings()
+        }
+    }
+
+    fun openRecordingHubScreen() {
+        _uiState.update {
+            it.copy(
+                currentDestination = AppDestination.SETTINGS,
+                pendingSettingsCategory = "RECORDING",
+                showNowPlayingDialog = false,
+            )
+        }
+        refreshSavedRecordings()
+    }
+
+    fun startRecording(context: Context, station: RadioStation, customName: String = "") {
         val currentSettings = settings.value
         RadioRecorderService.startRecording(
             context = context,
@@ -1691,12 +1854,149 @@ class RadioViewModel(
             streamUrl = station.effectiveStreamUrl,
             mode = currentSettings.recordingMode,
             folderUri = currentSettings.recordingFolderUri,
-            durationMinutes = 0,
+            durationMinutes = 0, // No preset time limit
+            format = currentSettings.recordingFormat,
+            quality = currentSettings.recordingQuality,
+            customName = customName.trim(),
         )
+    }
+
+    fun pauseRecording(context: Context, announcement: String) {
+        RadioRecorderService.pauseRecording(context)
+        postAnnouncement(announcement)
+    }
+
+    fun resumeRecording(context: Context, announcement: String) {
+        RadioRecorderService.resumeRecording(context)
+        postAnnouncement(announcement)
     }
 
     fun stopRecording(context: Context) {
         RadioRecorderService.stopRecording(context)
+    }
+
+    fun refreshSavedRecordings() {
+        val repo = savedRecordingsRepository ?: return
+        viewModelScope.launch {
+            _isLoadingSavedRecordings.value = true
+            try {
+                _savedRecordings.value = repo.listRecordings(settings.value.recordingFolderUri)
+            } finally {
+                _isLoadingSavedRecordings.value = false
+            }
+        }
+    }
+
+    fun playSavedRecording(item: SavedRecordingItem) {
+        recordingPlaybackController?.play(item)
+    }
+
+    fun toggleSavedRecordingPlayPause() {
+        recordingPlaybackController?.togglePlayPause()
+    }
+
+    fun seekSavedRecordingTo(positionMs: Long) {
+        recordingPlaybackController?.seekTo(positionMs)
+    }
+
+    fun seekSavedRecordingBy(deltaMs: Long) {
+        recordingPlaybackController?.seekBy(deltaMs)
+    }
+
+    fun stopSavedRecordingPlayback() {
+        recordingPlaybackController?.stop()
+    }
+
+    fun renameSavedRecording(
+        item: SavedRecordingItem,
+        newName: String,
+        onResult: (Result<String>) -> Unit,
+    ) {
+        val repo = savedRecordingsRepository ?: return
+        viewModelScope.launch {
+            if (recordingPlaybackState.value.activeRecording?.id == item.id) {
+                recordingPlaybackController?.stop()
+            }
+            val result = repo.renameRecording(item, newName)
+            if (result.isSuccess) {
+                _savedRecordings.value = repo.listRecordings(settings.value.recordingFolderUri)
+            }
+            onResult(result)
+        }
+    }
+
+    fun deleteSavedRecording(
+        item: SavedRecordingItem,
+        onResult: (Result<Unit>) -> Unit,
+    ) {
+        val repo = savedRecordingsRepository ?: return
+        viewModelScope.launch {
+            if (recordingPlaybackState.value.activeRecording?.id == item.id) {
+                recordingPlaybackController?.stop()
+            }
+            val result = repo.deleteRecording(item)
+            if (result.isSuccess) {
+                _savedRecordings.value = repo.listRecordings(settings.value.recordingFolderUri)
+            }
+            onResult(result)
+        }
+    }
+
+    fun canScheduleExactAlarms(): Boolean = recordingTimerManager.canScheduleExactAlarms()
+
+    fun searchStationsForScheduler(query: String, onResult: (List<RadioStation>) -> Unit) {
+        val clean = query.trim()
+        if (clean.isEmpty()) {
+            onResult(emptyList())
+            return
+        }
+        viewModelScope.launch {
+            val hits = runCatching {
+                catalogRepository.searchStations(clean, SearchScope.ALL, 30)
+            }.getOrDefault(emptyList())
+            onResult(hits)
+        }
+    }
+
+    fun saveScheduledRecording(
+        editId: String?,
+        station: RadioStation,
+        year: Int,
+        month: Int,
+        dayOfMonth: Int,
+        startHour: Int,
+        startMinute: Int,
+        durationMinutes: Int,
+        endHour: Int,
+        endMinute: Int,
+        mode: RecordingMode,
+        announcement: String,
+    ) {
+        val currentSettings = settings.value
+        recordingTimerManager.addOrUpdateSchedule(
+            id = editId,
+            stationUuid = station.stationUuid,
+            stationName = station.name,
+            streamUrl = station.effectiveStreamUrl,
+            year = year,
+            month = month,
+            dayOfMonth = dayOfMonth,
+            startHour = startHour,
+            startMinute = startMinute,
+            durationMinutes = durationMinutes.coerceAtLeast(0),
+            endHour = endHour,
+            endMinute = endMinute,
+            mode = mode,
+            format = currentSettings.recordingFormat,
+            quality = currentSettings.recordingQuality,
+            folderUri = currentSettings.recordingFolderUri,
+        )
+        postAnnouncement(announcement)
+    }
+
+    fun cancelScheduledRecordingById(scheduleId: String, announcement: String) {
+        recordingTimerManager.cancelSchedule(scheduleId)
+        postAnnouncement(announcement)
     }
 
     fun scheduleRecordingTimer(
@@ -1713,9 +2013,11 @@ class RadioViewModel(
             streamUrl = station.effectiveStreamUrl,
             startHour = startHour,
             startMinute = startMinute,
-            durationMinutes = durationMinutes,
+            durationMinutes = durationMinutes.coerceAtLeast(0),
             mode = currentSettings.recordingMode,
             folderUri = currentSettings.recordingFolderUri,
+            format = currentSettings.recordingFormat,
+            quality = currentSettings.recordingQuality,
         )
         postAnnouncement(announcement)
     }
@@ -1942,6 +2244,8 @@ class RadioViewModel(
             appUpdateManager: AppUpdateManager,
             recordingTimerManager: RecordingTimerManager,
             radioAlarmManager: RadioAlarmManager,
+            savedRecordingsRepository: SavedRecordingsRepository? = null,
+            recordingPlaybackController: RecordingPlaybackController? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -1953,6 +2257,8 @@ class RadioViewModel(
                     appUpdateManager = appUpdateManager,
                     recordingTimerManager = recordingTimerManager,
                     radioAlarmManager = radioAlarmManager,
+                    savedRecordingsRepository = savedRecordingsRepository,
+                    recordingPlaybackController = recordingPlaybackController,
                 ) as T
             }
         }

@@ -48,9 +48,11 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Verify unified Windows/Android version.json parity
+        env:
+          IS_RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
         run: |
           python3 - <<'EOF'
-          import json, pathlib, urllib.request
+          import json, os, pathlib, urllib.request
 
           local_ver = json.loads(pathlib.Path("version.json").read_text(encoding="utf-8"))
           print(f"Android version.json: version={local_ver['version']}, versionCode={local_ver['androidVersionCode']}, appId={local_ver['androidApplicationId']}")
@@ -62,16 +64,22 @@ jobs:
           def parse_semver(v):
               return tuple(int(x) for x in v.strip().lstrip("v").split(".")[:3])
 
+          is_release = os.environ.get("IS_RELEASE_BUILD", "false").lower() == "true"
           win_url = "https://raw.githubusercontent.com/daretadija-code/dare-world-radio/main/version.json"
           try:
               with urllib.request.urlopen(win_url, timeout=15) as resp:
                   win_ver = json.loads(resp.read().decode("utf-8"))
               print(f"Windows main version.json: version={win_ver['version']}, versionCode={win_ver['androidVersionCode']}")
               if parse_semver(local_ver["version"]) < parse_semver(win_ver["version"]):
-                  raise SystemExit(
-                      f"VERSION REGRESSION: Android={local_ver['version']} < Windows={win_ver['version']}. Release blocked!"
+                  if is_release:
+                      raise SystemExit(
+                          f"VERSION REGRESSION: Android={local_ver['version']} < Windows={win_ver['version']}. Release blocked!"
+                      )
+                  print(
+                      f"INFO: Non-release branch build (Android={local_ver['version']} vs Windows={win_ver['version']}); continuing CI build & tests."
                   )
-              print("Version compatibility check PASSED (Android >= Windows)!")
+              else:
+                  print("Version compatibility check PASSED (Android >= Windows)!")
           except urllib.error.HTTPError as e:
               if e.code == 404:
                   print("Windows version.json not yet on main (first bootstrap push); continuing.")

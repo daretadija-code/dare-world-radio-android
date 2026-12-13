@@ -208,7 +208,11 @@ private fun DareRadioScaffoldContent(
     val deletedFavorites by viewModel.deletedFavorites.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
+    val recordingPlaybackState by viewModel.recordingPlaybackState.collectAsStateWithLifecycle()
+    val savedRecordings by viewModel.savedRecordings.collectAsStateWithLifecycle()
+    val isLoadingSavedRecordings by viewModel.isLoadingSavedRecordings.collectAsStateWithLifecycle()
     val scheduledRecordingConfig by viewModel.scheduledRecordingConfig.collectAsStateWithLifecycle()
+    val scheduledRecordings by viewModel.scheduledRecordings.collectAsStateWithLifecycle()
     val alarmConfig by viewModel.alarmConfig.collectAsStateWithLifecycle()
     val alarmRingingState by viewModel.alarmRingingState.collectAsStateWithLifecycle()
 
@@ -549,17 +553,29 @@ private fun DareRadioScaffoldContent(
         }
     }
 
-    fun toggleRecordingForStation(station: RadioStation?) {
-        if (recordingState.isRecording) {
-            viewModel.stopRecording(context)
+    fun toggleRecordingForStation(station: RadioStation?, customName: String = "") {
+        if (recordingState.isSessionActive) {
             val savedName = recordingState.lastSavedFileName.ifBlank { recordingState.currentFileName }
+            viewModel.stopRecording(context)
             if (savedName.isNotBlank()) {
                 viewModel.postAnnouncement(context.getString(R.string.recording_saved_announce, savedName))
             }
         } else if (station != null) {
             ensureNotificationPermissionIfNeeded()
-            viewModel.startRecording(context, station)
+            viewModel.startRecording(context, station, customName)
             viewModel.postAnnouncement(context.getString(R.string.recording_notification_title, station.name))
+        }
+    }
+
+    LaunchedEffect(recordingState.tracksSavedCount, recordingState.currentFileName) {
+        if (recordingState.isRecording &&
+            recordingState.mode == com.dareworldradio.android.domain.model.RecordingMode.SPLIT_BY_TRACK &&
+            recordingState.tracksSavedCount > 0 &&
+            recordingState.currentFileName.isNotBlank()
+        ) {
+            viewModel.postAnnouncement(
+                context.getString(R.string.recording_track_split_announce, recordingState.currentFileName)
+            )
         }
     }
 
@@ -1193,7 +1209,14 @@ private fun DareRadioScaffoldContent(
                     catalogStats = uiState.catalogStats,
                     updateState = updateState,
                     recordingState = recordingState,
+                    recordingPlaybackState = recordingPlaybackState,
+                    savedRecordings = savedRecordings,
+                    isLoadingSavedRecordings = isLoadingSavedRecordings,
                     scheduledRecordingConfig = scheduledRecordingConfig,
+                    scheduledRecordings = scheduledRecordings,
+                    canScheduleExactAlarms = viewModel.canScheduleExactAlarms(),
+                    favoriteStations = favoriteStations,
+                    recentStations = recentStations,
                     alarmConfig = alarmConfig,
                     activeStation = activeStationForTools,
                     isUpdatingCatalogOta = uiState.isUpdatingCatalogOta,
@@ -1303,8 +1326,82 @@ private fun DareRadioScaffoldContent(
                         viewModel.setAlcEnabled(enabled, context.getString(resId))
                     },
                     onSelectRecordingMode = viewModel::setRecordingMode,
+                    onSelectRecordingFormat = viewModel::setRecordingFormat,
+                    onSelectRecordingQuality = viewModel::setRecordingQuality,
                     onChooseRecordingFolder = { recordingFolderLauncher.launch(null) },
                     onToggleRecordingNow = { toggleRecordingForStation(activeStationForTools) },
+                    onStartRecordingWithCustomName = { customName ->
+                        toggleRecordingForStation(activeStationForTools, customName)
+                    },
+                    onPauseRecording = {
+                        viewModel.pauseRecording(context, context.getString(R.string.recording_paused_announce))
+                    },
+                    onResumeRecording = {
+                        viewModel.resumeRecording(context, context.getString(R.string.recording_resumed_announce))
+                    },
+                    onStopRecordingNow = { toggleRecordingForStation(activeStationForTools) },
+                    onRefreshSavedRecordings = viewModel::refreshSavedRecordings,
+                    onPlaySavedRecording = { item ->
+                        viewModel.playSavedRecording(item)
+                        viewModel.postAnnouncement(context.getString(R.string.rec_player_playing_announce, item.displayName))
+                    },
+                    onToggleSavedRecordingPlayPause = viewModel::toggleSavedRecordingPlayPause,
+                    onSeekSavedRecordingTo = viewModel::seekSavedRecordingTo,
+                    onSeekSavedRecordingBy = viewModel::seekSavedRecordingBy,
+                    onStopSavedRecordingPlayback = {
+                        viewModel.stopSavedRecordingPlayback()
+                        viewModel.postAnnouncement(context.getString(R.string.rec_player_stopped_announce))
+                    },
+                    onRenameSavedRecording = { item, newName ->
+                        viewModel.renameSavedRecording(item, newName) { res ->
+                            res.onSuccess { renamed ->
+                                viewModel.postAnnouncement(context.getString(R.string.rec_renamed_announce, renamed))
+                            }.onFailure {
+                                viewModel.postAnnouncement(context.getString(R.string.rec_rename_failed_announce))
+                            }
+                        }
+                    },
+                    onDeleteSavedRecording = { item ->
+                        viewModel.deleteSavedRecording(item) { res ->
+                            res.onSuccess {
+                                viewModel.postAnnouncement(context.getString(R.string.rec_deleted_announce, item.displayName))
+                            }.onFailure {
+                                viewModel.postAnnouncement(context.getString(R.string.rec_delete_failed_announce))
+                            }
+                        }
+                    },
+                    onSearchStationsForScheduler = viewModel::searchStationsForScheduler,
+                    onSaveScheduledRecording = { editId, st, year, month, day, sh, sm, dur, eh, em, mode ->
+                        val formatted = String.format(Locale.US, "%02d:%02d", sh, sm)
+                        val announce = if (dur <= 0 && eh < 0) {
+                            context.getString(R.string.rec_timer_scheduled_unlimited_announce, st.name, formatted)
+                        } else {
+                            val effectiveDur = if (dur > 0) dur else {
+                                com.dareworldradio.android.recording.RecordingTimerManager.computeDurationMinutesBetween(sh, sm, eh, em)
+                            }
+                            context.getString(R.string.rec_timer_scheduled_announce, st.name, formatted, effectiveDur)
+                        }
+                        viewModel.saveScheduledRecording(
+                            editId = editId,
+                            station = st,
+                            year = year,
+                            month = month,
+                            dayOfMonth = day,
+                            startHour = sh,
+                            startMinute = sm,
+                            durationMinutes = dur,
+                            endHour = eh,
+                            endMinute = em,
+                            mode = mode,
+                            announcement = announce,
+                        )
+                    },
+                    onCancelScheduledRecordingById = { scheduleId ->
+                        viewModel.cancelScheduledRecordingById(
+                            scheduleId,
+                            context.getString(R.string.rec_timer_cancelled_announce),
+                        )
+                    },
                     onScheduleRecordingTimer = { hour, minute, durationMin ->
                         activeStationForTools?.let { st ->
                             val formatted = String.format(Locale.US, "%02d:%02d", hour, minute)
@@ -1524,6 +1621,13 @@ private fun DareRadioScaffoldContent(
             onTogglePlayStop = viewModel::togglePlayStop,
             onNext = viewModel::playNextStation,
             onToggleRecording = { toggleRecordingForStation(currentStation) },
+            onPauseRecording = {
+                viewModel.pauseRecording(context, context.getString(R.string.recording_paused_announce))
+            },
+            onResumeRecording = {
+                viewModel.resumeRecording(context, context.getString(R.string.recording_resumed_announce))
+            },
+            onOpenRecordingHub = viewModel::openRecordingHubScreen,
             onToggleFavorite = {
                 currentStation?.let(requestFavoriteToggle)
             },

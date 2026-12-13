@@ -519,10 +519,10 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val queryNorm = TextNormalizer.normalize(inlineQuery)
         val (whereClause, args) = buildWhereForFilter(filter, queryNorm)
         val orderBy = when {
-            filter.recentlyAddedOnly -> "ORDER BY added_at_utc DESC, votes DESC, name_lower ASC"
+            filter.recentlyAddedOnly -> "ORDER BY added_at_utc DESC, votes DESC, name_lower ASC, station_uuid ASC"
             filter.sortOrder == com.dareworldradio.android.domain.model.StationSortOrder.NAME_ASC ->
-                "ORDER BY name_lower ASC, votes DESC"
-            else -> "ORDER BY votes DESC, name_lower ASC"
+                "ORDER BY name_lower ASC, votes DESC, station_uuid ASC"
+            else -> "ORDER BY votes DESC, name_lower ASC, station_uuid ASC"
         }
         args.add(limit.coerceAtLeast(1).toString())
         args.add(offset.coerceAtLeast(0).toString())

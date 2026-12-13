@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -293,6 +295,9 @@ fun NowPlayingDialog(
     onTogglePlayStop: () -> Unit,
     onNext: () -> Unit,
     onToggleRecording: () -> Unit,
+    onPauseRecording: () -> Unit = {},
+    onResumeRecording: () -> Unit = {},
+    onOpenRecordingHub: () -> Unit = {},
     onToggleFavorite: () -> Unit,
     onCopyStreamUrl: () -> Unit,
     onDismiss: () -> Unit,
@@ -453,38 +458,89 @@ fun NowPlayingDialog(
                     }
                 }
 
-                OutlinedButton(
-                    onClick = onToggleRecording,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .accessibleFocusRing(),
-                ) {
-                    Icon(
-                        imageVector = if (recordingState.isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
-                        contentDescription = null,
-                        tint = if (recordingState.isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = if (recordingState.isRecording) {
-                            stringResource(R.string.recording_stop)
-                        } else {
-                            stringResource(R.string.recording_start)
-                        },
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                if (!recordingState.isSessionActive) {
+                    OutlinedButton(
+                        onClick = onToggleRecording,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FiberManualRecord,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = stringResource(R.string.recording_start),
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = if (recordingState.isRecording) onPauseRecording else onResumeRecording,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = if (recordingState.isRecording) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                            )
+                            Text(
+                                text = if (recordingState.isRecording) {
+                                    stringResource(R.string.recording_pause)
+                                } else {
+                                    stringResource(R.string.recording_resume)
+                                },
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onToggleRecording,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .accessibleFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Stop,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                            Text(
+                                text = stringResource(R.string.recording_stop),
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
                 }
 
-                if (recordingState.isRecording) {
-                    Text(
-                        text = stringResource(
+                if (recordingState.isSessionActive) {
+                    val recStatus = if (recordingState.isPaused) {
+                        stringResource(
+                            R.string.recording_paused_label,
+                            recordingState.stationName,
+                            IcyStreamTrackSplitter.formatDuration(recordingState.elapsedSeconds),
+                            IcyStreamTrackSplitter.formatBytes(recordingState.bytesWritten),
+                        )
+                    } else {
+                        stringResource(
                             R.string.recording_active_label,
                             recordingState.stationName,
                             IcyStreamTrackSplitter.formatDuration(recordingState.elapsedSeconds),
                             IcyStreamTrackSplitter.formatBytes(recordingState.bytesWritten),
-                        ),
+                        )
+                    }
+                    Text(
+                        text = recStatus,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = if (recordingState.isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     )
                     if (recordingState.qualityLabel.isNotBlank()) {
                         Text(
@@ -493,6 +549,23 @@ fun NowPlayingDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenRecordingHub,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FolderOpen,
+                        contentDescription = null,
+                    )
+                    Text(
+                        text = stringResource(R.string.rec_open_full_hub_btn),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
 
                 OutlinedButton(

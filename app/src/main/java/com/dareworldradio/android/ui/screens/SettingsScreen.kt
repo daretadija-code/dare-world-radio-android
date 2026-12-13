@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
@@ -111,10 +112,14 @@ import com.dareworldradio.android.domain.model.CatalogStats
 import com.dareworldradio.android.domain.model.CustomEqualizerProfile
 import com.dareworldradio.android.domain.model.EqualizerPreset
 import com.dareworldradio.android.domain.model.RadioStation
+import com.dareworldradio.android.domain.model.RecordingFormat
 import com.dareworldradio.android.domain.model.RecordingMode
+import com.dareworldradio.android.domain.model.RecordingQuality
 import com.dareworldradio.android.domain.model.TextScaleOption
 import com.dareworldradio.android.recording.IcyStreamTrackSplitter
+import com.dareworldradio.android.recording.RecordingPlaybackState
 import com.dareworldradio.android.recording.RecordingUiState
+import com.dareworldradio.android.recording.SavedRecordingItem
 import com.dareworldradio.android.recording.ScheduledRecordingConfig
 import com.dareworldradio.android.ui.components.AdminReportsDialog
 import com.dareworldradio.android.ui.accessibility.PluralFormatter
@@ -131,6 +136,7 @@ enum class SettingsCategory {
     GENERAL,
     LANGUAGE,
     PLAYBACK,
+    RECORDING,
     EQUALIZER,
     ALARM,
     TIMER,
@@ -151,7 +157,14 @@ fun SettingsScreen(
     catalogStats: CatalogStats,
     updateState: AppUpdateUiState,
     recordingState: RecordingUiState,
+    recordingPlaybackState: RecordingPlaybackState = RecordingPlaybackState(),
+    savedRecordings: List<SavedRecordingItem> = emptyList(),
+    isLoadingSavedRecordings: Boolean = false,
     scheduledRecordingConfig: ScheduledRecordingConfig,
+    scheduledRecordings: List<ScheduledRecordingConfig> = emptyList(),
+    canScheduleExactAlarms: Boolean = true,
+    favoriteStations: List<RadioStation> = emptyList(),
+    recentStations: List<RadioStation> = emptyList(),
     alarmConfig: RadioAlarmConfig,
     activeStation: RadioStation?,
     isUpdatingCatalogOta: Boolean,
@@ -199,8 +212,37 @@ fun SettingsScreen(
     onResetEqualizerDefaults: () -> Unit,
     onToggleAlc: (Boolean) -> Unit,
     onSelectRecordingMode: (RecordingMode) -> Unit,
+    onSelectRecordingFormat: (RecordingFormat) -> Unit = {},
+    onSelectRecordingQuality: (RecordingQuality) -> Unit = {},
     onChooseRecordingFolder: () -> Unit,
     onToggleRecordingNow: () -> Unit,
+    onStartRecordingWithCustomName: (String) -> Unit = { onToggleRecordingNow() },
+    onPauseRecording: () -> Unit = {},
+    onResumeRecording: () -> Unit = {},
+    onStopRecordingNow: () -> Unit = { onToggleRecordingNow() },
+    onRefreshSavedRecordings: () -> Unit = {},
+    onPlaySavedRecording: (SavedRecordingItem) -> Unit = {},
+    onToggleSavedRecordingPlayPause: () -> Unit = {},
+    onSeekSavedRecordingTo: (Long) -> Unit = {},
+    onSeekSavedRecordingBy: (Long) -> Unit = {},
+    onStopSavedRecordingPlayback: () -> Unit = {},
+    onRenameSavedRecording: (SavedRecordingItem, String) -> Unit = { _, _ -> },
+    onDeleteSavedRecording: (SavedRecordingItem) -> Unit = {},
+    onSearchStationsForScheduler: (String, (List<RadioStation>) -> Unit) -> Unit = { _, cb -> cb(emptyList()) },
+    onSaveScheduledRecording: (
+        editId: String?,
+        station: RadioStation,
+        year: Int,
+        month: Int,
+        dayOfMonth: Int,
+        startHour: Int,
+        startMinute: Int,
+        durationMinutes: Int,
+        endHour: Int,
+        endMinute: Int,
+        mode: RecordingMode,
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _ -> },
+    onCancelScheduledRecordingById: (String) -> Unit = {},
     onScheduleRecordingTimer: (hour: Int, minute: Int, durationMin: Int) -> Unit,
     onCancelRecordingTimer: () -> Unit,
     onSetRadioAlarm: (hour: Int, minute: Int, repeatDaily: Boolean, volumePercent: Int, gradual: Boolean) -> Unit,
@@ -558,6 +600,49 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.recording_choose_folder))
                 }
+                OutlinedButton(
+                    onClick = { activeCategoryName = SettingsCategory.RECORDING.name },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.rec_open_full_hub_btn))
+                }
+            }
+
+            SettingsCategory.RECORDING -> {
+                RecordingHubSection(
+                    settings = settings,
+                    recordingState = recordingState,
+                    recordingPlaybackState = recordingPlaybackState,
+                    savedRecordings = savedRecordings,
+                    isLoadingSavedRecordings = isLoadingSavedRecordings,
+                    scheduledRecordings = scheduledRecordings,
+                    canScheduleExactAlarms = canScheduleExactAlarms,
+                    activeStation = activeStation,
+                    favoriteStations = favoriteStations,
+                    recentStations = recentStations,
+                    onStartRecording = onStartRecordingWithCustomName,
+                    onPauseRecording = onPauseRecording,
+                    onResumeRecording = onResumeRecording,
+                    onStopRecording = onStopRecordingNow,
+                    onSelectRecordingMode = onSelectRecordingMode,
+                    onSelectRecordingFormat = onSelectRecordingFormat,
+                    onSelectRecordingQuality = onSelectRecordingQuality,
+                    onChooseRecordingFolder = onChooseRecordingFolder,
+                    onRefreshSavedRecordings = onRefreshSavedRecordings,
+                    onPlaySavedRecording = onPlaySavedRecording,
+                    onToggleSavedRecordingPlayPause = onToggleSavedRecordingPlayPause,
+                    onSeekSavedRecordingTo = onSeekSavedRecordingTo,
+                    onSeekSavedRecordingBy = onSeekSavedRecordingBy,
+                    onStopSavedRecordingPlayback = onStopSavedRecordingPlayback,
+                    onRenameSavedRecording = onRenameSavedRecording,
+                    onDeleteSavedRecording = onDeleteSavedRecording,
+                    onSearchStationsForScheduler = onSearchStationsForScheduler,
+                    onSaveScheduledRecording = onSaveScheduledRecording,
+                    onCancelScheduledRecording = onCancelScheduledRecordingById,
+                )
             }
 
             SettingsCategory.EQUALIZER -> {
@@ -797,6 +882,15 @@ fun SettingsScreen(
                     ) {
                         Text(stringResource(R.string.rec_timer_cancel_btn))
                     }
+                }
+                OutlinedButton(
+                    onClick = { activeCategoryName = SettingsCategory.RECORDING.name },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.rec_open_full_hub_btn))
                 }
             }
 
@@ -1354,6 +1448,7 @@ private fun SettingsHubScreen(
             Triple(SettingsCategory.GENERAL, Icons.Rounded.Tune, stringResource(R.string.settings_cat_general_sub)),
             Triple(SettingsCategory.LANGUAGE, Icons.Rounded.Language, stringResource(R.string.settings_cat_language_sub)),
             Triple(SettingsCategory.PLAYBACK, Icons.Rounded.PlayCircleOutline, stringResource(R.string.settings_cat_playback_sub)),
+            Triple(SettingsCategory.RECORDING, Icons.Rounded.FiberManualRecord, stringResource(R.string.settings_cat_recording_sub)),
             Triple(SettingsCategory.EQUALIZER, Icons.Rounded.GraphicEq, stringResource(R.string.settings_cat_equalizer_sub)),
             Triple(SettingsCategory.ALARM, Icons.Rounded.Alarm, stringResource(R.string.settings_cat_alarm_sub)),
             Triple(SettingsCategory.TIMER, Icons.Rounded.Timer, stringResource(R.string.settings_cat_timer_sub)),
@@ -2183,6 +2278,7 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.GENERAL -> stringResource(R.string.settings_cat_general)
     SettingsCategory.LANGUAGE -> stringResource(R.string.settings_cat_language)
     SettingsCategory.PLAYBACK -> stringResource(R.string.settings_cat_playback)
+    SettingsCategory.RECORDING -> stringResource(R.string.settings_cat_recording)
     SettingsCategory.EQUALIZER -> stringResource(R.string.settings_cat_equalizer)
     SettingsCategory.ALARM -> stringResource(R.string.settings_cat_alarm)
     SettingsCategory.TIMER -> stringResource(R.string.settings_cat_timer)

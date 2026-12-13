@@ -50,11 +50,12 @@ class RadioPlayerController(private val context: Context) {
     private var mediaController: MediaController? = null
     private var connectJob: Job? = null
     private var playJob: Job? = null
+    private var stepJob: Job? = null
+    private var prefetchJob: Job? = null
     private var reconnectJob: Job? = null
     private var sleepTimerJob: Job? = null
 
-    @Volatile
-    private var activeQueue: List<RadioStation> = emptyList()
+    private val queueNavigator = StationQueueNavigator()
 
     @Volatile
     private var isFavoritesQueueActive: Boolean = false
@@ -65,6 +66,7 @@ class RadioPlayerController(private val context: Context) {
     private var onSleepTimerFinishedCallback: (() -> Unit)? = null
     private var onStationStartedCallback: ((RadioStation) -> Unit)? = null
     private var onBluetoothDisconnectStoppedCallback: (() -> Unit)? = null
+    private var onBeforePlayLiveStreamCallback: (() -> Unit)? = null
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -85,7 +87,7 @@ class RadioPlayerController(private val context: Context) {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val uuid = mediaItem?.mediaId ?: return
-            val matched = activeQueue.firstOrNull { it.stationUuid == uuid }
+            val matched = queueNavigator.findByUuid(uuid)
                 ?: restoreStationFromMediaItem(mediaItem)
                 ?: return
 
@@ -149,8 +151,13 @@ class RadioPlayerController(private val context: Context) {
         onBluetoothDisconnectStoppedCallback = callback
     }
 
+    fun setOnBeforePlayLiveStream(callback: () -> Unit) {
+        onBeforePlayLiveStreamCallback = callback
+    }
+
     internal fun notifyStoppedByBluetoothDisconnect() {
         playJob?.cancel()
+        stepJob?.cancel()
         reconnectJob?.cancel()
         reconnectAttempts = 0
         pendingStationToPlay = null
@@ -165,22 +172,49 @@ class RadioPlayerController(private val context: Context) {
         onBluetoothDisconnectStoppedCallback?.invoke()
     }
 
-    fun hasMultipleInQueue(): Boolean = activeQueue.size > 1
+    fun hasMultipleInQueue(): Boolean = queueNavigator.hasMultiple()
 
-    fun currentQueueSize(): Int = activeQueue.size
+    fun currentQueueSize(): Int = queueNavigator.size()
+
+    fun currentQueueIndex(): Int = queueNavigator.currentIndex()
 
     fun isPlayingFavoritesQueue(): Boolean = isFavoritesQueueActive
 
     /**
      * Sets a fallback browse queue ONLY when no favorites playback queue is active and
      * playback is idle/empty, so background catalog refreshes or folder switches NEVER
-     * overwrite an active Favorites playlist.
+     * overwrite an active Favorites playlist or an active full-catalog session.
      */
     fun setStationQueue(stations: List<RadioStation>) {
         if (stations.isEmpty()) return
         if (isFavoritesQueueActive) return
-        if (_playbackState.value.isActive && activeQueue.size > 1) return
-        activeQueue = stations
+        if (_playbackState.value.isActive && queueNavigator.size() > 1) return
+        queueNavigator.setStaticList(stations)
+    }
+
+    /**
+     * Sets a fallback full-catalog paged queue when idle so Next/Previous walks through the
+     * ENTIRE active filter/country/catalog (1,000+ or 63,000+ stations) without any 50-station cap.
+     */
+    fun setPagedCatalogFallback(
+        totalCount: Int,
+        seedStations: List<RadioStation>,
+        fetcher: (offset: Int, limit: Int) -> List<RadioStation>,
+    ) {
+        if (totalCount <= 0 || seedStations.isEmpty()) return
+        if (isFavoritesQueueActive) return
+        if (_playbackState.value.isActive && queueNavigator.size() > 1) return
+        val active = _playbackState.value.currentStation ?: seedStations.first()
+        val idx = seedStations.indexOfFirst { it.stationUuid == active.stationUuid }.coerceAtLeast(0)
+        queueNavigator.setPagedCatalog(
+            totalCount = totalCount,
+            activeStation = active,
+            activeIndex = idx,
+            seedOffset = 0,
+            seedStations = seedStations,
+            fetcher = fetcher,
+        )
+        scheduleAdjacentPrefetch()
     }
 
     /**
@@ -189,7 +223,7 @@ class RadioPlayerController(private val context: Context) {
      */
     fun updateFavoritesQueue(allSortedFavorites: List<RadioStation>) {
         if (isFavoritesQueueActive) {
-            activeQueue = allSortedFavorites
+            queueNavigator.setStaticList(allSortedFavorites, activeStation = _playbackState.value.currentStation)
         }
     }
 
@@ -224,7 +258,7 @@ class RadioPlayerController(private val context: Context) {
                 syncStateFromPlayer()
                 pendingStationToPlay?.let { pending ->
                     pendingStationToPlay = null
-                    playStation(pending)
+                    startPlaybackForStation(pending)
                 }
             } catch (ce: CancellationException) {
                 throw ce
@@ -246,13 +280,45 @@ class RadioPlayerController(private val context: Context) {
     ) {
         if (station.effectiveStreamUrl.isBlank()) return
         if (!queueContext.isNullOrEmpty()) {
-            activeQueue = queueContext
+            queueNavigator.setStaticList(queueContext, activeStation = station)
             isFavoritesQueueActive = isFavoritesQueue
-        } else if (activeQueue.none { it.stationUuid == station.stationUuid }) {
-            activeQueue = listOf(station)
+        } else if (queueNavigator.findByUuid(station.stationUuid) == null) {
+            queueNavigator.setStaticList(listOf(station), activeStation = station)
             isFavoritesQueueActive = isFavoritesQueue
+        } else {
+            queueNavigator.updateActiveStationIfPresent(station)
         }
+        startPlaybackForStation(station)
+    }
 
+    /**
+     * Starts playback within a FULL SQLite-backed catalog/country/category context so
+     * Next/Previous steps smoothly across all stations (50 -> 51 -> 100 -> 1000 -> 63,000+ -> 1)
+     * without ever wrapping prematurely after 50 stations.
+     */
+    fun playStationFromPagedCatalog(
+        station: RadioStation,
+        totalCount: Int,
+        activeIndex: Int,
+        seedStations: List<RadioStation>,
+        fetcher: (offset: Int, limit: Int) -> List<RadioStation>,
+    ) {
+        if (station.effectiveStreamUrl.isBlank()) return
+        isFavoritesQueueActive = false
+        queueNavigator.setPagedCatalog(
+            totalCount = totalCount,
+            activeStation = station,
+            activeIndex = activeIndex,
+            seedOffset = 0,
+            seedStations = seedStations,
+            fetcher = fetcher,
+        )
+        startPlaybackForStation(station)
+        scheduleAdjacentPrefetch()
+    }
+
+    private fun startPlaybackForStation(station: RadioStation) {
+        onBeforePlayLiveStreamCallback?.invoke()
         reconnectJob?.cancel()
         reconnectAttempts = 0
         playJob?.cancel()
@@ -289,9 +355,8 @@ class RadioPlayerController(private val context: Context) {
                 val activeItem = buildMediaItem(station, directUrl)
 
                 // Send only the single resolved MediaItem to ExoPlayer (zero Binder IPC size cap
-                // even with 5,000+ favorites!). Next/Previous from Bluetooth, car audio, lock screen,
-                // notification, and in-app controls all route through playNextStation/playPreviousStation
-                // over the full unlimited activeQueue.
+                // even with 63,000+ stations!). Next/Previous from Bluetooth, car audio, lock screen,
+                // notification, and in-app controls all route through StationQueueNavigator.
                 controller.stop()
                 controller.setMediaItem(activeItem)
                 controller.prepare()
@@ -311,31 +376,75 @@ class RadioPlayerController(private val context: Context) {
     }
 
     fun playNextStation(): RadioStation? {
-        val list = activeQueue
-        if (list.isEmpty()) return null
         val currentUuid = _playbackState.value.currentStation?.stationUuid
-        val currentIndex = list.indexOfFirst { it.stationUuid == currentUuid }
-        val nextStation = if (currentIndex == -1 || currentIndex + 1 >= list.size) {
-            list.first()
-        } else {
-            list[currentIndex + 1]
-        }
-        playStation(nextStation, queueContext = list, isFavoritesQueue = isFavoritesQueueActive)
+        val nextStation = queueNavigator.next(currentUuid) ?: return null
+        startPlaybackForStation(nextStation)
+        scheduleAdjacentPrefetch()
         return nextStation
     }
 
     fun playPreviousStation(): RadioStation? {
-        val list = activeQueue
-        if (list.isEmpty()) return null
         val currentUuid = _playbackState.value.currentStation?.stationUuid
-        val currentIndex = list.indexOfFirst { it.stationUuid == currentUuid }
-        val prevStation = if (currentIndex <= 0) {
-            list.last()
-        } else {
-            list[currentIndex - 1]
-        }
-        playStation(prevStation, queueContext = list, isFavoritesQueue = isFavoritesQueueActive)
+        val prevStation = queueNavigator.previous(currentUuid) ?: return null
+        startPlaybackForStation(prevStation)
+        scheduleAdjacentPrefetch()
         return prevStation
+    }
+
+    /**
+     * Async-safe Next step: uses cached page instantaneously (0 ms) when warm, or fetches the next
+     * SQLite page on Dispatchers.IO without blocking the UI/Main thread.
+     */
+    fun playNextStationAsync(onSwitched: ((RadioStation) -> Unit)? = null) {
+        val currentUuid = _playbackState.value.currentStation?.stationUuid
+        val cached = queueNavigator.tryStepCached(+1, currentUuid)
+        if (cached != null) {
+            startPlaybackForStation(cached)
+            scheduleAdjacentPrefetch()
+            onSwitched?.invoke(cached)
+            return
+        }
+        stepJob?.cancel()
+        stepJob = scope.launch {
+            val nextStation = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                queueNavigator.next(currentUuid)
+            } ?: return@launch
+            startPlaybackForStation(nextStation)
+            scheduleAdjacentPrefetch()
+            onSwitched?.invoke(nextStation)
+        }
+    }
+
+    /**
+     * Async-safe Previous step: uses cached page instantaneously (0 ms) when warm, or fetches the
+     * previous/last SQLite page on Dispatchers.IO without blocking the UI/Main thread.
+     */
+    fun playPreviousStationAsync(onSwitched: ((RadioStation) -> Unit)? = null) {
+        val currentUuid = _playbackState.value.currentStation?.stationUuid
+        val cached = queueNavigator.tryStepCached(-1, currentUuid)
+        if (cached != null) {
+            startPlaybackForStation(cached)
+            scheduleAdjacentPrefetch()
+            onSwitched?.invoke(cached)
+            return
+        }
+        stepJob?.cancel()
+        stepJob = scope.launch {
+            val prevStation = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                queueNavigator.previous(currentUuid)
+            } ?: return@launch
+            startPlaybackForStation(prevStation)
+            scheduleAdjacentPrefetch()
+            onSwitched?.invoke(prevStation)
+        }
+    }
+
+    private fun scheduleAdjacentPrefetch() {
+        if (!queueNavigator.isPagedCatalog()) return
+        prefetchJob?.cancel()
+        prefetchJob = scope.launch(Dispatchers.IO) {
+            queueNavigator.prefetchAdjacentPages()
+        }
     }
 
     fun togglePlayStop() {
@@ -350,6 +459,8 @@ class RadioPlayerController(private val context: Context) {
 
     fun stop() {
         playJob?.cancel()
+        stepJob?.cancel()
+        prefetchJob?.cancel()
         reconnectJob?.cancel()
         reconnectAttempts = 0
         pendingStationToPlay = null
@@ -373,6 +484,8 @@ class RadioPlayerController(private val context: Context) {
     fun stopAndShutdownService() {
         connectJob?.cancel()
         playJob?.cancel()
+        stepJob?.cancel()
+        prefetchJob?.cancel()
         reconnectJob?.cancel()
         sleepTimerJob?.cancel()
         reconnectAttempts = 0
@@ -454,6 +567,8 @@ class RadioPlayerController(private val context: Context) {
     fun release() {
         connectJob?.cancel()
         playJob?.cancel()
+        stepJob?.cancel()
+        prefetchJob?.cancel()
         reconnectJob?.cancel()
         sleepTimerJob?.cancel()
         mediaController?.removeListener(playerListener)
@@ -528,7 +643,7 @@ class RadioPlayerController(private val context: Context) {
 
         val restoredStation = _playbackState.value.currentStation
             ?: controller.currentMediaItem?.let { item ->
-                activeQueue.firstOrNull { it.stationUuid == item.mediaId }
+                queueNavigator.findByUuid(item.mediaId)
                     ?: restoreStationFromMediaItem(item)
             }
 

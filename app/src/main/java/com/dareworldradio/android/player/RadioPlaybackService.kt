@@ -423,12 +423,12 @@ class RadioPlaybackService : MediaSessionService() {
             },
             onSeekNextStation = {
                 serviceScope.launch {
-                    (application as? DareRadioApp)?.container?.playerController?.playNextStation()
+                    (application as? DareRadioApp)?.container?.playerController?.playNextStationAsync()
                 }
             },
             onSeekPreviousStation = {
                 serviceScope.launch {
-                    (application as? DareRadioApp)?.container?.playerController?.playPreviousStation()
+                    (application as? DareRadioApp)?.container?.playerController?.playPreviousStationAsync()
                 }
             },
             liveMetadataProvider = { liveParsedMetadata },

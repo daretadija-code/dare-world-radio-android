@@ -160,13 +160,15 @@ fun EqualizerSection(
                 )
             }
 
+            val resetA11y = stringResource(R.string.eq_reset_defaults_a11y)
             OutlinedButton(
                 onClick = onResetDefaults,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag("eq_reset_defaults_btn")
-                    .accessibleFocusRing(),
+                    .accessibleFocusRing()
+                    .semantics { contentDescription = resetA11y },
             ) {
                 Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text(stringResource(R.string.eq_reset_defaults))

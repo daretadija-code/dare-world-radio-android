@@ -24,7 +24,9 @@ import com.dareworldradio.android.data.update.AppUpdateManager
 import com.dareworldradio.android.data.user.UserDataDatabaseHelper
 import com.dareworldradio.android.data.user.UserDataRepository
 import com.dareworldradio.android.player.RadioPlayerController
+import com.dareworldradio.android.recording.RecordingPlaybackController
 import com.dareworldradio.android.recording.RecordingTimerManager
+import com.dareworldradio.android.recording.SavedRecordingsRepository
 import java.io.File
 
 /**
@@ -46,11 +48,23 @@ class AppContainer(application: Application) {
     val settingsRepository: AppSettingsRepository = AppSettingsRepository(appContext)
     val playerController: RadioPlayerController = RadioPlayerController(appContext)
     val recordingTimerManager: RecordingTimerManager = RecordingTimerManager(appContext)
+    val savedRecordingsRepository: SavedRecordingsRepository = SavedRecordingsRepository(appContext)
+    val recordingPlaybackController: RecordingPlaybackController = RecordingPlaybackController(appContext)
     val radioAlarmManager: RadioAlarmManager = RadioAlarmManager(appContext)
     val appUpdateManager: AppUpdateManager = AppUpdateManager(
         context = appContext,
         settingsRepository = settingsRepository,
     )
+
+    init {
+        // Keep local recording playback and live radio stream completely independent without audio overlap
+        recordingPlaybackController.setOnBeforeStartPlayback {
+            playerController.stop()
+        }
+        playerController.setOnBeforePlayLiveStream {
+            recordingPlaybackController.pause()
+        }
+    }
 }
 
 class DareRadioApp : Application(), ImageLoaderFactory {

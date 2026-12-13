@@ -25,7 +25,9 @@ import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.CustomEqualizerProfile
 import com.dareworldradio.android.domain.model.EqualizerPreset
 import com.dareworldradio.android.domain.model.FavoriteSortMode
+import com.dareworldradio.android.domain.model.RecordingFormat
 import com.dareworldradio.android.domain.model.RecordingMode
+import com.dareworldradio.android.domain.model.RecordingQuality
 import com.dareworldradio.android.domain.model.TextScaleOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -77,6 +79,8 @@ class AppSettingsRepository(private val context: Context) {
         val CUSTOM_EQ_PROFILES_JSON = stringPreferencesKey("eq_custom_profiles_json")
         val ALC_ENABLED = booleanPreferencesKey("alc_enabled")
         val RECORDING_MODE = stringPreferencesKey("recording_mode")
+        val RECORDING_FORMAT = stringPreferencesKey("recording_format")
+        val RECORDING_QUALITY = stringPreferencesKey("recording_quality")
         val RECORDING_FOLDER_URI = stringPreferencesKey("recording_folder_uri")
         val AUTO_UPDATE_CHECK = booleanPreferencesKey("auto_update_check_enabled")
         val AUTO_CATALOG_UPDATE = booleanPreferencesKey("auto_catalog_update_enabled")
@@ -139,6 +143,8 @@ class AppSettingsRepository(private val context: Context) {
                 customEqProfiles = profiles,
                 alcEnabled = prefs[Keys.ALC_ENABLED] ?: false,
                 recordingMode = RecordingMode.fromName(prefs[Keys.RECORDING_MODE]),
+                recordingFormat = RecordingFormat.fromName(prefs[Keys.RECORDING_FORMAT]),
+                recordingQuality = RecordingQuality.fromName(prefs[Keys.RECORDING_QUALITY]),
                 recordingFolderUri = prefs[Keys.RECORDING_FOLDER_URI] ?: "",
                 autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
                 autoCatalogUpdateEnabled = prefs[Keys.AUTO_CATALOG_UPDATE] ?: true,
@@ -352,6 +358,14 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setRecordingMode(mode: RecordingMode) {
         context.settingsDataStore.edit { it[Keys.RECORDING_MODE] = mode.name }
+    }
+
+    suspend fun setRecordingFormat(format: RecordingFormat) {
+        context.settingsDataStore.edit { it[Keys.RECORDING_FORMAT] = format.name }
+    }
+
+    suspend fun setRecordingQuality(quality: RecordingQuality) {
+        context.settingsDataStore.edit { it[Keys.RECORDING_QUALITY] = quality.name }
     }
 
     suspend fun setRecordingFolderUri(uri: String) {

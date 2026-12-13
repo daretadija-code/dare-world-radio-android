@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
                     appUpdateManager = container.appUpdateManager,
                     recordingTimerManager = container.recordingTimerManager,
                     radioAlarmManager = container.radioAlarmManager,
+                    savedRecordingsRepository = container.savedRecordingsRepository,
+                    recordingPlaybackController = container.recordingPlaybackController,
                 )
             )
             val incomingImport by incomingImportFlow.collectAsStateWithLifecycle()

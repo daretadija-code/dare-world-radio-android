@@ -657,4 +657,86 @@ class MainActivityLaunchAndAccessibilityTest {
         )
         composeRule.onNodeWithTag("settings_back_button").performClick()
     }
+
+    @Test
+    fun fullCatalogNextPrevCrosses50To51AndRecordingHubAndEqResetAreAccessible() {
+        waitForFullCatalogLoaded()
+        val app = composeRule.activity.application as DareRadioApp
+        val catalogRepo = app.container.catalogRepository
+        val playerController = app.container.playerController
+
+        // 1. Verify full-catalog SQLite Next/Previous crosses 49 -> 50 -> 51 -> 60 and wraps 1 <-> last
+        val fullFilter = com.dareworldradio.android.domain.model.BrowseFilter()
+        val first50 = runBlocking { catalogRepo.getStationsPage(fullFilter, limit = 50, offset = 0) }
+        val slice50To60 = catalogRepo.getStationsSliceSync(fullFilter, limit = 15, offset = 50)
+        assertTrue("Full catalog must have > 1,000 stations", first50.totalCount > 1_000)
+        assertEquals(50, first50.stations.size)
+        assertTrue("Slice after station 50 must contain station 51+", slice50To60.size >= 10)
+
+        try {
+            composeRule.runOnUiThread {
+                playerController.playStationFromPagedCatalog(
+                    station = first50.stations[48], // station #49 (0-based 48)
+                    totalCount = first50.totalCount,
+                    activeIndex = 48,
+                    seedStations = first50.stations,
+                ) { offset, limit ->
+                    catalogRepo.getStationsSliceSync(fullFilter, limit = limit, offset = offset)
+                }
+            }
+            assertEquals(first50.totalCount, playerController.currentQueueSize())
+
+            // Step 49 -> 50 -> 51 -> 52 (MUST NOT wrap at 50!)
+            var st50: com.dareworldradio.android.domain.model.RadioStation? = null
+            var st51: com.dareworldradio.android.domain.model.RadioStation? = null
+            var st52: com.dareworldradio.android.domain.model.RadioStation? = null
+            composeRule.runOnUiThread {
+                st50 = playerController.playNextStation()
+                st51 = playerController.playNextStation()
+                st52 = playerController.playNextStation()
+            }
+            assertEquals(first50.stations[49].stationUuid, st50?.stationUuid)
+            assertEquals(slice50To60[0].stationUuid, st51?.stationUuid)
+            assertEquals(slice50To60[1].stationUuid, st52?.stationUuid)
+
+            // Step backward 52 -> 51 -> 50 -> 49
+            var back51: com.dareworldradio.android.domain.model.RadioStation? = null
+            var back50: com.dareworldradio.android.domain.model.RadioStation? = null
+            composeRule.runOnUiThread {
+                back51 = playerController.playPreviousStation()
+                back50 = playerController.playPreviousStation()
+            }
+            assertEquals(slice50To60[0].stationUuid, back51?.stationUuid)
+            assertEquals(first50.stations[49].stationUuid, back50?.stationUuid)
+        } finally {
+            composeRule.runOnUiThread { playerController.stop() }
+        }
+
+        // 2. Open Settings -> Recording & Recordings hub and verify TalkBack controls & 07:00 scheduler
+        val srTab = composeRule.onAllNodes(hasText("Podešavanja")).fetchSemanticsNodes()
+        if (srTab.isNotEmpty()) {
+            composeRule.onAllNodes(hasText("Podešavanja")).onFirst().performClick()
+        } else {
+            composeRule.onAllNodes(hasText("Settings")).onFirst().performClick()
+        }
+        composeRule.onNodeWithTag("settings_cat_recording").performScrollTo().performClick()
+        composeRule.onNodeWithTag("rec_live_status_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("rec_mode_single").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("rec_mode_split").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("rec_schedule_add_btn").performScrollTo().performClick()
+        composeRule.onNodeWithTag("rec_schedule_editor_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("rec_schedule_end_unlimited").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_back_button").performClick()
+
+        // 3. Verify Equalizer "Resetuj podešavanja" button exposes TalkBack contentDescription
+        composeRule.onNodeWithTag("settings_cat_equalizer").performScrollTo().performClick()
+        val resetBtn = composeRule.onNodeWithTag("eq_reset_defaults_btn")
+        resetBtn.performScrollTo().assertIsDisplayed()
+        assertTrue(
+            "Equalizer Reset button must expose TalkBack contentDescription",
+            resetBtn.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
+        )
+        resetBtn.performClick()
+        composeRule.onNodeWithTag("settings_back_button").performClick()
+    }
 }
