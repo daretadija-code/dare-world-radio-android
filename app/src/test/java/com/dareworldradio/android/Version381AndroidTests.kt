@@ -4,9 +4,11 @@
 
 package com.dareworldradio.android
 
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.util.UnstableApi
 import com.dareworldradio.android.data.catalog.RemoteCatalogUpdater
 import com.dareworldradio.android.domain.model.AppSettings
 import com.dareworldradio.android.domain.model.PlaybackStatus
@@ -25,6 +27,7 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.sin
 
+@OptIn(UnstableApi::class)
 class Version381AndroidTests {
 
     @Test

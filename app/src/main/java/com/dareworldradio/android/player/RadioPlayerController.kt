@@ -12,6 +12,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -20,6 +21,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.dareworldradio.android.data.playlist.PlaylistStreamResolver
@@ -852,6 +854,7 @@ class RadioPlayerController(private val context: Context) {
         return true
     }
 
+    @OptIn(UnstableApi::class)
     private fun applyLiveAudioTracks(tracks: Tracks) {
         var detectedFormat: Format? = null
         for (group in tracks.groups) {
@@ -998,6 +1001,7 @@ class RadioPlayerController(private val context: Context) {
          * Maps Media3 MIME type / codec string into a clean human-readable format name.
          * Returns empty string when unknown (never fabricates audio format labels).
          */
+        @OptIn(UnstableApi::class)
         fun mapMedia3CodecName(sampleMimeType: String?, codecs: String?): String {
             val mime = sampleMimeType?.lowercase()?.trim().orEmpty()
             val c = codecs?.lowercase()?.trim().orEmpty()
