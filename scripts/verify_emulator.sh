@@ -33,38 +33,54 @@ if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; the
 fi
 echo "--- Top resumed Activity ---"
 adb shell dumpsys activity top | grep -E "ACTIVITY com.dareworldradio.android|mResumed=" | head -n 10 || true
-echo "=== 1b. Capturing Full HD (1080x2400) real signed Release APK 3.8.4 screenshots ==="
+echo "=== 1b. Capturing Full HD (1080x1920) real signed Release APK 3.8.4 screenshots ==="
 mkdir -p release-out/android-screenshots
-adb shell wm size 1080x2400 || true
+adb shell wm size 1080x1920 || true
 adb shell wm density 420 || true
 adb shell cmd uimode night yes || true
 adb shell am force-stop com.dareworldradio.android || true
 adb shell am start -W -n com.dareworldradio.android/.MainActivity
-sleep 5
+sleep 6
 adb exec-out screencap -p > release-out/android-screenshots/01-android-pocetna-tamna.png || true
-# Tap Search bottom tab (tab 2 of 5)
-adb shell input tap 324 2280 || true
+# Tap Ex-Yu radio stanice card (540, 770)
+adb shell input tap 540 770 || true
 sleep 2
-adb exec-out screencap -p > release-out/android-screenshots/02-android-pretraga.png || true
-# Tap Favorites bottom tab (tab 3 of 5)
-adb shell input tap 540 2280 || true
+adb exec-out screencap -p > release-out/android-screenshots/02-android-exyu-stanice.png || true
+# Tap Search bottom tab (324, 1815)
+adb shell input tap 324 1815 || true
 sleep 2
-adb exec-out screencap -p > release-out/android-screenshots/03-android-omiljene.png || true
-# Tap Settings bottom tab (tab 5 of 5)
-adb shell input tap 972 2280 || true
+adb exec-out screencap -p > release-out/android-screenshots/03-android-pretraga.png || true
+# Tap Favorites bottom tab (540, 1815)
+adb shell input tap 540 1815 || true
 sleep 2
-adb exec-out screencap -p > release-out/android-screenshots/04-android-podesavanja.png || true
-# Scroll down in Settings and tap O aplikaciji (bottom area)
-adb shell input swipe 540 1900 540 500 350 || true
+adb exec-out screencap -p > release-out/android-screenshots/04-android-omiljene.png || true
+# Tap Settings bottom tab (972, 1815)
+adb shell input tap 972 1815 || true
+sleep 2
+adb exec-out screencap -p > release-out/android-screenshots/05-android-podesavanja.png || true
+# Scroll down in Settings to show About / Community / Accessibility
+adb shell input swipe 540 1550 540 350 350 || true
 sleep 1
-adb shell input swipe 540 1900 540 500 350 || true
+adb shell input swipe 540 1550 540 350 350 || true
 sleep 1
-adb exec-out screencap -p > release-out/android-screenshots/05-android-podesavanja-donji-deo.png || true
-# Switch to Light mode and return to Home tab (tab 1 of 5)
-adb shell cmd uimode night no || true
-adb shell input tap 108 2280 || true
+adb exec-out screencap -p > release-out/android-screenshots/06-android-podesavanja-o-aplikaciji.png || true
+# Switch back to Home tab (108, 1815), tap Random station button in top bar (880, 145) to activate MiniPlayer + Now Playing
+adb shell input tap 108 1815 || true
+sleep 2
+adb shell input tap 880 145 || true
 sleep 3
-adb exec-out screencap -p > release-out/android-screenshots/06-android-svetla-tema.png || true
+adb exec-out screencap -p > release-out/android-screenshots/07-android-plejer-aktivna-stanica.png || true
+# Tap MiniPlayer info area (280, 1620) to open Now Playing dialog
+adb shell input tap 280 1620 || true
+sleep 2
+adb exec-out screencap -p > release-out/android-screenshots/08-android-now-playing.png || true
+# Close Now Playing dialog, switch to Light mode and capture Light Theme Home
+adb shell input keyevent 4 || true
+sleep 1
+adb shell cmd uimode night no || true
+adb shell input tap 108 1815 || true
+sleep 3
+adb exec-out screencap -p > release-out/android-screenshots/09-android-svetla-tema.png || true
 # Reset display geometry before instrumented tests
 adb shell wm size reset || true
 adb shell wm density reset || true
