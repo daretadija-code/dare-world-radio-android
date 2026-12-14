@@ -33,8 +33,42 @@ if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; the
 fi
 echo "--- Top resumed Activity ---"
 adb shell dumpsys activity top | grep -E "ACTIVITY com.dareworldradio.android|mResumed=" | head -n 10 || true
+echo "=== 1b. Capturing Full HD (1080x2400) real signed Release APK 3.8.4 screenshots ==="
 mkdir -p release-out/android-screenshots
-adb exec-out screencap -p > release-out/android-screenshots/00-android-pokretanje-release.png || true
+adb shell wm size 1080x2400 || true
+adb shell wm density 420 || true
+adb shell cmd uimode night yes || true
+adb shell am force-stop com.dareworldradio.android || true
+adb shell am start -W -n com.dareworldradio.android/.MainActivity
+sleep 5
+adb exec-out screencap -p > release-out/android-screenshots/01-android-pocetna-tamna.png || true
+# Tap Search bottom tab (tab 2 of 5)
+adb shell input tap 324 2280 || true
+sleep 2
+adb exec-out screencap -p > release-out/android-screenshots/02-android-pretraga.png || true
+# Tap Favorites bottom tab (tab 3 of 5)
+adb shell input tap 540 2280 || true
+sleep 2
+adb exec-out screencap -p > release-out/android-screenshots/03-android-omiljene.png || true
+# Tap Settings bottom tab (tab 5 of 5)
+adb shell input tap 972 2280 || true
+sleep 2
+adb exec-out screencap -p > release-out/android-screenshots/04-android-podesavanja.png || true
+# Scroll down in Settings and tap O aplikaciji (bottom area)
+adb shell input swipe 540 1900 540 500 350 || true
+sleep 1
+adb shell input swipe 540 1900 540 500 350 || true
+sleep 1
+adb exec-out screencap -p > release-out/android-screenshots/05-android-podesavanja-donji-deo.png || true
+# Switch to Light mode and return to Home tab (tab 1 of 5)
+adb shell cmd uimode night no || true
+adb shell input tap 108 2280 || true
+sleep 3
+adb exec-out screencap -p > release-out/android-screenshots/06-android-svetla-tema.png || true
+# Reset display geometry before instrumented tests
+adb shell wm size reset || true
+adb shell wm density reset || true
+ls -lh release-out/android-screenshots/ || true
 
 echo "=== 2. Testing in-place reinstall/upgrade & relaunch of ${APK_NAME} ==="
 adb logcat -c
