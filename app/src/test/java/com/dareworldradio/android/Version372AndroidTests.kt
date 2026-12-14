@@ -63,8 +63,9 @@ class Version372AndroidTests {
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
         assertEquals("3.8.3", releases[0].version)
-        assertEquals("3.8.1", releases[1].version)
-        assertEquals("3.8.0", releases[2].version)
+        assertEquals("3.8.2", releases[1].version)
+        assertEquals("3.8.1", releases[2].version)
+        assertEquals("3.8.0", releases[3].version)
     }
 
     @Test
