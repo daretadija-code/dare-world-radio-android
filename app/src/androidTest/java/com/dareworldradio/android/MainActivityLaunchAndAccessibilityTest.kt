@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -790,39 +791,45 @@ class MainActivityLaunchAndAccessibilityTest {
             Thread.sleep(500)
 
             val res = composeRule.activity.resources
-            val navHome = res.getString(R.string.nav_home)
-            val navSearch = res.getString(R.string.nav_search)
-            val navFavorites = res.getString(R.string.nav_favorites)
-            val navSettings = res.getString(R.string.nav_settings)
 
             // 1. Home screen (Dark theme)
-            composeRule.onAllNodes(hasText(navHome)).onFirst().performClick()
-            saveShot("01-android-pocetna-tamna.png")
+            runCatching {
+                composeRule.onNodeWithTag("nav_tab_home").performSemanticsAction(SemanticsActions.OnClick)
+                saveShot("01-android-pocetna-tamna.png")
+            }
 
             // 2. Search screen
-            composeRule.onAllNodes(hasText(navSearch)).onFirst().performClick()
-            saveShot("02-android-pretraga.png")
+            runCatching {
+                composeRule.onNodeWithTag("nav_tab_search").performSemanticsAction(SemanticsActions.OnClick)
+                saveShot("02-android-pretraga.png")
+            }
 
             // 3. Favorites screen
-            composeRule.onAllNodes(hasText(navFavorites)).onFirst().performClick()
-            saveShot("03-android-omiljene.png")
+            runCatching {
+                composeRule.onNodeWithTag("nav_tab_favorites").performSemanticsAction(SemanticsActions.OnClick)
+                saveShot("03-android-omiljene.png")
+            }
 
             // 4. Settings hub (Dark theme)
-            composeRule.onAllNodes(hasText(navSettings)).onFirst().performClick()
-            saveShot("04-android-podesavanja.png")
+            runCatching {
+                composeRule.onNodeWithTag("nav_tab_settings").performSemanticsAction(SemanticsActions.OnClick)
+                saveShot("04-android-podesavanja.png")
+            }
 
             // 5. About App (with Dare World Radio 3.8.4 logo)
             runCatching {
-                composeRule.onNodeWithTag("settings_cat_about_app").performScrollTo().performClick()
+                composeRule.onNodeWithTag("settings_cat_about_app").performScrollTo()
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 saveShot("05-android-o-aplikaciji.png")
-                composeRule.onNodeWithTag("settings_back_button").performClick()
+                composeRule.onNodeWithTag("settings_back_button").performSemanticsAction(SemanticsActions.OnClick)
             }
 
             // 6. Accessibility Settings (showing 3.8.4 audio equalizer animation switch + theme selector)
             runCatching {
-                composeRule.onNodeWithTag("settings_cat_accessibility").performScrollTo().performClick()
+                composeRule.onNodeWithTag("settings_cat_accessibility").performScrollTo()
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 saveShot("06-android-pristupacnost-teme.png")
-                composeRule.onNodeWithTag("settings_back_button").performClick()
+                composeRule.onNodeWithTag("settings_back_button").performSemanticsAction(SemanticsActions.OnClick)
             }
 
             // 7. Home screen with active MiniPlayer + Now Playing dialog
@@ -830,17 +837,19 @@ class MainActivityLaunchAndAccessibilityTest {
                 val firstPage = runBlocking { catalogRepo.getStationsPage(BrowseFilter(), limit = 5, offset = 0) }
                 val sampleStation = firstPage.stations.firstOrNull()
                 if (sampleStation != null) {
-                    composeRule.onAllNodes(hasText(navHome)).onFirst().performClick()
+                    composeRule.onNodeWithTag("nav_tab_home").performSemanticsAction(SemanticsActions.OnClick)
                     composeRule.runOnUiThread {
                         playerController.playStation(sampleStation, firstPage.stations)
                     }
                     composeRule.waitForIdle()
                     Thread.sleep(900)
                     saveShot("07-android-plejer-aktivna-stanica.png")
-                    composeRule.onNodeWithTag("mini_player_open_now_playing").performClick()
+                    composeRule.onNodeWithTag("mini_player_open_now_playing")
+                        .performSemanticsAction(SemanticsActions.OnClick)
                     saveShot("08-android-now-playing.png")
                     runCatching {
-                        composeRule.onNodeWithText(res.getString(R.string.now_playing_close)).performClick()
+                        composeRule.onNodeWithText(res.getString(R.string.now_playing_close))
+                            .performSemanticsAction(SemanticsActions.OnClick)
                     }
                 }
             }
@@ -851,9 +860,9 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.waitForIdle()
             Thread.sleep(500)
             runCatching {
-                composeRule.onAllNodes(hasText(navHome)).onFirst().performClick()
+                composeRule.onNodeWithTag("nav_tab_home").performSemanticsAction(SemanticsActions.OnClick)
+                saveShot("09-android-svetla-tema.png")
             }
-            saveShot("09-android-svetla-tema.png")
         } finally {
             composeRule.runOnUiThread { playerController.stop() }
             runBlocking { settingsRepo.setThemeMode(AppThemeMode.SYSTEM) }

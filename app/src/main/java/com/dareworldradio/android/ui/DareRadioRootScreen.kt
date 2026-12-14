@@ -3929,30 +3929,35 @@ private fun BottomNavBar(
             onClick = { onSelectDestination(AppDestination.HOME) },
             icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_home)) },
+            modifier = Modifier.testTag("nav_tab_home"),
         )
         NavigationBarItem(
             selected = currentDestination == AppDestination.SEARCH,
             onClick = { onSelectDestination(AppDestination.SEARCH) },
             icon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_search)) },
+            modifier = Modifier.testTag("nav_tab_search"),
         )
         NavigationBarItem(
             selected = currentDestination == AppDestination.FAVORITES,
             onClick = { onSelectDestination(AppDestination.FAVORITES) },
             icon = { Icon(Icons.Rounded.Favorite, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_favorites)) },
+            modifier = Modifier.testTag("nav_tab_favorites"),
         )
         NavigationBarItem(
             selected = currentDestination == AppDestination.RECENT,
             onClick = { onSelectDestination(AppDestination.RECENT) },
             icon = { Icon(Icons.Rounded.History, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_recent)) },
+            modifier = Modifier.testTag("nav_tab_recent"),
         )
         NavigationBarItem(
             selected = currentDestination == AppDestination.SETTINGS,
             onClick = { onSelectDestination(AppDestination.SETTINGS) },
             icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_settings)) },
+            modifier = Modifier.testTag("nav_tab_settings"),
         )
     }
 }
