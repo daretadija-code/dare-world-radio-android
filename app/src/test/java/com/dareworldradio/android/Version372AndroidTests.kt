@@ -46,7 +46,7 @@ class Version372AndroidTests {
         )
         val manifest = JSONObject(manifestFile.readText(Charsets.UTF_8))
         assertEquals("3.8.2", manifest.getString("catalog_version"))
-        assertEquals(63098, manifest.getInt("station_count"))
+        assertEquals(63097, manifest.getInt("station_count"))
 
         val binFile = resolveRepoFile(
             "src/main/assets/catalog/catalog.db.bin",
