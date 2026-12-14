@@ -1,8 +1,44 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-14T03:00:00Z",
-    "latestVersion":  "3.8.2",
+    "updatedAtUtc":  "2026-12-14T07:35:28Z",
+    "latestVersion":  "3.8.3",
     "releases":  [
+                     {
+                         "version":  "3.8.3",
+                         "releaseDate":  "2026-12-14",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Potpuno nov vizuelni identitet, nove profesionalne ikonice i usklađen moderan interfejs za Windows i Android",
+                                       "en":  "Complete Visual Identity Upgrade, New Professional App Icons \u0026 Unified Modern UI for Windows and Android"
+                                   },
+                         "summary":  {
+                                         "sr":  "Zajedničko izdanje 3.8.3 za Windows i Android donosi potpuno nov vizuelni identitet: originalnu profesionalnu ikonicu Dare World Radio sa simbolom radio-predajnika, globusa i radio-talasa u svim formatima (Windows ICO/PNG i Android Adaptive Icon + sve mipmap gustine), usklađenu modernu paletu boja i unapređen glavni ekran na obe platforme, uz puno očuvanje svih funkcija, korisničkih podataka i pristupačnosti za NVDA, JAWS, Narator i TalkBack.",
+                                         "en":  "Unified 3.8.3 release for Windows and Android introduces a brand-new visual identity: original professional Dare World Radio icon featuring a broadcast transmitter, world meridians, and concentric radio waves in all formats (Windows multi-res ICO/PNG and Android Adaptive Icon + full mipmap densities), unified Midnight/Daylight Broadcast theme palettes and modernized main screen polish on both platforms while strictly preserving all features, user data, and NVDA, JAWS, Narrator, and TalkBack accessibility."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Izrađen potpuno nov, originalan i usklađen vizuelni identitet i profesionalna ikonica Dare World Radio sa simbolom radio-predajnika, globusa i radio-talasa za Windows (višerezolucijski ICO 16–256 px i PNG) i Android (Adaptive Icon foreground/background/monochrome + sve mipmap gustine mdpi–xxxhdpi).",
+                                             "en":  "Designed a brand-new, original, unified visual identity and professional Dare World Radio icon featuring a radio broadcast tower, world globe meridians, and radio waves for Windows (multi-resolution 16–256 px ICO and PNG) and Android (Adaptive Icon foreground/background/monochrome plus all mdpi–xxxhdpi mipmap densities)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Unapređen vizuelni izgled Windows aplikacije (usklađene Midnight/Daylight Broadcast teme, moderan bočni brend panel sa bedžom verzije 3.8.3, zaobljene kartice i traka plejera), osvežavanje Windows keša ikonica (SHChangeNotify) i prečica pri ažuriranju postojećih instalacija bez gubitka podešavanja i favorita, uz očuvanu potpunu NVDA/JAWS/Narator pristupačnost.",
+                                             "en":  "Upgraded Windows visual polish (unified Midnight/Daylight Broadcast themes, modern sidebar brand card with 3.8.3 badge, refined cards and player bar), automatic Windows shell icon cache (SHChangeNotify) and Desktop shortcut refresh during in-place upgrades while preserving all settings and favorites, with full NVDA/JAWS/Narrator accessibility preserved."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Unapređen vizuelni izgled Android aplikacije (usklađena Midnight/Daylight Broadcast Material 3 paleta boja sa Windows verzijom, brendirana gornja traka, unapređene kartice stanica i MiniPlayer sa jasnim aktivnim okvirom, novi Adaptive Icon i ekran pokretanja), uvećan versionCode na 30803 uz očuvan applicationId i potpisivanje za bezbedno ažuriranje bez deinstalacije, uz potpunu TalkBack pristupačnost.",
+                                             "en":  "Upgraded Android visual polish (Material 3 Midnight/Daylight Broadcast color scheme unified with Windows, branded top bar, refined station cards and MiniPlayer with active highlight, new Adaptive Icon and splash screen), incremented versionCode to 30803 while preserving applicationId and release signing for seamless in-place upgrades and full TalkBack accessibility."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.8.2",
                          "releaseDate":  "2026-12-14",
@@ -12,11 +48,11 @@
                                        ],
                          "title":  {
                                        "sr":  "Svih 7 zvaničnih Radio Aktual kanala, potvrđeni MRT makedonski kanali, proširen EX-YU katalog, trajni favoriti sa ID samo-obnavljanjem i unapređena Android sekcija Snimci",
-                                       "en":  "All 7 Official Radio Aktual Channels, Verified MRT Macedonian Channels, Expanded EX-YU Catalog, Self-Healing Permanent Favorites & Upgraded Android Recordings Section"
+                                       "en":  "All 7 Official Radio Aktual Channels, Verified MRT Macedonian Channels, Expanded EX-YU Catalog, Self-Healing Permanent Favorites \u0026 Upgraded Android Recordings Section"
                                    },
                          "summary":  {
                                          "sr":  "Zajedničko izdanje 3.8.2 za Windows i Android: dodati svi zvanični Radio Aktual kanali (Aktual, Obala, Studio D, Kum, Dalmacija, Galama - Fešta i Nostalgija), ponovo potvrđena sva 4 zvanična MRT kanala (Makedonsko Radio 1, 2, 3 i Sat bez mešanja i duplikata), proširen jedinstveni katalog na 63.097 stanica (+21 nove uživo proverene EX-YU stanice), uvedeno trajno očuvanje omiljenih stanica sa automatskim ažuriranjem URL adresa preko stabilnog ID-ja i obaveštenjem ako stanica nestane iz kataloga, a Android je dobio direktnu sekciju Snimci sa otpornijim snimanjem u pozadini i zaštitom od oštećenih datoteka pri prekidu mreže.",
-                                         "en":  "Unified 3.8.2 release for Windows and Android: all 7 official Radio Aktual channels verified and included (Aktual, Obala, Studio D, Kum, Dalmacija, Galama - Fešta, Nostalgija), all 4 official MRT Macedonian Radio channels re-verified (MR 1, 2, 3, Sat with zero mix-ups or duplicates), unified catalog expanded to 63,097 stations (+21 new live audio-frame verified EX-YU stations), permanent favorite preservation with stable-ID URL self-healing and missing-station notice on both platforms, and a direct Android Recordings ('Snimci') section with resilient background recording and network-drop recovery."
+                                         "en":  "Unified 3.8.2 release for Windows and Android: all 7 official Radio Aktual channels verified and included (Aktual, Obala, Studio D, Kum, Dalmacija, Galama - Fešta, Nostalgija), all 4 official MRT Macedonian Radio channels re-verified (MR 1, 2, 3, Sat with zero mix-ups or duplicates), unified catalog expanded to 63,097 stations (+21 new live audio-frame verified EX-YU stations), permanent favorite preservation with stable-ID URL self-healing and missing-station notice on both platforms, and a direct Android Recordings (\u0027Snimci\u0027) section with resilient background recording and network-drop recovery."
                                      },
                          "entries":  [
                                          {
@@ -41,7 +77,7 @@
                                              "category":  "added",
                                              "platform":  "android",
                                              "sr":  "Direktna Android sekcija Snimci dostupna jednim dodirom iz gornje trake aplikacije (sa TalkBack statusom aktivnog snimanja), uz unapređeni pozadinski servis snimanja: periodično upisivanje na disk (svakih 5 s), kontrolisano automatsko ponovno povezivanje pri privremenom prekidu interneta (do 3 pokušaja sa sinhronizacijom audio-frejmova) i zaštita od praznih/oštećenih datoteka pri prekidu veze.",
-                                             "en":  "One-tap Android Recordings ('Snimci') access from the main top bar (with TalkBack active-recording status) plus hardened background recording: periodic 5-second disk flushes, bounded automatic reconnect on transient network drops with clean audio-frame resync, and empty/corrupted partial-file protection."
+                                             "en":  "One-tap Android Recordings (\u0027Snimci\u0027) access from the main top bar (with TalkBack active-recording status) plus hardened background recording: periodic 5-second disk flushes, bounded automatic reconnect on transient network drops with clean audio-frame resync, and empty/corrupted partial-file protection."
                                          },
                                          {
                                              "category":  "improved",
@@ -60,7 +96,7 @@
                                        ],
                          "title":  {
                                        "sr":  "Kompletna rekonstrukcija strimova, rezervni strimovi (failover), prikaz stvarnog kvaliteta zvuka, normalizacija jačine i sistem za proveru strimova",
-                                       "en":  "Deep Stream Audit & Repairs, Multi-Stream Failover, Real Audio Quality Telemetry, Clip-Safe Volume Normalization & Stream Audit System"
+                                       "en":  "Deep Stream Audit \u0026 Repairs, Multi-Stream Failover, Real Audio Quality Telemetry, Clip-Safe Volume Normalization \u0026 Stream Audit System"
                                    },
                          "summary":  {
                                          "sr":  "Zajedničko izdanje 3.8.1 za Windows i Android: izvršena dubinska provera stvarnih audio-frejmova za svih 1.693 EX-YU stanica, popravljeno 7 neispravnih strimova, dodato 5 novih proverenih stanica (uključujući Radio Danilovgrad), dodato 24 proverena rezervna strima (Primarni → Rezervni 1 → Rezervni 2) za ključne stanice (BN Radio, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202, HRT HR 1/2/3, Radio Klik FM Kula), dodat prikaz stvarnih audio-parametara uživo (kodek, bitrate, frekvencija uzorkovanja, Stereo/Mono, dekoder), dodata normalizacija jačine zvuka bez izobličenja na obe platforme, bezbedan rollback pri ažuriranju kataloga (63.076 stanica) i napredni sistem provere strimova sa izvozom u TXT i CSV.",
@@ -71,7 +107,7 @@
                                              "category":  "added",
                                              "platform":  "both",
                                              "sr":  "Podrška za više alternativnih strimova (Primarni → Rezervni 1 → Rezervni 2) sa kontrolisanim automatskim prebacivanjem bez beskonačnih petlji i duple reprodukcije za BN Radio Bijeljina, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202/tematske kanale, HRT HR 1/2/3, Radio Klik FM Kula i Radio Kameleon Tuzla.",
-                                             "en":  "Multi-stream failover (Primary → Backup 1 → Backup 2) with bounded loop-free switching for BN Radio Bijeljina, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202 & subchannels, HRT HR 1/2/3, Radio Klik FM Kula, and Radio Kameleon Tuzla."
+                                             "en":  "Multi-stream failover (Primary → Backup 1 → Backup 2) with bounded loop-free switching for BN Radio Bijeljina, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202 \u0026 subchannels, HRT HR 1/2/3, Radio Klik FM Kula, and Radio Kameleon Tuzla."
                                          },
                                          {
                                              "category":  "fixed",
@@ -114,7 +150,7 @@
                                        ],
                          "title":  {
                                        "sr":  "Veliko unapređenje reprodukcije, revizija kataloga 3.8.0, PLS/TXT uvoz, popravka pretrage i 14. kartica Statistika preuzimanja i ažuriranja",
-                                       "en":  "Major Playback Stability Upgrade, 3.8.0 Catalog Audit, PLS/TXT Import, Search Fixes & 14th Tab Download and Update Statistics"
+                                       "en":  "Major Playback Stability Upgrade, 3.8.0 Catalog Audit, PLS/TXT Import, Search Fixes \u0026 14th Tab Download and Update Statistics"
                                    },
                          "summary":  {
                                          "sr":  "Zajedničko veliko izdanje 3.8.0 za Windows i Android: otklonjeno seckanje HLS i StreamTheWorld strimova na Windowsu (Radio Beograd 1, HRT 2, Radio Klik FM Kula), ojačana Media3/ExoPlayer reprodukcija na Androidu, uveden usklađen PLS i TXT uvoz sa pregledom pre uvoza i proverom duplikata, sprovedena kompletna revizija EX-YU kataloga (1.782 proverene stanice, 25 popravljenih strimova, 79 novih proverenih stanica, 64 uklonjena duplikata, 97 uklonjenih neispravnih adresa, 266 obogaćenih gradova), popravljena pretraga gradova i država bez kvačica (Kula, Čačak/Cacak, Niš/Nis, Banja Luka, Novi Sad, Podgorica) i dodata nova 14. kartica „Statistika preuzimanja i ažuriranja“ povezana sa GitHub izdanjima obe platforme.",
@@ -143,7 +179,7 @@
                                              "category":  "improved",
                                              "platform":  "both",
                                              "sr":  "Kompletna revizija jedinstvenog centralnog kataloga 3.8.0 (63.081 stanica, 232 države, 3.891 grad): uživo provereno 1.782 EX-YU stanica (1.616 aktivnih strimova), popravljeno 25 strimova (uključujući Radio Klik FM Kula na zvanični strim radio.dukahosting.com:7046/stream i HRT HR 1/HR 2 StreamTheWorld redirektore), uklonjeno 64 duplikata i 97 neispravnih adresa, dodato 79 novih proverenih regionalnih stanica i dopunjeno 266 naziva gradova za Srbiju, BiH, Crnu Goru, Severnu Makedoniju, Sloveniju i Hrvatsku.",
-                                             "en":  "Full audit of the shared 3.8.0 central catalog (63,081 stations, 232 countries, 3,891 cities): live-probed 1,782 EX-YU stations (1,616 working streams), repaired 25 streams (including Radio Klik FM Kula on its verified official stream radio.dukahosting.com:7046/stream and clean HRT HR 1/HR 2 StreamTheWorld redirectors), removed 64 duplicates and 97 dead streams, added 79 new live-verified regional stations, and enriched 266 city entries across Serbia, Bosnia & Herzegovina, Montenegro, North Macedonia, Slovenia, and Croatia."
+                                             "en":  "Full audit of the shared 3.8.0 central catalog (63,081 stations, 232 countries, 3,891 cities): live-probed 1,782 EX-YU stations (1,616 working streams), repaired 25 streams (including Radio Klik FM Kula on its verified official stream radio.dukahosting.com:7046/stream and clean HRT HR 1/HR 2 StreamTheWorld redirectors), removed 64 duplicates and 97 dead streams, added 79 new live-verified regional stations, and enriched 266 city entries across Serbia, Bosnia \u0026 Herzegovina, Montenegro, North Macedonia, Slovenia, and Croatia."
                                          },
                                          {
                                              "category":  "fixed",

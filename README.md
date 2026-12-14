@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.2 (Android)
+# Dare World Radio 3.8.3 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.2 (`versionCode = 30802`, usklađeno sa Windows verzijom `3.8.2`)  
+**Verzija:** 3.8.3 (`versionCode = 30803`, usklađeno sa Windows verzijom `3.8.3`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -9,6 +9,12 @@
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
+
+## Novine u verziji 3.8.3
+
+- **Potpuno nov vizuelni identitet i nove profesionalne ikonice (usklađene sa Windows verzijom):** izrađena nova ikonica **Dare World Radio** sa simbolom radio-predajnika, globusa i radio-talasa u kompletnom **Android Adaptive Icon** formatu (`ic_launcher_foreground`, `ic_launcher_background`, `ic_launcher_monochrome` za Android 13+ tematske ikonice) i svim `mipmap` gustinama (`mdpi`–`xxxhdpi`), plus usklađen ekran pokretanja (`Theme.DareWorldRadio.Starting`).
+- **Usklađen moderan interfejs i 100% očuvana TalkBack pristupačnost:** nove **Midnight Broadcast** (tamna) i **Daylight Broadcast** (svetla) Material 3 palete usklađene sa Windows 3.8.3 verzijom, brendirana gornja traka, zaobljene kartice stanica i unapređena traka plejera (`MiniPlayerBar`), uz strogo očuvanje režima visokog kontrasta i svih TalkBack semantičkih opisa i 48dp+ ciljeva dodira.
+- **Bezbedno ažuriranje bez deinstalacije:** uvećan `versionCode` na `30803` uz očuvan `applicationId` (`com.dareworldradio.android`) i stalno potpisivanje kako bi postojeći korisnici sačuvali sve omiljene stanice, podešavanja i snimke.
 
 ## Novine u verziji 3.8.2
 

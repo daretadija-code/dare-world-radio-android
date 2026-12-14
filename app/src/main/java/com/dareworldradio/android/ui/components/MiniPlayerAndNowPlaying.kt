@@ -8,9 +8,11 @@ package com.dareworldradio.android.ui.components
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,6 +62,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.R
@@ -165,6 +168,7 @@ fun MiniPlayerBar(
     val nextLabel = stringResource(R.string.action_next_station)
 
     Surface(
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 4.dp,
         border = if (isHighContrast) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline) else null,
         modifier = modifier
@@ -194,6 +198,19 @@ fun MiniPlayerBar(
                 }
             },
     ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(
+                        if (playbackState.isActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        }
+                    )
+            )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -217,6 +234,7 @@ fun MiniPlayerBar(
                 Text(
                     text = stationName,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -282,6 +300,7 @@ fun MiniPlayerBar(
                     contentDescription = nextLabel,
                 )
             }
+        }
         }
     }
 }

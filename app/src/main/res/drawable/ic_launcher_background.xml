@@ -1,17 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Dare World Radio royal blue identity background -->
-    <path
-        android:fillColor="#0B4EA2"
-        android:pathData="M0,0h108v108h-108z" />
-    <!-- Subtle outer light blue glow ring -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#5BB8FF"
-        android:strokeWidth="3.5"
-        android:pathData="M54,10a44,44 0 1,0 0,88a44,44 0 1,0 0,-88z" />
+    <!-- Dare World Radio 3.8.3 Midnight-to-Broadcast-Sapphire unified background -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="8"
+                android:startY="4"
+                android:endX="100"
+                android:endY="104"
+                android:type="linear">
+                <item android:color="#FF0C2256" android:offset="0.0" />
+                <item android:color="#FF103E94" android:offset="0.48" />
+                <item android:color="#FF09193E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft broadcast cyan top-left atmospheric glow -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="32"
+                android:centerY="24"
+                android:gradientRadius="68"
+                android:type="radial">
+                <item android:color="#6638BDF8" android:offset="0.0" />
+                <item android:color="#1E2563EB" android:offset="0.52" />
+                <item android:color="#0009193E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle warm central energy halo behind transmitter core -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="49"
+                android:gradientRadius="36"
+                android:type="radial">
+                <item android:color="#55FBBF24" android:offset="0.0" />
+                <item android:color="#2238BDF8" android:offset="0.48" />
+                <item android:color="#0009193E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

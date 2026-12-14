@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dare World Radio 3.8.3 Monochrome Icon for Android 13+ Material You Themed Launchers -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M35.8,34.2a23.8,23.8 0 0,0 0,30.6M72.2,34.2a23.8,23.8 0 0,1 0,30.6" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M42.4,39.0a15.6,15.6 0 0,0 0,21.0M65.6,39.0a15.6,15.6 0 0,1 0,21.0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.0"
+        android:pathData="M49.7,64.2L58.3,64.2M47.3,70.7L60.7,70.7" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M45.4,76.4L54,53.0L62.6,76.4" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,43.7a5.8,5.8 0 1,0 0,11.6a5.8,5.8 0 1,0 0,-11.6z" />
+</vector>

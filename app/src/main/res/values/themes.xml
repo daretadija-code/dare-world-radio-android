@@ -3,7 +3,7 @@
     <style name="Theme.DareWorldRadio" parent="android:Theme.Material.NoActionBar" />
 
     <style name="Theme.DareWorldRadio.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#0B4EA2</item>
+        <item name="windowSplashScreenBackground">#0C2256</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.DareWorldRadio</item>
     </style>

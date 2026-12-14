@@ -249,7 +249,7 @@ fun StationCard(
         isHighContrast -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
         isCurrent -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         isChecked -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
-        else -> null
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f))
     }
 
     val containerColor = when {
@@ -260,6 +260,7 @@ fun StationCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
         border = cardBorder,
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {

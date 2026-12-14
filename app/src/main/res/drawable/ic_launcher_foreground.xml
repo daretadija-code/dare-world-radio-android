@@ -1,44 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Globe outer circle & meridians (matching Dare World Radio 2.6.1 Windows branding) -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#6CA8E8"
-        android:strokeWidth="2.6"
-        android:pathData="M54,28a26,26 0 1,0 0,52a26,26 0 1,0 0,-52z" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#6CA8E8"
-        android:strokeWidth="2.4"
-        android:pathData="M54,28a12,26 0 1,0 0,52a12,26 0 1,0 0,-52z" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#6CA8E8"
-        android:strokeWidth="2.4"
-        android:pathData="M28,54L80,54" />
+    <!--
+      Dare World Radio 3.8.3 Unified Brand Foreground (centered strictly within the 66dp Adaptive Icon safe zone)
+      Matches Windows 3.8.3 Desktop Icon: World Globe Meridians + Broadcast Transmitter + Concentric Radio Waves + Golden Core
+    -->
 
-    <!-- Outer cyan radio waves -->
+    <!-- Subtle World Globe wireframe (center 54,49.5, radius 19.5) -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#74E3FF"
-        android:strokeWidth="3.8"
+        android:strokeColor="#5E7DD3FC"
+        android:strokeWidth="1.05"
+        android:pathData="M54,30a19.5,19.5 0 1,0 0,39a19.5,19.5 0 1,0 0,-39z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#487DD3FC"
+        android:strokeWidth="0.9"
+        android:pathData="M54,30a9.4,19.5 0 1,0 0,39a9.4,19.5 0 1,0 0,-39z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#487DD3FC"
+        android:strokeWidth="0.9"
+        android:pathData="M35,49.5L73,49.5" />
+
+    <!-- Outer Electric Cyan Radio Waves (Left & Right) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.9"
         android:strokeLineCap="round"
-        android:pathData="M28,36a27,27 0 0,0 0,36M80,36a27,27 0 0,1 0,36" />
+        android:pathData="M35.8,34.2a23.8,23.8 0 0,0 0,30.6M72.2,34.2a23.8,23.8 0 0,1 0,30.6" />
 
-    <!-- Inner white radio waves -->
+    <!-- Inner Luminous White Radio Waves (Left & Right) -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.8"
+        android:strokeWidth="2.9"
         android:strokeLineCap="round"
-        android:pathData="M37,41a18,18 0 0,0 0,26M71,41a18,18 0 0,1 0,26" />
+        android:pathData="M42.4,39.0a15.6,15.6 0 0,0 0,21.0M65.6,39.0a15.6,15.6 0 0,1 0,21.0" />
 
-    <!-- Golden-yellow center radio core -->
+    <!-- Transmitter Tower Crossbars (exact fit inside A-frame legs) -->
     <path
-        android:fillColor="#FFD13B"
-        android:pathData="M54,46.5a7.5,7.5 0 1,0 0,15a7.5,7.5 0 1,0 0,-15z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#BAE6FD"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="butt"
+        android:pathData="M49.7,64.2L58.3,64.2M47.3,70.7L60.7,70.7" />
+
+    <!-- Broadcast Transmitter A-Frame Mast Legs -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F1F5F9"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M45.4,76.4L54,53.0L62.6,76.4" />
+
+    <!-- Soft outer ring around Golden Broadcast Core -->
+    <path
+        android:fillColor="#38FFFFFF"
+        android:pathData="M54,42.3a7.2,7.2 0 1,0 0,14.4a7.2,7.2 0 1,0 0,-14.4z" />
+
+    <!-- Luminous Golden-Amber Broadcast Core Orb with White Outline -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.1"
+        android:pathData="M54,43.7a5.8,5.8 0 1,0 0,11.6a5.8,5.8 0 1,0 0,-11.6z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="52.2"
+                android:centerY="47.4"
+                android:gradientRadius="7.8"
+                android:type="radial">
+                <item android:color="#FFFEF9C3" android:offset="0.0" />
+                <item android:color="#FFFACC15" android:offset="0.45" />
+                <item android:color="#FFF59E0B" android:offset="0.85" />
+                <item android:color="#FFD97706" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
