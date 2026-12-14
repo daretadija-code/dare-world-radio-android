@@ -33,6 +33,8 @@ if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; the
 fi
 echo "--- Top resumed Activity ---"
 adb shell dumpsys activity top | grep -E "ACTIVITY com.dareworldradio.android|mResumed=" | head -n 10 || true
+mkdir -p release-out/android-screenshots
+adb exec-out screencap -p > release-out/android-screenshots/00-android-pokretanje-release.png || true
 
 echo "=== 2. Testing in-place reinstall/upgrade & relaunch of ${APK_NAME} ==="
 adb logcat -c
@@ -61,3 +63,7 @@ if ! gradle connectedDebugAndroidTest --stacktrace; then
   adb logcat -d -s BundledCatalogInstaller:E RadioViewModel:E AndroidRuntime:E TestRunner:I || true
   exit 1
 fi
+echo "=== 4. Collecting real Android 3.8.4 emulator screenshots ==="
+mkdir -p release-out/android-screenshots
+adb pull /sdcard/Android/data/com.dareworldradio.android/files/dwr_shots/. release-out/android-screenshots/ || true
+ls -lh release-out/android-screenshots/ || true

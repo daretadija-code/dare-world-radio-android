@@ -1,8 +1,44 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-14T07:35:28Z",
-    "latestVersion":  "3.8.3",
+    "updatedAtUtc":  "2026-12-14T08:45:33Z",
+    "latestVersion":  "3.8.4",
     "releases":  [
+                     {
+                         "version":  "3.8.4",
+                         "releaseDate":  "2026-12-14",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Sistemska tema, početni ekran sa logotipom, poseban Now Playing ekran, diskretni audio-ekvilajzer i kompaktni prikaz za Windows i Android",
+                                       "en":  "System Theme, Branded Startup Splash, Dedicated Now Playing Screen, Subtle Audio Equalizer \u0026 Windows Compact Mode"
+                                   },
+                         "summary":  {
+                                         "sr":  "Zajedničko izdanje 3.8.4 donosi usklađeno moderno korisničko iskustvo na Windows i Android platformama: podršku za tamnu, svetlu i sistemsku temu (uz očuvanje visokog kontrasta), brzi početni ekran sa Dare World Radio logotipom koji ne ometa čitače ekrana, poseban Now Playing ekran sa logotipom stanice i neutralnom zamenskom grafikom, diskretan animirani audio-ekvilajzer sa opcijom isključivanja i poštovanjem smanjenog kretanja, kompaktni prikaz (mini plejer) na Windowsu i uvećano Play/Pause dugme na Androidu, uz očuvanje svih korisničkih podataka, favorita i potpune pristupačnosti za NVDA, JAWS, Narator i TalkBack.",
+                                         "en":  "Unified 3.8.4 release elevates both Windows and Android with Dark, Light, and System themes (preserving High Contrast AAA), a fast non-intrusive branded startup splash screen silent to screen readers, a dedicated Now Playing screen featuring station artwork with neutral fallback branding, a toggleable subtle animated audio equalizer respecting reduced-motion preferences, Windows Compact Mode (mini player), and an enlarged Android Play/Pause control while preserving all user data, favorites, and NVDA, JAWS, Narrator, and TalkBack accessibility."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Dodat poseban Now Playing ekran sa logotipom trenutno reprodukovane stanice (uz neutralnu Dare World Radio zamensku grafiku), statusom reprodukcije i diskretnim animiranim audio-ekvilajzerom koji se može isključiti u podešavanjima i poštuje sistemsko smanjenje kretanja.",
+                                             "en":  "Added a dedicated Now Playing screen displaying the current station logo with neutral Dare World Radio fallback graphics, live playback status, and a subtle animated audio equalizer that can be disabled in settings and respects system reduced-motion settings."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Dodata podrška za sistemsku Windows temu (tamna/svetla automatski), brzi neinvazivni početni ekran sa Dare World Radio logotipom (sa opcijom isključivanja) i Kompaktni prikaz (mini plejer) jednim klikom ili pri pokretanju, uz puno očuvanje NVDA/JAWS/Narator pristupačnosti.",
+                                             "en":  "Added Windows System theme detection (automatic Dark/Light), a fast non-focus-stealing branded startup splash screen (with toggle option), and one-click/startup Compact Mode (mini player) while preserving full NVDA/JAWS/Narrator accessibility."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Unapređen mobilni plejer sa većim i preglednijim Play/Stop dugmetom, ugrađenim diskretnim audio-ekvilajzerom sa prekidačem u Podešavanjima pristupačnosti, modernizovanim ekranom O aplikaciji sa Dare World Radio logotipom i uvećanim versionCode na 30804 bez gubitka favorita i podešavanja.",
+                                             "en":  "Upgraded the Android mobile player with a larger, clearer Play/Stop button, subtle animated audio equalizer with an Accessibility Settings toggle, modernized About section featuring the Dare World Radio logo, and versionCode 30804 preserving all favorites and settings."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.8.3",
                          "releaseDate":  "2026-12-14",

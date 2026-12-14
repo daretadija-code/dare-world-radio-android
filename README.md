@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.3 (Android)
+# Dare World Radio 3.8.4 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.3 (`versionCode = 30803`, usklađeno sa Windows verzijom `3.8.3`)  
+**Verzija:** 3.8.4 (`versionCode = 30804`, usklađeno sa Windows verzijom `3.8.4`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -9,6 +9,12 @@
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
+
+## Novine u verziji 3.8.4
+
+- **Unapređen mobilni plejer i Now Playing ekran:** uvećano dugme za reprodukciju/zaustavljanje (`52dp` u mini plejeru, `56dp` u Now Playing prikazu), prikaz logotipa stanice sa neutralnom Dare World Radio zamenskom grafikom i diskretni animirani audio-ekvilajzer (`AudioEqualizerBars`) koji se može isključiti u *Podešavanja → Pristupačnost* i automatski poštuje sistemsko smanjenje kretanja bez opterećenja baterije ili čitača ekrana.
+- **Moderan ekran O aplikaciji i jedinstven vizuelni identitet:** kartica *O aplikaciji* sa Dare World Radio logotipom, podrška za **Tamnu**, **Svetlu**, **Sistemsku** i **Visoki kontrast** temu, usklađena sa Windows 3.8.4 verzijom.
+- **Bezbedno ažuriranje bez gubitka podataka:** `versionCode = 30804` uz očuvan `applicationId` (`com.dareworldradio.android`) i stalno potpisivanje kako bi svi postojeći favoriti, podešavanja i snimci ostali netaknuti.
 
 ## Novine u verziji 3.8.3
 

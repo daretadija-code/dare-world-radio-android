@@ -1008,6 +1008,7 @@ private fun DareRadioScaffoldContent(
                         viewModel.togglePlayStop()
                     },
                     onNext = viewModel::playNextStation,
+                    animationsEnabled = settings.enableVisualAnimations,
                 )
                 HorizontalDivider()
                 BottomNavBar(
@@ -1301,6 +1302,7 @@ private fun DareRadioScaffoldContent(
                     },
                     onSelectTheme = viewModel::setThemeMode,
                     onSelectTextScale = viewModel::setTextScale,
+                    onToggleVisualAnimations = viewModel::setEnableVisualAnimations,
                     onToggleAutoReconnect = viewModel::setAutoReconnect,
                     onToggleAutoResumeAfterCall = { enabled ->
                         val resId = if (enabled) {
@@ -1698,6 +1700,7 @@ private fun DareRadioScaffoldContent(
                 currentStation?.let(copyStationUrl)
             },
             onDismiss = viewModel::closeNowPlayingDialog,
+            animationsEnabled = settings.enableVisualAnimations,
         )
     }
 

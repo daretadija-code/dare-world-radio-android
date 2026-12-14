@@ -888,4 +888,6 @@
     <string name="topbar_recordings_section">Снимци</string>
     <string name="topbar_recordings_active_desc">Снимци — снимање је у току</string>
     <string name="favorites_missing_from_catalog_notice">Поједине омиљене станице више нису у централном каталогу, али остају трајно сачуване у вашим омиљеним станицама.</string>
+    <string name="setting_visual_animations">Анимација аудио-еквилајзера</string>
+    <string name="setting_visual_animations_desc">Прикажи дискретни анимирани аудио-еквилајзер током репродукције (аутоматски се искључује када је укључено смањење кретања у систему).</string>
 </resources>

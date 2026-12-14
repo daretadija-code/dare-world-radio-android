@@ -1674,6 +1674,10 @@ class RadioViewModel(
         viewModelScope.launch { settingsRepository.setTalkBackVerbose(enabled) }
     }
 
+    fun setEnableVisualAnimations(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setEnableVisualAnimations(enabled) }
+    }
+
     fun setExitBehavior(behavior: AppExitBehavior, announcement: String) {
         viewModelScope.launch {
             settingsRepository.setExitBehavior(behavior)

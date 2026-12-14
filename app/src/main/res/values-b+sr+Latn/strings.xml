@@ -888,4 +888,6 @@
     <string name="topbar_recordings_section">Snimci</string>
     <string name="topbar_recordings_active_desc">Snimci — snimanje je u toku</string>
     <string name="favorites_missing_from_catalog_notice">Pojedine omiljene stanice više nisu u centralnom katalogu, ali ostaju trajno sačuvane u vašim omiljenim stanicama.</string>
+    <string name="setting_visual_animations">Animacija audio-ekvilajzera</string>
+    <string name="setting_visual_animations_desc">Prikaži diskretni animirani audio-ekvilajzer tokom reprodukcije (automatski se isključuje kada je uključeno smanjenje kretanja u sistemu).</string>
 </resources>

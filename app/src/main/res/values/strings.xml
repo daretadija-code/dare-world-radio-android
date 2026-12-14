@@ -888,4 +888,6 @@
     <string name="topbar_recordings_section">Recordings</string>
     <string name="topbar_recordings_active_desc">Recordings — recording in progress</string>
     <string name="favorites_missing_from_catalog_notice">Some favorited stations are no longer listed in the central catalog, but remain safely saved in your Favorites.</string>
+    <string name="setting_visual_animations">Audio equalizer animation</string>
+    <string name="setting_visual_animations_desc">Show subtle animated audio equalizer bars during playback (automatically disabled when system reduced motion is enabled).</string>
 </resources>

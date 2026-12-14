@@ -888,4 +888,6 @@
     <string name="topbar_recordings_section">Posnetki</string>
     <string name="topbar_recordings_active_desc">Posnetki — snemanje poteka</string>
     <string name="favorites_missing_from_catalog_notice">Nekatere priljubljene postaje niso več v osrednjem katalogu, vendar ostajajo varno shranjene med priljubljenimi.</string>
+    <string name="setting_visual_animations">Animacija zvočnega izenačevalnika</string>
+    <string name="setting_visual_animations_desc">Prikaži diskreten animiran zvočni izenačevalnik med predvajanjem (samodejno onemogočeno pri zmanjšanem gibanju v sistemu).</string>
 </resources>

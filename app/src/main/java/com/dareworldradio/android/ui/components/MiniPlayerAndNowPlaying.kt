@@ -6,8 +6,16 @@
 package com.dareworldradio.android.ui.components
 
 import android.content.Context
+import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -16,13 +24,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import coil.compose.SubcomposeAsyncImage
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
@@ -56,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -142,6 +160,77 @@ private fun Modifier.stationSwipeNavigation(
     }
 }
 
+/**
+ * Discrete, battery-friendly animated 5-bar audio equalizer indicator.
+ * - Completely silent to TalkBack (`clearAndSetSemantics {}`) since playback status is already
+ *   announced via accessible text and live regions.
+ * - Automatically falls back to static low-CPU bars when `animationsEnabled == false` or when
+ *   Android system reduced-motion (`ANIMATOR_DURATION_SCALE == 0f`) is enabled.
+ */
+@Composable
+fun AudioEqualizerBars(
+    isActive: Boolean,
+    animationsEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val systemAnimScale = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
+    }
+    val shouldAnimate = isActive && animationsEnabled && systemAnimScale > 0f
+    val barColor = if (isActive) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    }
+
+    val heights: List<Float> = if (shouldAnimate) {
+        val transition = rememberInfiniteTransition(label = "dwr_eq_bars")
+        val durations = listOf(460, 390, 520, 420, 490)
+        val lows = listOf(0.25f, 0.35f, 0.22f, 0.32f, 0.24f)
+        val highs = listOf(0.88f, 1.00f, 0.92f, 0.85f, 0.78f)
+        List(5) { idx ->
+            transition.animateFloat(
+                initialValue = lows[idx],
+                targetValue = highs[idx],
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = durations[idx], easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "dwr_eq_bar_$idx",
+            ).value
+        }
+    } else if (isActive) {
+        listOf(0.45f, 0.82f, 1.0f, 0.70f, 0.50f)
+    } else {
+        listOf(0.22f, 0.22f, 0.22f, 0.22f, 0.22f)
+    }
+
+    Row(
+        modifier = modifier
+            .height(18.dp)
+            .clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        heights.forEach { fraction ->
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height((18f * fraction).coerceAtLeast(3.5f).dp)
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(barColor),
+            )
+        }
+    }
+}
+
 @Composable
 fun MiniPlayerBar(
     playbackState: PlaybackUiState,
@@ -149,6 +238,7 @@ fun MiniPlayerBar(
     onPrevious: () -> Unit,
     onTogglePlayStop: () -> Unit,
     onNext: () -> Unit,
+    animationsEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
@@ -221,6 +311,7 @@ fun MiniPlayerBar(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
+                    .testTag("mini_player_open_now_playing")
                     .accessibleFocusRing()
                     .clickable(
                         enabled = station != null,
@@ -231,13 +322,24 @@ fun MiniPlayerBar(
                     .padding(end = 8.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = stationName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (playbackState.status == PlaybackStatus.PLAYING) {
+                        AudioEqualizerBars(
+                            isActive = true,
+                            animationsEnabled = animationsEnabled,
+                        )
+                    }
+                    Text(
+                        text = stationName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodySmall,
@@ -275,7 +377,7 @@ fun MiniPlayerBar(
                 onClick = onTogglePlayStop,
                 enabled = station != null,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(52.dp)
                     .accessibleFocusRing(),
             ) {
                 Icon(
@@ -285,6 +387,7 @@ fun MiniPlayerBar(
                         Icons.Rounded.PlayArrow
                     },
                     contentDescription = playStopLabel,
+                    modifier = Modifier.size(28.dp),
                 )
             }
 
@@ -320,6 +423,7 @@ fun NowPlayingDialog(
     onToggleFavorite: () -> Unit,
     onCopyStreamUrl: () -> Unit,
     onDismiss: () -> Unit,
+    animationsEnabled: Boolean = true,
 ) {
     val station = playbackState.currentStation ?: return
     val isTalkBackActive = rememberIsTouchExplorationEnabled()
@@ -354,16 +458,75 @@ fun NowPlayingDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = station.name,
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                if (station.subtitle.isNotBlank()) {
-                    Text(
-                        text = station.subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clearAndSetSemantics {},
+                    ) {
+                        val fallbackIcon: @Composable () -> Unit = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0xFF0C2256)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(88.dp),
+                                )
+                            }
+                        }
+                        if (station.favicon.isNotBlank() &&
+                            (station.favicon.startsWith("http://", ignoreCase = true) ||
+                                station.favicon.startsWith("https://", ignoreCase = true))
+                        ) {
+                            SubcomposeAsyncImage(
+                                model = station.favicon,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(14.dp)),
+                                loading = { fallbackIcon() },
+                                error = { fallbackIcon() },
+                            )
+                        } else {
+                            fallbackIcon()
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = station.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (station.subtitle.isNotBlank()) {
+                            Text(
+                                text = station.subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (playbackState.status == PlaybackStatus.PLAYING) {
+                            AudioEqualizerBars(
+                                isActive = true,
+                                animationsEnabled = animationsEnabled,
+                            )
+                        }
+                    }
                 }
                 if (station.language.isNotBlank()) {
                     Text(
@@ -469,14 +632,20 @@ fun NowPlayingDialog(
                     Button(
                         onClick = onTogglePlayStop,
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 56.dp)
                             .accessibleFocusRing(),
                     ) {
                         Icon(
                             imageVector = if (playbackState.isActive) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                             contentDescription = null,
+                            modifier = Modifier.size(26.dp),
                         )
-                        Text(text = playStopText, modifier = Modifier.padding(start = 6.dp))
+                        Text(
+                            text = playStopText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
                     }
                     OutlinedButton(
                         onClick = onNext,

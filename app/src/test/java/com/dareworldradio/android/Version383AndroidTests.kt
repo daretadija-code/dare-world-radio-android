@@ -17,14 +17,14 @@ class Version383AndroidTests {
     fun version383_metadataApplicationIdAndCatalogParityAreValid() {
         val repoRoot = findRepoRoot()
         val versionJson = JSONObject(File(repoRoot, "version.json").readText())
-        assertEquals("3.8.3", versionJson.getString("version"))
-        assertEquals(30803, versionJson.getInt("androidVersionCode"))
-        assertEquals("v3.8.3", versionJson.getString("releaseTag"))
+        assertEquals("3.8.4", versionJson.getString("version"))
+        assertEquals(30804, versionJson.getInt("androidVersionCode"))
+        assertEquals("v3.8.4", versionJson.getString("releaseTag"))
         assertEquals("com.dareworldradio.android", versionJson.getString("androidApplicationId"))
 
         val manifestFile = File(repoRoot, "app/src/main/assets/catalog/catalog-manifest.json")
         val manifest = JSONObject(manifestFile.readText())
-        assertEquals("3.8.3", manifest.getString("catalog_version"))
+        assertEquals("3.8.4", manifest.getString("catalog_version"))
         assertTrue(manifest.getInt("station_count") >= 63_090)
 
         val binFile = File(repoRoot, "app/src/main/assets/catalog/catalog.db.bin")
@@ -34,8 +34,8 @@ class Version383AndroidTests {
         assertEquals(manifest.getString("gzip_sha256"), actualSha)
 
         val history = JSONObject(File(repoRoot, "app/src/main/assets/catalog/version-history.json").readText())
-        assertEquals("3.8.3", history.getString("latestVersion"))
-        assertEquals("3.8.3", history.getJSONArray("releases").getJSONObject(0).getString("version"))
+        assertEquals("3.8.4", history.getString("latestVersion"))
+        assertEquals("3.8.4", history.getJSONArray("releases").getJSONObject(0).getString("version"))
     }
 
     @Test

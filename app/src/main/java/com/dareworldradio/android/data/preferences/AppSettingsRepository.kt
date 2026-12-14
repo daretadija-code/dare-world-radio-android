@@ -57,6 +57,7 @@ class AppSettingsRepository(private val context: Context) {
         val LAST_PLAYED_FROM_FAVORITES = booleanPreferencesKey("last_played_from_favorites")
         val SAVE_HISTORY = booleanPreferencesKey("save_listening_history")
         val TALKBACK_VERBOSE = booleanPreferencesKey("talkback_verbose")
+        val ENABLE_VISUAL_ANIMATIONS = booleanPreferencesKey("enable_visual_animations")
         val EXIT_BEHAVIOR = stringPreferencesKey("exit_behavior")
         val STOP_ON_BLUETOOTH_DISCONNECT = booleanPreferencesKey("stop_on_bluetooth_disconnect")
         val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
@@ -122,6 +123,7 @@ class AppSettingsRepository(private val context: Context) {
                 lastPlayedFromFavorites = prefs[Keys.LAST_PLAYED_FROM_FAVORITES] ?: false,
                 saveListeningHistory = prefs[Keys.SAVE_HISTORY] ?: true,
                 talkBackVerbose = prefs[Keys.TALKBACK_VERBOSE] ?: true,
+                enableVisualAnimations = prefs[Keys.ENABLE_VISUAL_ANIMATIONS] ?: true,
                 exitBehavior = exitBehavior,
                 stopOnBluetoothDisconnect = prefs[Keys.STOP_ON_BLUETOOTH_DISCONNECT] ?: false,
                 equalizerEnabled = prefs[Keys.EQUALIZER_ENABLED] ?: false,
@@ -202,6 +204,10 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setEqualizerEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.EQUALIZER_ENABLED] = enabled }
+    }
+
+    suspend fun setEnableVisualAnimations(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.ENABLE_VISUAL_ANIMATIONS] = enabled }
     }
 
     suspend fun setEqualizerPreset(preset: EqualizerPreset) {

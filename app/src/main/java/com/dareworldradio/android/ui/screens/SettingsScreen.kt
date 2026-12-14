@@ -13,8 +13,11 @@ import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,11 +28,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -80,10 +85,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -195,6 +203,7 @@ fun SettingsScreen(
     onToggleShowSongMetadata: (Boolean) -> Unit,
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
+    onToggleVisualAnimations: (Boolean) -> Unit = {},
     onToggleStopOnBluetoothDisconnect: (Boolean) -> Unit,
     onSelectExitBehavior: (AppExitBehavior) -> Unit,
     onExitAppNow: () -> Unit,
@@ -946,6 +955,15 @@ fun SettingsScreen(
                     stateOff = stateOff,
                     onCheckedChange = onToggleTalkBackVerbose,
                 )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_visual_animations),
+                    description = stringResource(R.string.setting_visual_animations_desc),
+                    checked = settings.enableVisualAnimations,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleVisualAnimations,
+                    tag = "setting_visual_animations_switch",
+                )
                 HorizontalDivider()
                 SectionHeading(stringResource(R.string.settings_text_size_heading))
                 Column(modifier = Modifier.selectableGroup()) {
@@ -1332,11 +1350,45 @@ fun SettingsScreen(
             }
 
             SettingsCategory.ABOUT_APP -> {
-                Text(
-                    text = "${stringResource(R.string.app_name)} • ${stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.accessibleHeading(),
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF0C2256)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                contentDescription = null,
+                                modifier = Modifier.size(80.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${stringResource(R.string.app_name)} • ${stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)}",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.accessibleHeading(),
+                            )
+                            Text(
+                                text = stringResource(R.string.app_author),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.tag)}",
                     style = MaterialTheme.typography.bodyMedium,

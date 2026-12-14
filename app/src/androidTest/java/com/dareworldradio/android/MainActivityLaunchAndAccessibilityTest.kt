@@ -6,6 +6,7 @@
 package com.dareworldradio.android
 
 import android.Manifest
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,8 +25,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.dareworldradio.android.domain.model.AppExitBehavior
+import com.dareworldradio.android.domain.model.AppLanguage
+import com.dareworldradio.android.domain.model.AppThemeMode
+import com.dareworldradio.android.domain.model.BrowseFilter
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -596,8 +603,8 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.8.3) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.8.3")
+        // 3. Verify latest release (3.8.4) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.8.4")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -607,7 +614,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.8.3").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_3.8.4").assertExists()
 
         // 3b. Verify 3.7.0 Copy buttons ("Kopiraj šta je novo" & "Kopiraj istoriju svih verzija") are visible & clickable
         composeRule.onNodeWithTag("whats_new_copy_current_btn").performScrollTo().assertIsDisplayed().performClick()
@@ -747,5 +754,109 @@ class MainActivityLaunchAndAccessibilityTest {
         )
         resetBtn.performClick()
         composeRule.onNodeWithTag("settings_back_button").performClick()
+    }
+
+    @Test
+    fun captureReal384VisualShowcaseScreenshots() {
+        waitForFullCatalogLoaded()
+        val app = composeRule.activity.application as DareRadioApp
+        val settingsRepo = app.container.settingsRepository
+        val catalogRepo = app.container.catalogRepository
+        val playerController = app.container.playerController
+        val shotsDir = File(composeRule.activity.getExternalFilesDir(null), "dwr_shots").apply {
+            mkdirs()
+        }
+
+        fun saveShot(fileName: String) {
+            composeRule.waitForIdle()
+            Thread.sleep(700)
+            val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+            try {
+                FileOutputStream(File(shotsDir, fileName)).use { out ->
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            } finally {
+                bmp.recycle()
+            }
+        }
+
+        try {
+            // Set Serbian Latin + Dark theme for primary screenshots
+            runBlocking {
+                settingsRepo.setLanguage(AppLanguage.SR_LATN)
+                settingsRepo.setThemeMode(AppThemeMode.DARK)
+            }
+            composeRule.waitForIdle()
+            Thread.sleep(500)
+
+            val res = composeRule.activity.resources
+            val navHome = res.getString(R.string.nav_home)
+            val navSearch = res.getString(R.string.nav_search)
+            val navFavorites = res.getString(R.string.nav_favorites)
+            val navSettings = res.getString(R.string.nav_settings)
+
+            // 1. Home screen (Dark theme)
+            composeRule.onAllNodes(hasText(navHome)).onFirst().performClick()
+            saveShot("01-android-pocetna-tamna.png")
+
+            // 2. Search screen
+            composeRule.onAllNodes(hasText(navSearch)).onFirst().performClick()
+            saveShot("02-android-pretraga.png")
+
+            // 3. Favorites screen
+            composeRule.onAllNodes(hasText(navFavorites)).onFirst().performClick()
+            saveShot("03-android-omiljene.png")
+
+            // 4. Settings hub (Dark theme)
+            composeRule.onAllNodes(hasText(navSettings)).onFirst().performClick()
+            saveShot("04-android-podesavanja.png")
+
+            // 5. About App (with Dare World Radio 3.8.4 logo)
+            runCatching {
+                composeRule.onNodeWithTag("settings_cat_about_app").performScrollTo().performClick()
+                saveShot("05-android-o-aplikaciji.png")
+                composeRule.onNodeWithTag("settings_back_button").performClick()
+            }
+
+            // 6. Accessibility Settings (showing 3.8.4 audio equalizer animation switch + theme selector)
+            runCatching {
+                composeRule.onNodeWithTag("settings_cat_accessibility").performScrollTo().performClick()
+                saveShot("06-android-pristupacnost-teme.png")
+                composeRule.onNodeWithTag("settings_back_button").performClick()
+            }
+
+            // 7. Home screen with active MiniPlayer + Now Playing dialog
+            runCatching {
+                val firstPage = runBlocking { catalogRepo.getStationsPage(BrowseFilter(), limit = 5, offset = 0) }
+                val sampleStation = firstPage.stations.firstOrNull()
+                if (sampleStation != null) {
+                    composeRule.onAllNodes(hasText(navHome)).onFirst().performClick()
+                    composeRule.runOnUiThread {
+                        playerController.playStation(sampleStation, firstPage.stations)
+                    }
+                    composeRule.waitForIdle()
+                    Thread.sleep(900)
+                    saveShot("07-android-plejer-aktivna-stanica.png")
+                    composeRule.onNodeWithTag("mini_player_open_now_playing").performClick()
+                    saveShot("08-android-now-playing.png")
+                    runCatching {
+                        composeRule.onNodeWithText(res.getString(R.string.now_playing_close)).performClick()
+                    }
+                }
+            }
+
+            // 8. Light Theme Home screen
+            composeRule.runOnUiThread { playerController.stop() }
+            runBlocking { settingsRepo.setThemeMode(AppThemeMode.LIGHT) }
+            composeRule.waitForIdle()
+            Thread.sleep(500)
+            runCatching {
+                composeRule.onAllNodes(hasText(navHome)).onFirst().performClick()
+            }
+            saveShot("09-android-svetla-tema.png")
+        } finally {
+            composeRule.runOnUiThread { playerController.stop() }
+            runBlocking { settingsRepo.setThemeMode(AppThemeMode.SYSTEM) }
+        }
     }
 }

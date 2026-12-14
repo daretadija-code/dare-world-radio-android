@@ -657,6 +657,7 @@ data class AppSettings(
     val lastPlayedFromFavorites: Boolean = false,
     val saveListeningHistory: Boolean = true,
     val talkBackVerbose: Boolean = true,
+    val enableVisualAnimations: Boolean = true,
     val exitBehavior: AppExitBehavior = AppExitBehavior.CONTINUE_IN_BACKGROUND,
     val stopOnBluetoothDisconnect: Boolean = false,
     val equalizerEnabled: Boolean = false,
