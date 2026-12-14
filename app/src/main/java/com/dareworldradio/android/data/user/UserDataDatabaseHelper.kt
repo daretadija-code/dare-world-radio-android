@@ -258,6 +258,32 @@ class UserDataDatabaseHelper(context: Context) : SQLiteOpenHelper(
         writableDatabase.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /**
+     * Updates a favorited station's stream URL and catalog metadata by stable [stationUuid]
+     * without ever altering category, sort order, added timestamp, or deleting the favorite.
+     */
+    fun updateFavoriteSnapshotFromCatalog(
+        stationUuid: String,
+        station: RadioStation,
+        updatedAtUtc: String,
+    ): Boolean {
+        val values = ContentValues().apply {
+            put("updated_at_utc", updatedAtUtc)
+            put("snapshot_name", station.name)
+            put("snapshot_url", station.effectiveStreamUrl)
+            put("snapshot_country", station.country)
+            put("snapshot_city", station.city)
+            put("snapshot_tags", station.tags)
+            put("snapshot_language", station.language)
+            put("snapshot_codec", station.codec)
+            put("snapshot_bitrate", station.bitrate)
+            if (station.favicon.isNotBlank()) {
+                put("snapshot_favicon", station.favicon)
+            }
+        }
+        return writableDatabase.update("favorites", values, "station_uuid = ?", arrayOf(stationUuid)) > 0
+    }
+
     /** Inserts a newly added favorite at the very TOP (sort_order = 0), shifting existing favorites down by 1. */
     fun insertFavoriteAtTop(favorite: FavoriteStation) {
         val db = writableDatabase

@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
@@ -750,6 +751,27 @@ private fun DareRadioScaffoldContent(
                 },
                 actions = {
                     IconButton(
+                        onClick = viewModel::openRecordingHubScreen,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("topbar_recordings_button")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FiberManualRecord,
+                            contentDescription = if (recordingState.isSessionActive) {
+                                stringResource(R.string.topbar_recordings_active_desc)
+                            } else {
+                                stringResource(R.string.topbar_recordings_section)
+                            },
+                            tint = if (recordingState.isRecording) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    }
+                    IconButton(
                         onClick = viewModel::openEqualizerScreen,
                         modifier = Modifier
                             .size(48.dp)
@@ -1103,6 +1125,7 @@ private fun DareRadioScaffoldContent(
                     selectedCategoryId = uiState.selectedFavoriteCategoryId,
                     favoriteSortMode = settings.favoriteSortMode,
                     favorites = favoriteStations,
+                    hasMissingCatalogFavorites = favorites.any { it.isMissingFromCatalog },
                     customStations = customStations,
                     deletedFavorites = deletedFavorites,
                     showDeletedHistory = uiState.showDeletedFavoritesHistory,
@@ -3334,6 +3357,7 @@ private fun FavoritesAndCustomSection(
     selectedCategoryId: String?,
     favoriteSortMode: FavoriteSortMode,
     favorites: List<RadioStation>,
+    hasMissingCatalogFavorites: Boolean = false,
     customStations: List<RadioStation>,
     deletedFavorites: List<DeletedFavoriteEntry>,
     showDeletedHistory: Boolean,
@@ -3395,6 +3419,22 @@ private fun FavoritesAndCustomSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
             )
+            if (hasMissingCatalogFavorites) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .testTag("favorites_missing_catalog_notice"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.favorites_missing_from_catalog_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier

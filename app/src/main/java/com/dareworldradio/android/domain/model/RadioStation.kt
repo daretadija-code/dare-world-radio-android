@@ -418,6 +418,9 @@ data class FavoriteStation(
     val snapshotCodec: String = "",
     val snapshotBitrate: Int = 0,
     val snapshotFavicon: String = "",
+    val backupUrl1: String = "",
+    val backupUrl2: String = "",
+    val isMissingFromCatalog: Boolean = false,
 ) {
     fun toRadioStation(): RadioStation = RadioStation(
         stationUuid = stationUuid,
@@ -430,6 +433,8 @@ data class FavoriteStation(
         language = snapshotLanguage,
         codec = snapshotCodec,
         bitrate = snapshotBitrate,
+        backupUrl1 = backupUrl1,
+        backupUrl2 = backupUrl2,
     )
 
     companion object {

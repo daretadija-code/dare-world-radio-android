@@ -113,19 +113,19 @@ class Version371AndroidTests {
         assertTrue(manifest.contains("com.whatsapp"))
         assertTrue(manifest.contains("android:scheme=\"https\""))
 
-        // Version 3.8.1 in version.json and version-history.json
+        // Version 3.8.2 in version.json and version-history.json
         val versionJson = resolveRepoFile("../version.json", "version.json").readText(Charsets.UTF_8)
-        assertTrue(versionJson.contains("\"version\": \"3.8.1\""))
-        assertTrue(versionJson.contains("\"androidVersionCode\": 30801"))
+        assertTrue(versionJson.contains("\"version\": \"3.8.2\""))
+        assertTrue(versionJson.contains("\"androidVersionCode\": 30802"))
 
         val historyFile = resolveRepoFile(
             "src/main/assets/catalog/version-history.json",
             "app/src/main/assets/catalog/version-history.json",
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
-        assertEquals("3.8.1", releases[0].version)
-        assertEquals("3.8.0", releases[1].version)
-        assertEquals("3.7.3", releases[2].version)
-        assertEquals("3.7.2", releases[3].version)
+        assertEquals("3.8.2", releases[0].version)
+        assertEquals("3.8.1", releases[1].version)
+        assertEquals("3.8.0", releases[2].version)
+        assertEquals("3.7.3", releases[3].version)
     }
 }

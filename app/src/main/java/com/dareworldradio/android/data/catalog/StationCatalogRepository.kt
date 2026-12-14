@@ -61,6 +61,7 @@ interface StationCatalogRepository {
     ): List<RadioStation> = emptyList()
     suspend fun getStationCountForFilter(filter: BrowseFilter = BrowseFilter(), inlineQuery: String = ""): Int = 0
     suspend fun getStationByUuid(stationUuid: String): RadioStation? = null
+    suspend fun getStationsByUuids(stationUuids: Collection<String>): Map<String, RadioStation> = emptyMap()
     suspend fun getAllStreamUrls(): Set<String> = emptySet()
     suspend fun getRandomStation(): RadioStation?
     suspend fun searchStations(query: String, scope: SearchScope = SearchScope.ALL, limit: Int = 150): List<RadioStation>
@@ -254,6 +255,11 @@ class SqliteStationCatalogRepository(
     override suspend fun getStationByUuid(stationUuid: String): RadioStation? =
         withContext(Dispatchers.IO) {
             dbHelper.getStationByUuid(stationUuid)
+        }
+
+    override suspend fun getStationsByUuids(stationUuids: Collection<String>): Map<String, RadioStation> =
+        withContext(Dispatchers.IO) {
+            dbHelper.getStationsByUuids(stationUuids)
         }
 
     override suspend fun getAllStreamUrls(): Set<String> =

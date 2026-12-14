@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.1 (Android)
+# Dare World Radio 3.8.2 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.1 (`versionCode = 30801`, usklađeno sa Windows verzijom `3.8.1`)  
+**Verzija:** 3.8.2 (`versionCode = 30802`, usklađeno sa Windows verzijom `3.8.2`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -9,6 +9,14 @@
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
+
+## Novine u verziji 3.8.2
+
+- **Svih 7 zvaničnih Radio Aktual kanala (`radioaktual.svet24.si`):** dodati **Radio Aktual Galama - Fešta**, **Radio Aktual Nostalgija**, **Radio Aktual Obala** i **Radio Aktual Studio D**, nadograđen **Radio Aktual Kum** na zvanični HTTPS strim (`https://live.radio.si/AktualK`) i potvrđeni **Radio Aktual** i **Radio Aktual Dalmacija**.
+- **Ponovo potvrđena sva 4 zvanična MRT makedonska kanala (`play.mrt.com.mk/live/47–50`):** **Makedonsko Radio 1 - Radio Skopje**, **Makedonsko Radio 2**, **Makedonsko Radio 3** i **Makedonsko Radio Sat** bez duplikata i bez mešanja kanala.
+- **Proširen jedinstveni centralni katalog `3.8.2` (`63.098` stanica, `232` države, `3.889` gradova — identičan SHA-256 sa Windows verzijom):** dodate **22** nove uživo proverene EX-YU stanice.
+- **Trajno očuvanje omiljenih stanica sa automatskim ažuriranjem URL-ova preko stabilnog ID-ja (`station_uuid`):** nakon pokretanja i ažuriranja kataloga favoriti automatski dobijaju nove URL adrese i rezervne strimove, a stanice koje više nisu u katalogu ostaju sačuvane uz jasno TalkBack obaveštenje.
+- **Direktna Android sekcija Snimci i otpornije snimanje u pozadini:** dugme **Snimci** u gornjoj traci dostupno jednim dodirom sa svakog ekrana, uz periodično upisivanje na disk (`5 s`), kontrolisano ponovno povezivanje pri prekidu mreže (do 3 pokušaja sa sinhronizacijom audio-frejmova) i zaštitu od oštećenih/praznih audio-datoteka.
 
 ## Novine u verziji 3.8.1
 

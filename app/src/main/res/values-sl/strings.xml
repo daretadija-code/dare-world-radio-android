@@ -885,4 +885,7 @@
     <string name="stats_accuracy_disclaimer">Pomembno: GitHub šteje prenose datotek izdaj (.exe, Portable/Update .zip, .apk), vendar ne more zanesljivo določiti števila edinstvenih uporabnikov, aktivnih namestitev ali dejansko potrjenih posodobitev. Za merjenje dejanskih posodobitev bi bil potreben ločen, pregleden sistem anonimne telemetrije.</string>
     <string name="now_playing_audio_quality_label">Kakovost zvoka: %1$s</string>
     <string name="now_playing_backup_stream_slot">Rezervni tok %1$d</string>
+    <string name="topbar_recordings_section">Posnetki</string>
+    <string name="topbar_recordings_active_desc">Posnetki — snemanje poteka</string>
+    <string name="favorites_missing_from_catalog_notice">Nekatere priljubljene postaje niso več v osrednjem katalogu, vendar ostajajo varno shranjene med priljubljenimi.</string>
 </resources>

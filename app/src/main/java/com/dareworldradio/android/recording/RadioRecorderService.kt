@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -296,6 +297,7 @@ class RadioRecorderService : Service() {
             var qualityLabel = ""
             var isResumingAfterPause = false
             var lowStorageError: String? = null
+            var consecutiveReconnectFailures = 0
 
             _state.value = _state.value.copy(
                 isRecording = true,
@@ -342,7 +344,20 @@ class RadioRecorderService : Service() {
                     }
 
                     acquireWakeLock()
-                    val conn = openStreamFollowingRedirects(resolvedUrl)
+                    val conn = try {
+                        openStreamFollowingRedirects(resolvedUrl)
+                    } catch (connErr: Throwable) {
+                        if (stopRequested || pauseRequested) break@sessionLoop
+                        runCatching { activeTarget?.outputStream?.flush() }
+                        consecutiveReconnectFailures++
+                        if (consecutiveReconnectFailures <= MAX_NETWORK_RECONNECT_ATTEMPTS) {
+                            Log.w(TAG, "Recording reconnect attempt $consecutiveReconnectFailures/$MAX_NETWORK_RECONNECT_ATTEMPTS for $stationName", connErr)
+                            delay(RECONNECT_BACKOFF_MS.getOrElse(consecutiveReconnectFailures - 1) { 7_000L })
+                            isResumingAfterPause = activeTarget != null
+                            continue@sessionLoop
+                        }
+                        throw connErr
+                    }
                     activeConnection = conn
 
                     try {
@@ -350,6 +365,7 @@ class RadioRecorderService : Service() {
                         if (code !in 200..299) {
                             throw IllegalStateException("HTTP $code")
                         }
+                        consecutiveReconnectFailures = 0
 
                         val contentType = conn.contentType
                         val icyMetaInt = conn.getHeaderField("icy-metaint")?.trim()?.toIntOrNull() ?: 0
@@ -387,6 +403,7 @@ class RadioRecorderService : Service() {
                         var segmentStartMs = System.currentTimeMillis()
                         var lastUiUpdateMs = segmentStartMs
                         var lastStorageCheckMs = segmentStartMs
+                        var lastFlushMs = segmentStartMs
                         var needsFrameSync = isResumingAfterPause
                         isResumingAfterPause = false
 
@@ -396,6 +413,11 @@ class RadioRecorderService : Service() {
                             if (currentActiveMs >= maxActiveMs) {
                                 accumulatedActiveMs = currentActiveMs
                                 break@sessionLoop
+                            }
+
+                            if (nowCheckMs - lastFlushMs >= PERIODIC_FLUSH_INTERVAL_MS) {
+                                lastFlushMs = nowCheckMs
+                                runCatching { activeTarget?.outputStream?.flush() }
                             }
 
                             if (nowCheckMs - lastStorageCheckMs >= STORAGE_CHECK_INTERVAL_MS) {
@@ -415,16 +437,34 @@ class RadioRecorderService : Service() {
                             val read = try {
                                 input.read(buffer, 0, toRead)
                             } catch (ioe: Throwable) {
+                                accumulatedActiveMs += (System.currentTimeMillis() - segmentStartMs)
+                                runCatching { activeTarget?.outputStream?.flush() }
                                 if (pauseRequested || stopRequested) {
-                                    accumulatedActiveMs += (System.currentTimeMillis() - segmentStartMs)
+                                    break@streamLoop
+                                }
+                                consecutiveReconnectFailures++
+                                if (consecutiveReconnectFailures <= MAX_NETWORK_RECONNECT_ATTEMPTS) {
+                                    Log.w(TAG, "Mid-stream network drop; attempting clean reconnect $consecutiveReconnectFailures/$MAX_NETWORK_RECONNECT_ATTEMPTS", ioe)
+                                    isResumingAfterPause = true
+                                    delay(RECONNECT_BACKOFF_MS.getOrElse(consecutiveReconnectFailures - 1) { 7_000L })
                                     break@streamLoop
                                 }
                                 throw ioe
                             }
                             if (read <= 0) {
                                 accumulatedActiveMs += (System.currentTimeMillis() - segmentStartMs)
+                                runCatching { activeTarget?.outputStream?.flush() }
                                 if (pauseRequested) break@streamLoop
+                                if (!stopRequested && consecutiveReconnectFailures < MAX_NETWORK_RECONNECT_ATTEMPTS) {
+                                    consecutiveReconnectFailures++
+                                    isResumingAfterPause = true
+                                    delay(RECONNECT_BACKOFF_MS.getOrElse(consecutiveReconnectFailures - 1) { 7_000L })
+                                    break@streamLoop
+                                }
                                 break@sessionLoop
+                            }
+                            if (consecutiveReconnectFailures > 0) {
+                                consecutiveReconnectFailures = 0
                             }
 
                             var writeOffset = 0
@@ -575,8 +615,9 @@ class RadioRecorderService : Service() {
                 val target = activeTarget
                 activeTarget = null
                 if (target != null) {
-                    val kept = runCatching { finalizeTarget(target, currentFileBytes.coerceAtLeast(totalSessionBytes)) }.getOrDefault(false)
-                    if (kept && lastSavedName.isBlank()) {
+                    // Use ONLY currentFileBytes so an empty interrupted segment is cleanly discarded while valid audio is preserved
+                    val kept = runCatching { finalizeTarget(target, currentFileBytes) }.getOrDefault(false)
+                    if (kept) {
                         lastSavedName = target.fileName
                         tracksSaved++
                     }
@@ -882,7 +923,10 @@ class RadioRecorderService : Service() {
         private const val NOTIFICATION_ID = 4201
         private const val MIN_FREE_STORAGE_BYTES = 10L * 1024L * 1024L // 10 MB safety floor
         private const val STORAGE_CHECK_INTERVAL_MS = 15_000L
+        private const val PERIODIC_FLUSH_INTERVAL_MS = 5_000L
         private const val FIRST_TRACK_MIN_KEEP_BYTES = 16L * 1024L
+        private const val MAX_NETWORK_RECONNECT_ATTEMPTS = 3
+        private val RECONNECT_BACKOFF_MS = longArrayOf(2_000L, 4_000L, 7_000L)
 
         const val ACTION_START = "com.dareworldradio.android.recording.START"
         const val ACTION_PAUSE = "com.dareworldradio.android.recording.PAUSE"

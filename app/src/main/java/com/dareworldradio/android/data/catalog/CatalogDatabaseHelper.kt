@@ -604,6 +604,26 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    fun getStationsByUuids(stationUuids: Collection<String>): Map<String, RadioStation> {
+        val clean = stationUuids.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (clean.isEmpty()) return emptyMap()
+        val result = LinkedHashMap<String, RadioStation>(clean.size)
+        val db = readableDatabase
+        clean.chunked(200).forEach { batch ->
+            val placeholders = batch.joinToString(",") { "?" }
+            db.rawQuery(
+                "SELECT ${selectProjection()} FROM stations WHERE station_uuid IN ($placeholders)",
+                batch.toTypedArray(),
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val st = readStationRowFast(cursor, ListProjectionIndices)
+                    result[st.stationUuid] = st
+                }
+            }
+        }
+        return result
+    }
+
     fun getAllStreamUrls(): Set<String> {
         val urls = HashSet<String>(65_536)
         readableDatabase.rawQuery("SELECT url, url_resolved FROM stations", null).use { cursor ->

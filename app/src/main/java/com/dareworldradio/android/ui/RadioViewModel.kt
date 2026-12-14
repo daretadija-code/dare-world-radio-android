@@ -297,6 +297,12 @@ class RadioViewModel(
                 tryAutoPlayLastStationOnStartup()
                 // 2. Ensure bundled catalog DB is extracted (0 ms when already installed)
                 catalogRepository.ensureCatalogReady()
+                // 2b. Reconcile locally saved favorites against central catalog by stable station_uuid
+                runCatching {
+                    userDataRepository.reconcileFavoritesWithCatalog { uuids ->
+                        catalogRepository.getStationsByUuids(uuids)
+                    }
+                }
                 val initialScope = settings.value.catalogScope
                 lastAppliedScope = initialScope
                 val rootFilter = filterForFolder(CatalogFolderNode.Root, initialScope)
@@ -343,6 +349,11 @@ class RadioViewModel(
                             if (outcome.appliedUpdate &&
                                 (outcome.upsertedCount > 0 || outcome.removedCount > 0)
                             ) {
+                                runCatching {
+                                    userDataRepository.reconcileFavoritesWithCatalog { uuids ->
+                                        catalogRepository.getStationsByUuids(uuids)
+                                    }
+                                }
                                 reloadActiveFolder()
                             }
                         }
@@ -707,6 +718,11 @@ class RadioViewModel(
             val result = catalogRepository.updateCatalogFromGitHub()
             if (result.isSuccess) {
                 settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
+                runCatching {
+                    userDataRepository.reconcileFavoritesWithCatalog { uuids ->
+                        catalogRepository.getStationsByUuids(uuids)
+                    }
+                }
                 reloadActiveFolder()
             }
             _uiState.update { it.copy(isUpdatingCatalogOta = false) }
@@ -721,6 +737,11 @@ class RadioViewModel(
             val result = catalogRepository.syncCentralCuratedCatalog(forceApply = true)
             if (result.isSuccess) {
                 settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
+                runCatching {
+                    userDataRepository.reconcileFavoritesWithCatalog { uuids ->
+                        catalogRepository.getStationsByUuids(uuids)
+                    }
+                }
                 reloadActiveFolder()
             }
             _uiState.update { it.copy(isRefreshingCatalog = false) }

@@ -31,6 +31,12 @@ import java.util.UUID
 class UserDataRepository(
     private val dbHelper: UserDataDatabaseHelper,
 ) {
+    data class FavoriteReconciliationReport(
+        val updatedUrlsCount: Int = 0,
+        val missingFromCatalogCount: Int = 0,
+        val preservedCount: Int = 0,
+    )
+
     private val writeMutex = Mutex()
 
     private val _categories = MutableStateFlow<List<FavoriteCategory>>(emptyList())
@@ -56,6 +62,81 @@ class UserDataRepository(
             val cutoffUtc = Instant.now().minus(DELETED_FAVORITES_RETENTION_DAYS, ChronoUnit.DAYS).toString()
             dbHelper.purgeExpiredDeletedFavorites(cutoffUtc)
             refreshInMemory()
+        }
+    }
+
+    /**
+     * Reconciles all locally saved favorites against the latest central catalog by stable [stationUuid]:
+     * - If a station's URL or metadata changed in the catalog, updates the persisted snapshot via stable ID
+     *   and enriches in-memory favorites with live backup streams (`backupUrl1`, `backupUrl2`).
+     * - If a station is no longer present in the central catalog (and is not a custom station), strictly
+     *   preserves the favorite (NEVER deletes it) and flags `isMissingFromCatalog = true` so the user gets
+     *   a clear notice.
+     */
+    suspend fun reconcileFavoritesWithCatalog(
+        catalogLookup: suspend (Collection<String>) -> Map<String, RadioStation>,
+    ): FavoriteReconciliationReport = withContext(Dispatchers.IO) {
+        val currentFavs = writeMutex.withLock { dbHelper.getFavorites() }
+        if (currentFavs.isEmpty()) return@withContext FavoriteReconciliationReport()
+
+        val catalogByUuid = runCatching {
+            catalogLookup(currentFavs.map { it.stationUuid })
+        }.getOrDefault(emptyMap())
+        // If catalog isn't loaded/empty yet, keep favorites untouched without false missing warnings
+        if (catalogByUuid.isEmpty() && currentFavs.none { it.stationUuid.startsWith("custom-", ignoreCase = true) }) {
+            return@withContext FavoriteReconciliationReport(preservedCount = currentFavs.size)
+        }
+
+        writeMutex.withLock {
+            val freshFavs = dbHelper.getFavorites()
+            val customUuids = dbHelper.getCustomStations().map { it.stationUuid.lowercase() }.toSet()
+            val nowUtc = Instant.now().toString()
+            var updatedUrls = 0
+            var missingCount = 0
+
+            val enriched = freshFavs.map { fav ->
+                val catStation = catalogByUuid[fav.stationUuid]
+                if (catStation != null) {
+                    val catUrl = catStation.effectiveStreamUrl.trim()
+                    val urlChanged = catUrl.isNotEmpty() &&
+                        !fav.snapshotUrl.trim().equals(catUrl, ignoreCase = true)
+                    val metaChanged = catStation.name != fav.snapshotName ||
+                        catStation.country != fav.snapshotCountry ||
+                        catStation.city != fav.snapshotCity
+                    if (urlChanged || metaChanged) {
+                        dbHelper.updateFavoriteSnapshotFromCatalog(fav.stationUuid, catStation, nowUtc)
+                        if (urlChanged) updatedUrls++
+                    }
+                    fav.copy(
+                        snapshotName = catStation.name.ifBlank { fav.snapshotName },
+                        snapshotUrl = catUrl.ifBlank { fav.snapshotUrl },
+                        snapshotCountry = catStation.country.ifBlank { fav.snapshotCountry },
+                        snapshotCity = catStation.city.ifBlank { fav.snapshotCity },
+                        snapshotTags = catStation.tags.ifBlank { fav.snapshotTags },
+                        snapshotLanguage = catStation.language.ifBlank { fav.snapshotLanguage },
+                        snapshotCodec = catStation.codec.ifBlank { fav.snapshotCodec },
+                        snapshotBitrate = if (catStation.bitrate > 0) catStation.bitrate else fav.snapshotBitrate,
+                        snapshotFavicon = catStation.favicon.ifBlank { fav.snapshotFavicon },
+                        backupUrl1 = catStation.backupUrl1,
+                        backupUrl2 = catStation.backupUrl2,
+                        isMissingFromCatalog = false,
+                    )
+                } else {
+                    val isCustom = fav.stationUuid.lowercase() in customUuids ||
+                        fav.stationUuid.startsWith("custom-", ignoreCase = true) ||
+                        fav.stationUuid.startsWith("import-", ignoreCase = true)
+                    if (!isCustom) missingCount++
+                    fav.copy(isMissingFromCatalog = !isCustom)
+                }
+            }
+
+            _favorites.value = enriched
+            _favoriteUuids.value = enriched.map { it.stationUuid }.toSet()
+            FavoriteReconciliationReport(
+                updatedUrlsCount = updatedUrls,
+                missingFromCatalogCount = missingCount,
+                preservedCount = enriched.size,
+            )
         }
     }
 

@@ -1,8 +1,56 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-14T00:45:00Z",
-    "latestVersion":  "3.8.1",
+    "updatedAtUtc":  "2026-12-14T03:00:00Z",
+    "latestVersion":  "3.8.2",
     "releases":  [
+                     {
+                         "version":  "3.8.2",
+                         "releaseDate":  "2026-12-14",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Svih 7 zvaničnih Radio Aktual kanala, potvrđeni MRT makedonski kanali, proširen EX-YU katalog, trajni favoriti sa ID samo-obnavljanjem i unapređena Android sekcija Snimci",
+                                       "en":  "All 7 Official Radio Aktual Channels, Verified MRT Macedonian Channels, Expanded EX-YU Catalog, Self-Healing Permanent Favorites & Upgraded Android Recordings Section"
+                                   },
+                         "summary":  {
+                                         "sr":  "Zajedničko izdanje 3.8.2 za Windows i Android: dodati svi zvanični Radio Aktual kanali (Aktual, Obala, Studio D, Kum, Dalmacija, Galama - Fešta i Nostalgija), ponovo potvrđena sva 4 zvanična MRT kanala (Makedonsko Radio 1, 2, 3 i Sat bez mešanja i duplikata), proširen jedinstveni katalog na 63.098 stanica (+22 nove uživo proverene EX-YU stanice), uvedeno trajno očuvanje omiljenih stanica sa automatskim ažuriranjem URL adresa preko stabilnog ID-ja i obaveštenjem ako stanica nestane iz kataloga, a Android je dobio direktnu sekciju Snimci sa otpornijim snimanjem u pozadini i zaštitom od oštećenih datoteka pri prekidu mreže.",
+                                         "en":  "Unified 3.8.2 release for Windows and Android: all 7 official Radio Aktual channels verified and included (Aktual, Obala, Studio D, Kum, Dalmacija, Galama - Fešta, Nostalgija), all 4 official MRT Macedonian Radio channels re-verified (MR 1, 2, 3, Sat with zero mix-ups or duplicates), unified catalog expanded to 63,098 stations (+22 new live audio-frame verified EX-YU stations), permanent favorite preservation with stable-ID URL self-healing and missing-station notice on both platforms, and a direct Android Recordings ('Snimci') section with resilient background recording and network-drop recovery."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Istražen zvanični plejer radioaktual.svet24.si i uživo potvrđeno svih 7 zasebnih Radio Aktual kanala: Radio Aktual (Osrednja Slovenija), Radio Aktual Obala, Radio Aktual Studio D, Radio Aktual Kum (nadograđen na zvanični HTTPS), Radio Aktual Dalmacija, Radio Aktual Galama - Fešta i Radio Aktual Nostalgija.",
+                                             "en":  "Investigated the official radioaktual.svet24.si live player and verified all 7 distinct Radio Aktual channels: Radio Aktual, Obala, Studio D, Kum (upgraded to official HTTPS), Dalmacija, Galama - Fešta, and Nostalgija."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Ponovo provereni zvanični MRT izvori (play.mrt.com.mk/live/47–50): potvrđena sva 4 odvojena kanala (Makedonsko Radio 1 - Radio Skopje, Makedonsko Radio 2, Makedonsko Radio 3 i Makedonsko Radio Sat) bez duplikata i bez mešanja kanala, uz proširenje jedinstvenog EX-YU kataloga na 63.098 stanica (+22 nove uživo proverene stanice uključujući Radio Kulska Komuna, Radio Rujnica Zavidovići, Radio Begov Han, Prvi Karlovački, bravo! kanale i Radio S digitalne kanale).",
+                                             "en":  "Re-verified official MRT public broadcaster feeds (play.mrt.com.mk/live/47–50): confirmed all 4 distinct channels (Makedonsko Radio 1, 2, 3, and Sat) with zero duplicates or channel mix-ups, and expanded the unified EX-YU catalog to 63,098 stations (+22 new audio-frame verified regional stations)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Trajno očuvanje omiljenih stanica na Windowsu i Androidu: uvedeno automatsko usklađivanje omiljenih preko stabilnog ID-ja (station_uuid) pri pokretanju i nakon ažuriranja kataloga — promenjene URL adrese se automatski osvežavaju, rezervni strimovi se prenose, a ako stanica više nije u centralnom katalogu, favorit ostaje trajno sačuvan uz pristupačno obaveštenje.",
+                                             "en":  "Permanent favorite preservation on Windows and Android: automatic catalog reconciliation by stable station_uuid on startup and after catalog updates self-heals changed stream URLs, propagates backup streams, and strictly preserves favorites even if a station leaves the central catalog with an accessible notice."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Direktna Android sekcija Snimci dostupna jednim dodirom iz gornje trake aplikacije (sa TalkBack statusom aktivnog snimanja), uz unapređeni pozadinski servis snimanja: periodično upisivanje na disk (svakih 5 s), kontrolisano automatsko ponovno povezivanje pri privremenom prekidu interneta (do 3 pokušaja sa sinhronizacijom audio-frejmova) i zaštita od praznih/oštećenih datoteka pri prekidu veze.",
+                                             "en":  "One-tap Android Recordings ('Snimci') access from the main top bar (with TalkBack active-recording status) plus hardened background recording: periodic 5-second disk flushes, bounded automatic reconnect on transient network drops with clean audio-frame resync, and empty/corrupted partial-file protection."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Ažurirana Windows verzija 3.8.2 (self-contained x64 Setup.exe, Portable.zip i Update.zip) sa sinhronizovanim centralnim katalogom 3.8.2, automatskim ID samo-obnavljanjem favorita i pristupačnom NVDA/JAWS/Narator najavom za stanice koje više nisu u centralnom katalogu.",
+                                             "en":  "Updated Windows 3.8.2 release (self-contained x64 Setup.exe, Portable.zip, and Update.zip) with unified 3.8.2 catalog, automatic stable-ID favorite URL reconciliation, and accessible NVDA/JAWS/Narrator badge for favorites no longer in the central catalog."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.8.1",
                          "releaseDate":  "2026-12-14",
