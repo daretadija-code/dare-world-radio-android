@@ -40,9 +40,38 @@ data class RadioStation(
     val sources: String = "",
     val lastCheckedUtc: String = "",
     val healthStatus: String = "unknown",
+    val backupUrl1: String = "",
+    val backupUrl2: String = "",
+    val sampleRate: Int = 0,
+    val channels: Int = 0,
+    val streamHealthCategory: String = "",
 ) {
     val effectiveStreamUrl: String
         get() = resolvedUrl.ifBlank { streamUrl }
+
+    /**
+     * Ordered unique stream URLs with their slot index (0 = primary, 1 = backup 1, 2 = backup 2)
+     * for controlled failover without infinite loops or duplicate retries.
+     */
+    fun orderedFallbackUrls(): List<Pair<String, Int>> {
+        val seen = LinkedHashSet<String>()
+        val result = ArrayList<Pair<String, Int>>(4)
+        fun addCandidate(raw: String, slot: Int) {
+            val trimmed = raw.trim()
+            if (trimmed.isNotEmpty() &&
+                (trimmed.startsWith("http://", ignoreCase = true) ||
+                    trimmed.startsWith("https://", ignoreCase = true)) &&
+                seen.add(trimmed.lowercase())
+            ) {
+                result.add(trimmed to slot)
+            }
+        }
+        addCandidate(resolvedUrl, 0)
+        addCandidate(streamUrl, 0)
+        addCandidate(backupUrl1, 1)
+        addCandidate(backupUrl2, 2)
+        return result
+    }
 
     val subtitle: String by lazy(LazyThreadSafetyMode.NONE) {
         buildSubtitle()
@@ -514,6 +543,13 @@ data class PlaybackUiState(
     val errorMessage: String? = null,
     val sleepTimerSelectedMinutes: Int = 0,
     val sleepTimerRemainingSec: Int = 0,
+    val liveCodec: String = "",
+    val liveBitrateKbps: Int = 0,
+    val liveSampleRateHz: Int = 0,
+    val liveChannels: Int = 0,
+    val liveStreamType: String = "",
+    val liveDecoderName: String = "",
+    val activeStreamSlot: Int = 0,
 ) {
     val isActive: Boolean
         get() = status == PlaybackStatus.PLAYING || status == PlaybackStatus.CONNECTING
@@ -527,6 +563,37 @@ data class PlaybackUiState(
             nowPlayingArtist.isNotBlank() -> nowPlayingArtist
             else -> ""
         }
+
+    /**
+     * Builds a clean live audio quality line using ONLY genuinely detected or verified fields
+     * (never fabricates codec, bitrate, sample rate, or channel layout).
+     */
+    fun formatAudioQualitySummary(): String {
+        val parts = ArrayList<String>(6)
+        val effCodec = liveCodec.ifBlank { currentStation?.codec?.uppercase().orEmpty() }
+        val effBitrate = if (liveBitrateKbps > 0) liveBitrateKbps else (currentStation?.bitrate ?: 0)
+        val effSampleRate = if (liveSampleRateHz > 0) liveSampleRateHz else (currentStation?.sampleRate ?: 0)
+        val effChannels = if (liveChannels > 0) liveChannels else (currentStation?.channels ?: 0)
+
+        if (effCodec.isNotBlank()) parts.add(effCodec)
+        if (effBitrate > 0) parts.add("$effBitrate kbps")
+        if (effSampleRate > 0) {
+            val srLabel = if (effSampleRate % 1000 == 0) {
+                "${effSampleRate / 1000} kHz"
+            } else {
+                String.format(java.util.Locale.US, "%.1f kHz", effSampleRate / 1000.0)
+            }
+            parts.add(srLabel)
+        }
+        when {
+            effChannels == 1 -> parts.add("Mono")
+            effChannels == 2 -> parts.add("Stereo")
+            effChannels > 2 -> parts.add("${effChannels}ch")
+        }
+        if (liveStreamType.isNotBlank()) parts.add(liveStreamType)
+        if (liveDecoderName.isNotBlank()) parts.add(liveDecoderName)
+        return parts.joinToString(" • ")
+    }
 }
 
 enum class AppThemeMode {

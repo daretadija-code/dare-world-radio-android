@@ -156,8 +156,8 @@ class Version380AndroidTests {
         val file = candidates.firstOrNull { it.exists() }
         assertTrue("version.json must exist", file != null)
         val text = file!!.readText(Charsets.UTF_8)
-        assertTrue(text.contains("\"version\": \"3.8.0\""))
-        assertTrue(text.contains("\"androidVersionCode\": 30800"))
+        assertTrue(text.contains("\"version\": \"3.8.1\""))
+        assertTrue(text.contains("\"androidVersionCode\": 30801"))
         assertFalse(text.contains("\"version\": \"3.7.3\""))
     }
 }

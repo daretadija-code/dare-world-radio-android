@@ -22,6 +22,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import com.dareworldradio.android.BuildConfig
@@ -397,8 +398,12 @@ class RadioPlaybackService : MediaSessionService() {
             .setReadTimeoutMs(20_000)
             .setUserAgent("DareWorldRadioAndroid/${BuildConfig.VERSION_NAME} (Media3)")
             .setDefaultRequestProperties(mapOf("Icy-MetaData" to "1"))
-        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpDataSourceFactory))
-            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(/* minimumLoadableRetryCount = */ 4))
+        val extractorsFactory = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+        val mediaSourceFactory = DefaultMediaSourceFactory(
+            DefaultDataSource.Factory(this, httpDataSourceFactory),
+            extractorsFactory,
+        ).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(/* minimumLoadableRetryCount = */ 4))
 
         // Resilient buffering profile for live internet radio streams (fewer dropouts on mobile data/Wi-Fi)
         val loadControl = DefaultLoadControl.Builder()

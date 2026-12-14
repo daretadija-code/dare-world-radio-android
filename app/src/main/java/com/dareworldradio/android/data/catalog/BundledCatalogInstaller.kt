@@ -138,7 +138,8 @@ class BundledCatalogInstaller(private val context: Context) {
 
     /**
      * Installs an over-the-air compressed catalog stream after verifying both
-     * gzip and uncompressed SQLite SHA-256 checksums.
+     * gzip and uncompressed SQLite SHA-256 checksums, checking SQLite integrity + station count,
+     * creating a local `.bak` copy of the active catalog, and rolling back automatically on any error.
      */
     fun installFromVerifiedGzipStream(
         dbHelper: CatalogDatabaseHelper,
@@ -148,6 +149,7 @@ class BundledCatalogInstaller(private val context: Context) {
         val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
         dbFile.parentFile?.mkdirs()
         val tempDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.ota.tmp")
+        val backupDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.bak")
 
         try {
             val gzDigest = MessageDigest.getInstance("SHA-256")
@@ -182,11 +184,39 @@ class BundledCatalogInstaller(private val context: Context) {
                 "Extracted catalog.db SHA-256 verification failed"
             }
 
+            // Pre-swap SQLite structural verification before touching the active catalog
+            verifyExtractedSqliteDatabase(tempDb)
+
             dbHelper.close()
             File("${dbFile.absolutePath}-wal").delete()
             File("${dbFile.absolutePath}-shm").delete()
-            if (dbFile.exists()) dbFile.delete()
-            check(tempDb.renameTo(dbFile)) { "Failed to replace catalog.db" }
+
+            val hadPrevious = dbFile.exists() && dbFile.length() > 0L
+            if (hadPrevious) {
+                if (backupDb.exists()) backupDb.delete()
+                dbFile.copyTo(backupDb, overwrite = true)
+            }
+
+            try {
+                if (dbFile.exists()) dbFile.delete()
+                check(tempDb.renameTo(dbFile)) { "Failed to replace catalog.db" }
+                dbHelper.resetCachedFlags()
+                // Post-swap sanity open via helper
+                check(dbHelper.getStationCount() >= MIN_VALID_STATION_COUNT) {
+                    "Post-swap catalog station count check failed"
+                }
+            } catch (swapError: Throwable) {
+                // Atomic rollback to previous working catalog
+                dbHelper.close()
+                File("${dbFile.absolutePath}-wal").delete()
+                File("${dbFile.absolutePath}-shm").delete()
+                if (hadPrevious && backupDb.exists()) {
+                    if (dbFile.exists()) dbFile.delete()
+                    backupDb.copyTo(dbFile, overwrite = true)
+                    dbHelper.resetCachedFlags()
+                }
+                throw swapError
+            }
 
             prefs.edit()
                 .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
@@ -199,6 +229,31 @@ class BundledCatalogInstaller(private val context: Context) {
         }
     }
 
+    private fun verifyExtractedSqliteDatabase(file: File) {
+        check(file.exists() && file.length() > 4096L) {
+            "Extracted catalog.db is empty or truncated"
+        }
+        val db = android.database.sqlite.SQLiteDatabase.openDatabase(
+            file.absolutePath,
+            null,
+            android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+        )
+        try {
+            val checkOk = db.rawQuery("PRAGMA quick_check", null).use { c ->
+                c.moveToFirst() && c.getString(0).equals("ok", ignoreCase = true)
+            }
+            check(checkOk) { "Extracted catalog.db failed SQLite integrity check" }
+            val count = db.rawQuery("SELECT COUNT(*) FROM stations", null).use { c ->
+                if (c.moveToFirst()) c.getInt(0) else 0
+            }
+            check(count >= MIN_VALID_STATION_COUNT) {
+                "Extracted catalog.db contains too few stations ($count)"
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     companion object {
         private const val TAG = "BundledCatalogInstaller"
         // Stored with .bin extension so Android's AAPT2/AssetManager never strips or auto-gunzips .gz assets
@@ -208,5 +263,6 @@ class BundledCatalogInstaller(private val context: Context) {
         private const val KEY_INSTALLED_VERSION = "installed_catalog_version"
         private const val KEY_INSTALLED_DB_SHA256 = "installed_db_sha256"
         private const val KEY_CURATED_TOKEN = "installed_curated_token"
+        private const val MIN_VALID_STATION_COUNT = 100
     }
 }

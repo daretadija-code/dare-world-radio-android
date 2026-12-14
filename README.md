@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.0 (Android)
+# Dare World Radio 3.8.1 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.0 (`versionCode = 30800`, usklađeno sa Windows verzijom `3.8.0`)  
+**Verzija:** 3.8.1 (`versionCode = 30801`, usklađeno sa Windows verzijom `3.8.1`)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -9,6 +9,14 @@
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
+
+## Novine u verziji 3.8.1
+
+- **Više alternativnih strimova (`Primarni → Rezervni 1 → Rezervni 2`):** kontrolisano automatsko prebacivanje bez beskonačnih petlji i duple reprodukcije za **BN Radio Bijeljina**, **Kalman Radio**, **Makedonsko Radio 1/2/3/Sat**, **Radio Beograd 1/2/3/202**, **HRT HR 1/2/3**, **Radio Klik FM Kula** i **Radio Kameleon Tuzla**.
+- **Prikaz stvarnih audio-parametara uživo:** plejer očitava stvarne Media3 `Tracks` podatke (**kodek, bitrate, frekvencija uzorkovanja u kHz, Stereo/Mono, tip strima, aktivni dekoder i oznaka rezervnog strima**) bez izmišljenih vrednosti, potpuno pristupačno za **TalkBack**.
+- **Normalizacija jačine zvuka (ALC) bez klipinga i izobličenja:** ugrađeno blago RMS automatsko ujednačavanje jačine zvuka sa *noise-gate* zaštitom i `tanh` soft-clip limiterom unutar 32-bitnog float PCM DSP procesora (`RadioAudioDspProcessor`), dosledno na svim Android 8.0–15 uređajima bez povećanja veličine APK-a.
+- **Unapređena podrška za audio-kodeke i bezbedan OTA rollback kataloga:** `DefaultExtractorsFactory` za MP3, AAC, AAC+, HE-AAC, OGG Vorbis, Opus, FLAC, WAV i HLS; nezavisno ažuriranje kataloga sada pravi lokalnu `.bak` rezervnu kopiju, proverava `PRAGMA quick_check` integritet i automatski vraća prethodnu verziju u slučaju greške.
+- **Jedinstveni revidirani centralni katalog 3.8.1 (`63.076` stanica, `232` države, `3.887` gradova — identičan SHA-256 sa Windows verzijom):** dubinski provereno svih `1.693` EX-YU stanica, dodat **Radio Danilovgrad** i proverene regionalne stanice, popravljeno `7` neispravnih strimova, dodato `24` rezervna strima i obogaćeno `473` zapisa.
 
 ## Novine u verziji 3.8.0
 

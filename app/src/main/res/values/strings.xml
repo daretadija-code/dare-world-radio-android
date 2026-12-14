@@ -883,4 +883,6 @@
     <string name="stats_updates_android_detail">Android update releases after initial release: %1$s</string>
     <string name="stats_accuracy_heading">Accuracy and interpretation of statistics</string>
     <string name="stats_accuracy_disclaimer">Important: GitHub counts package file downloads (.exe, Portable/Update .zip, .apk), not unique users, active installations, or verified completed updates. A single user may download a file more than once, and manifest/checksum checks are excluded from counters. Measuring verified updates would require a separate, transparent anonymous telemetry system.</string>
+    <string name="now_playing_audio_quality_label">Audio quality: %1$s</string>
+    <string name="now_playing_backup_stream_slot">Backup stream %1$d</string>
 </resources>

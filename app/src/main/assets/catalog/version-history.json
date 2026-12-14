@@ -1,8 +1,62 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-13T19:00:00Z",
-    "latestVersion":  "3.8.0",
+    "updatedAtUtc":  "2026-12-14T00:45:00Z",
+    "latestVersion":  "3.8.1",
     "releases":  [
+                     {
+                         "version":  "3.8.1",
+                         "releaseDate":  "2026-12-14",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Kompletna rekonstrukcija strimova, rezervni strimovi (failover), prikaz stvarnog kvaliteta zvuka, normalizacija jačine i sistem za proveru strimova",
+                                       "en":  "Deep Stream Audit & Repairs, Multi-Stream Failover, Real Audio Quality Telemetry, Clip-Safe Volume Normalization & Stream Audit System"
+                                   },
+                         "summary":  {
+                                         "sr":  "Zajedničko izdanje 3.8.1 za Windows i Android: izvršena dubinska provera stvarnih audio-frejmova za svih 1.693 EX-YU stanica, popravljeno 7 neispravnih strimova, dodato 5 novih proverenih stanica (uključujući Radio Danilovgrad), dodato 24 proverena rezervna strima (Primarni → Rezervni 1 → Rezervni 2) za ključne stanice (BN Radio, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202, HRT HR 1/2/3, Radio Klik FM Kula), dodat prikaz stvarnih audio-parametara uživo (kodek, bitrate, frekvencija uzorkovanja, Stereo/Mono, dekoder), dodata normalizacija jačine zvuka bez izobličenja na obe platforme, bezbedan rollback pri ažuriranju kataloga (63.076 stanica) i napredni sistem provere strimova sa izvozom u TXT i CSV.",
+                                         "en":  "Unified 3.8.1 release for Windows and Android: deep binary audio-frame audit across all 1,693 EX-YU stations, 7 broken streams repaired, 5 new verified stations added (including Radio Danilovgrad), 24 live-verified backup streams added (Primary → Backup 1 → Backup 2) for flagship stations (BN Radio, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202, HRT HR 1/2/3, Radio Klik FM Kula), real-time detected audio quality telemetry (codec, bitrate, sample rate, Stereo/Mono, active decoder), clip-safe volume normalization on both platforms, atomic OTA catalog rollback safety (63,076 stations), and an in-app 7-category stream audit system with TXT and CSV export."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Podrška za više alternativnih strimova (Primarni → Rezervni 1 → Rezervni 2) sa kontrolisanim automatskim prebacivanjem bez beskonačnih petlji i duple reprodukcije za BN Radio Bijeljina, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202/tematske kanale, HRT HR 1/2/3, Radio Klik FM Kula i Radio Kameleon Tuzla.",
+                                             "en":  "Multi-stream failover (Primary → Backup 1 → Backup 2) with bounded loop-free switching for BN Radio Bijeljina, Kalman Radio, Makedonsko Radio 1/2/3/Sat, Radio Beograd 1/2/3/202 & subchannels, HRT HR 1/2/3, Radio Klik FM Kula, and Radio Kameleon Tuzla."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Dubinska provera stvarnog audio-sadržaja (MP3, AAC/HE-AAC, OGG Vorbis, Opus, FLAC, WAV, HLS) za svih 1.693 EX-YU stanica: dodat Radio Danilovgrad i proverene regionalne stanice, popravljeni Radio IN Brčko, RTV Slovenija Radio Koper, Radio Virovitica, Novi Radio Bihać, Radio Goražde, Radio S3 Crna Gora i Radio Puls Grocka, spojeno i uklonjeno 7 potvrđenih duplikata, obogaćeno 473 zapisa i popravljena HTTPS→HTTP preusmeravanja (RadioJar) i tolerantni SSL fallback za strimove sa samopotpisanim sertifikatima.",
+                                             "en":  "Deep binary audio-frame audit across all 1,693 EX-YU stations: added Radio Danilovgrad and verified regional stations, repaired Radio IN Brčko, RTV Slovenija Radio Koper, Radio Virovitica, Novi Radio Bihać, Radio Goražde, Radio S3 Montenegro, and Radio Puls Grocka, merged/removed 7 confirmed duplicates, enriched 473 records, and enabled HTTPS→HTTP cross-protocol redirects (RadioJar) plus tolerant SSL stream relay fallback."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Prikaz stvarnih audio-parametara uživo u plejeru (kodek, bitrate, frekvencija uzorkovanja u kHz, Stereo/Mono, tip strima, aktivni dekoder i oznaka rezervnog strima) — prikazuje se isključivo kada su podaci stvarno očitani iz dekodera (bez izmišljenih vrednosti), potpuno pristupačno za NVDA, JAWS, Narator i TalkBack.",
+                                             "en":  "Real-time audio quality telemetry in the player (codec, bitrate, sample rate in kHz, Stereo/Mono, stream type, active decoder, and backup slot indicator) — displayed strictly from live decoder tracks without fabricated values, fully accessible to NVDA, JAWS, Narrator, and TalkBack."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "windows",
+                                             "sr":  "Normalizacija jačine zvuka bez izobličenja (LibVLC normvol sa rezervom 0.85 u Podešavanjima → Reprodukcija) i napredni sistem za testiranje strimova (StreamCatalogAuditService) u Podešavanjima → Baza stanica sa 7 standardnih kategorija, izvozom izveštaja u TXT i CSV i nedeljnim GitHub Actions sistemom provere (uz administratorsko odobrenje).",
+                                             "en":  "Clip-safe Volume Normalization (LibVLC normvol with 0.85 headroom in Settings → Playback) and an advanced 7-category Stream Health Audit system (StreamCatalogAuditService) in Settings → Database with TXT/CSV report export and weekly GitHub Actions review workflow."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Unapređena Media3/ExoPlayer podrška za audio-kodeke (DefaultExtractorsFactory za MP3, AAC, HE-AAC, OGG Vorbis, Opus, FLAC, WAV, HLS) i ugrađeno RMS automatsko ujednačavanje jačine zvuka sa noise-gate zaštitom i tanh soft-clip limiterom u 32-bitnom float PCM DSP procesoru (bez povećanja veličine APK paketa) uz TalkBack najavu kvaliteta zvuka.",
+                                             "en":  "Enhanced Media3/ExoPlayer audio codec extraction (DefaultExtractorsFactory for MP3, AAC, HE-AAC, OGG Vorbis, Opus, FLAC, WAV, HLS) and noise-gated RMS volume normalization with tanh soft-clip limiting inside the 32-bit float PCM DSP processor (zero APK bloat) with TalkBack audio quality readout."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Ojačano nezavisno ažuriranje jedinstvenog kataloga 3.8.1 (63.076 stanica, 232 države, 3.887 gradova, identičan SHA-256 na obe platforme): dodata automatska lokalna .bak rezervna kopija, SQLite quick_check provera integriteta i automatski povratak (rollback) na prethodni ispravan katalog u slučaju greške.",
+                                             "en":  "Hardened independent OTA catalog updates for unified catalog 3.8.1 (63,076 stations, 232 countries, 3,887 cities, byte-identical SHA-256 on both platforms) with automatic .bak backup, SQLite quick_check integrity validation, and automatic rollback on failure."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "3.8.0",
                          "releaseDate":  "2026-12-13",

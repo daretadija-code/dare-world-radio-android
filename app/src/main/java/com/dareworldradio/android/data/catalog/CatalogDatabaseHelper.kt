@@ -39,6 +39,9 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     @Volatile
     private var performanceIndexesEnsured: Boolean = false
 
+    @Volatile
+    private var extendedAudioColumnsAvailable: Boolean = false
+
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.enableWriteAheadLogging()
@@ -52,6 +55,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             db.rawQuery("PRAGMA synchronous = NORMAL", null).close()
         }
         fts5Ready = checkFts5Populated(db)
+        extendedAudioColumnsAvailable = checkExtendedAudioColumns(db)
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -90,11 +94,17 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 frequency TEXT NOT NULL DEFAULT '',
                 sources TEXT NOT NULL DEFAULT '',
                 last_checked_utc TEXT NOT NULL DEFAULT '',
-                health_status TEXT NOT NULL DEFAULT 'unknown'
+                health_status TEXT NOT NULL DEFAULT 'unknown',
+                backup_url_1 TEXT NOT NULL DEFAULT '',
+                backup_url_2 TEXT NOT NULL DEFAULT '',
+                sample_rate INTEGER NOT NULL DEFAULT 0,
+                channels INTEGER NOT NULL DEFAULT 0,
+                stream_health_category TEXT NOT NULL DEFAULT ''
             );
             """.trimIndent()
         )
         createStandardIndexes(db)
+        extendedAudioColumnsAvailable = true
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -109,11 +119,17 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             "sources" to "TEXT NOT NULL DEFAULT ''",
             "last_checked_utc" to "TEXT NOT NULL DEFAULT ''",
             "health_status" to "TEXT NOT NULL DEFAULT 'unknown'",
+            "backup_url_1" to "TEXT NOT NULL DEFAULT ''",
+            "backup_url_2" to "TEXT NOT NULL DEFAULT ''",
+            "sample_rate" to "INTEGER NOT NULL DEFAULT 0",
+            "channels" to "INTEGER NOT NULL DEFAULT 0",
+            "stream_health_category" to "TEXT NOT NULL DEFAULT ''",
         )
         extraColumns.forEach { (col, def) ->
             runCatching { db.execSQL("ALTER TABLE stations ADD COLUMN $col $def") }
         }
         createStandardIndexes(db)
+        extendedAudioColumnsAvailable = checkExtendedAudioColumns(db)
     }
 
     private fun createStandardIndexes(db: SQLiteDatabase) {
@@ -163,6 +179,27 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     fun resetCachedFlags() {
         fts5Ready = false
         performanceIndexesEnsured = false
+        extendedAudioColumnsAvailable = false
+    }
+
+    private fun checkExtendedAudioColumns(db: SQLiteDatabase): Boolean = runCatching {
+        db.rawQuery("PRAGMA table_info(stations)", null).use { c ->
+            var foundBackup = false
+            while (c.moveToNext()) {
+                if (c.getString(1).equals("backup_url_1", ignoreCase = true)) {
+                    foundBackup = true
+                    break
+                }
+            }
+            foundBackup
+        }
+    }.getOrDefault(false)
+
+    private fun selectProjection(aliased: Boolean = false): String = when {
+        extendedAudioColumnsAvailable && aliased -> LIST_PROJECTION_V381_ALIASED
+        extendedAudioColumnsAvailable -> LIST_PROJECTION_V381
+        aliased -> LIST_PROJECTION_ALIASED
+        else -> LIST_PROJECTION
     }
 
     /**
@@ -282,6 +319,13 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                     put("city_norm", cityNorm)
                     put("tags_norm", tagsNorm)
                     put("language_norm", langNorm)
+                    if (extendedAudioColumnsAvailable) {
+                        put("backup_url_1", station.backupUrl1)
+                        put("backup_url_2", station.backupUrl2)
+                        put("sample_rate", station.sampleRate)
+                        put("channels", station.channels)
+                        put("stream_health_category", station.streamHealthCategory)
+                    }
                 }
                 db.insertWithOnConflict("stations", null, values, SQLiteDatabase.CONFLICT_REPLACE)
 
@@ -544,14 +588,16 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         args.add(limit.coerceAtLeast(1).toString())
         args.add(offset.coerceAtLeast(0).toString())
 
-        val sql = "SELECT $LIST_PROJECTION FROM stations $whereClause $orderBy LIMIT ? OFFSET ?"
-        return readableDatabase.rawQuery(sql, args.toTypedArray()).use { readStationsFast(it) }
+        val db = readableDatabase
+        val sql = "SELECT ${selectProjection()} FROM stations $whereClause $orderBy LIMIT ? OFFSET ?"
+        return db.rawQuery(sql, args.toTypedArray()).use { readStationsFast(it) }
     }
 
     fun getStationByUuid(stationUuid: String): RadioStation? {
         if (stationUuid.isBlank()) return null
-        readableDatabase.rawQuery(
-            "SELECT $LIST_PROJECTION FROM stations WHERE station_uuid = ? LIMIT 1",
+        val db = readableDatabase
+        db.rawQuery(
+            "SELECT ${selectProjection()} FROM stations WHERE station_uuid = ? LIMIT 1",
             arrayOf(stationUuid),
         ).use { cursor ->
             return if (cursor.moveToFirst()) readStationRowFast(cursor, ListProjectionIndices) else null
@@ -576,8 +622,9 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val total = getStationCount()
         if (total <= 0) return null
         val randomOffset = (0 until total).random()
-        readableDatabase.rawQuery(
-            "SELECT $LIST_PROJECTION FROM stations LIMIT 1 OFFSET ?",
+        val db = readableDatabase
+        db.rawQuery(
+            "SELECT ${selectProjection()} FROM stations LIMIT 1 OFFSET ?",
             arrayOf(randomOffset.toString()),
         ).use { cursor ->
             return if (cursor.moveToFirst()) readStationRowFast(cursor, ListProjectionIndices) else null
@@ -588,6 +635,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val rawNormalized = TextNormalizer.normalize(query)
         if (rawNormalized.isEmpty()) return emptyList()
         val normalized = mapLocalizedCountryQuery(rawNormalized, scope)
+        val db = readableDatabase
 
         // Fast FTS5 path when available
         if (fts5Ready) {
@@ -595,7 +643,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             if (ftsMatch.isNotEmpty()) {
                 val ftsResult = runCatching {
                     val sql = """
-                        SELECT $LIST_PROJECTION_ALIASED
+                        SELECT ${selectProjection(aliased = true)}
                         FROM stations_fts f
                         JOIN stations s ON s.station_uuid = f.station_uuid
                         WHERE stations_fts MATCH ?
@@ -613,7 +661,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                         LIMIT ?
                     """.trimIndent()
                     val prefix = "${escapeLikePattern(normalized)}%"
-                    readableDatabase.rawQuery(
+                    db.rawQuery(
                         sql,
                         arrayOf(ftsMatch, normalized, normalized, prefix, prefix, normalized, limit.toString()),
                     ).use { readStationsFast(it) }
@@ -688,8 +736,8 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         """.trimIndent()
         args.add(limit.toString())
 
-        val sql = "SELECT $LIST_PROJECTION FROM stations WHERE ${whereParts.joinToString(" AND ")} $orderBy LIMIT ?"
-        return readableDatabase.rawQuery(sql, args.toTypedArray()).use { readStationsFast(it) }
+        val sql = "SELECT ${selectProjection()} FROM stations WHERE ${whereParts.joinToString(" AND ")} $orderBy LIMIT ?"
+        return db.rawQuery(sql, args.toTypedArray()).use { readStationsFast(it) }
     }
 
     private fun mapLocalizedCountryQuery(normalized: String, scope: SearchScope): String {
@@ -728,25 +776,33 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         return list
     }
 
-    private fun readStationRowFast(cursor: Cursor, idx: ListProjectionIndices): RadioStation = RadioStation(
-        stationUuid = cursor.safeString(idx.UUID),
-        name = cursor.safeString(idx.NAME),
-        streamUrl = cursor.safeString(idx.URL),
-        resolvedUrl = cursor.safeString(idx.URL_RESOLVED),
-        homepage = cursor.safeString(idx.HOMEPAGE),
-        favicon = cursor.safeString(idx.FAVICON),
-        country = cursor.safeString(idx.COUNTRY),
-        countryCode = cursor.safeString(idx.COUNTRY_CODE),
-        continent = cursor.safeString(idx.CONTINENT),
-        city = cursor.safeString(idx.CITY),
-        tags = cursor.safeString(idx.TAGS),
-        language = cursor.safeString(idx.LANGUAGE),
-        codec = cursor.safeString(idx.CODEC),
-        bitrate = cursor.safeInt(idx.BITRATE),
-        votes = cursor.safeInt(idx.VOTES),
-        isHls = cursor.safeInt(idx.IS_HLS) == 1,
-        isCustom = cursor.safeInt(idx.IS_CUSTOM) == 1,
-    )
+    private fun readStationRowFast(cursor: Cursor, idx: ListProjectionIndices): RadioStation {
+        val hasExt = cursor.columnCount >= 22
+        return RadioStation(
+            stationUuid = cursor.safeString(idx.UUID),
+            name = cursor.safeString(idx.NAME),
+            streamUrl = cursor.safeString(idx.URL),
+            resolvedUrl = cursor.safeString(idx.URL_RESOLVED),
+            homepage = cursor.safeString(idx.HOMEPAGE),
+            favicon = cursor.safeString(idx.FAVICON),
+            country = cursor.safeString(idx.COUNTRY),
+            countryCode = cursor.safeString(idx.COUNTRY_CODE),
+            continent = cursor.safeString(idx.CONTINENT),
+            city = cursor.safeString(idx.CITY),
+            tags = cursor.safeString(idx.TAGS),
+            language = cursor.safeString(idx.LANGUAGE),
+            codec = cursor.safeString(idx.CODEC),
+            bitrate = cursor.safeInt(idx.BITRATE),
+            votes = cursor.safeInt(idx.VOTES),
+            isHls = cursor.safeInt(idx.IS_HLS) == 1,
+            isCustom = cursor.safeInt(idx.IS_CUSTOM) == 1,
+            backupUrl1 = if (hasExt) cursor.safeString(idx.BACKUP_URL_1) else "",
+            backupUrl2 = if (hasExt) cursor.safeString(idx.BACKUP_URL_2) else "",
+            sampleRate = if (hasExt) cursor.safeInt(idx.SAMPLE_RATE) else 0,
+            channels = if (hasExt) cursor.safeInt(idx.CHANNELS) else 0,
+            streamHealthCategory = if (hasExt) cursor.safeString(idx.HEALTH_CATEGORY) else "",
+        )
+    }
 
     private fun Cursor.safeString(colIndex: Int): String =
         if (isNull(colIndex)) "" else getString(colIndex)
@@ -772,17 +828,28 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         const val VOTES = 14
         const val IS_HLS = 15
         const val IS_CUSTOM = 16
+        const val BACKUP_URL_1 = 17
+        const val BACKUP_URL_2 = 18
+        const val SAMPLE_RATE = 19
+        const val CHANNELS = 20
+        const val HEALTH_CATEGORY = 21
     }
 
     companion object {
         const val DATABASE_NAME = "catalog.db"
-        const val DATABASE_VERSION = 3
+        const val DATABASE_VERSION = 4
 
         private const val LIST_PROJECTION =
             "station_uuid, name, url, url_resolved, homepage, favicon, country, country_code, continent, city, tags, language, codec, bitrate, votes, is_hls, is_custom"
 
         private const val LIST_PROJECTION_ALIASED =
             "s.station_uuid, s.name, s.url, s.url_resolved, s.homepage, s.favicon, s.country, s.country_code, s.continent, s.city, s.tags, s.language, s.codec, s.bitrate, s.votes, s.is_hls, s.is_custom"
+
+        private const val LIST_PROJECTION_V381 =
+            "$LIST_PROJECTION, COALESCE(backup_url_1, ''), COALESCE(backup_url_2, ''), COALESCE(sample_rate, 0), COALESCE(channels, 0), COALESCE(stream_health_category, '')"
+
+        private const val LIST_PROJECTION_V381_ALIASED =
+            "$LIST_PROJECTION_ALIASED, COALESCE(s.backup_url_1, ''), COALESCE(s.backup_url_2, ''), COALESCE(s.sample_rate, 0), COALESCE(s.channels, 0), COALESCE(s.stream_health_category, '')"
 
         private val ftsTokenRegex = Regex("[a-z0-9]+")
 

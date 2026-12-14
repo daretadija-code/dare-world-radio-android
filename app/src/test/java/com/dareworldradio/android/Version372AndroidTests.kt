@@ -36,17 +36,17 @@ class Version372AndroidTests {
     @Test
     fun version372Metadata_catalogManifest_andHistoryAreAligned() {
         val versionJson = resolveRepoFile("../version.json", "version.json").readText(Charsets.UTF_8)
-        assertTrue(versionJson.contains("\"version\": \"3.8.0\""))
-        assertTrue(versionJson.contains("\"androidVersionCode\": 30800"))
-        assertTrue(versionJson.contains("\"releaseTag\": \"v3.8.0\""))
+        assertTrue(versionJson.contains("\"version\": \"3.8.1\""))
+        assertTrue(versionJson.contains("\"androidVersionCode\": 30801"))
+        assertTrue(versionJson.contains("\"releaseTag\": \"v3.8.1\""))
 
         val manifestFile = resolveRepoFile(
             "src/main/assets/catalog/catalog-manifest.json",
             "app/src/main/assets/catalog/catalog-manifest.json",
         )
         val manifest = JSONObject(manifestFile.readText(Charsets.UTF_8))
-        assertEquals("3.8.0", manifest.getString("catalog_version"))
-        assertEquals(63081, manifest.getInt("station_count"))
+        assertEquals("3.8.1", manifest.getString("catalog_version"))
+        assertEquals(63076, manifest.getInt("station_count"))
 
         val binFile = resolveRepoFile(
             "src/main/assets/catalog/catalog.db.bin",
@@ -62,9 +62,9 @@ class Version372AndroidTests {
             "app/src/main/assets/catalog/version-history.json",
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
-        assertEquals("3.8.0", releases[0].version)
-        assertEquals("3.7.3", releases[1].version)
-        assertEquals("3.7.2", releases[2].version)
+        assertEquals("3.8.1", releases[0].version)
+        assertEquals("3.8.0", releases[1].version)
+        assertEquals("3.7.3", releases[2].version)
     }
 
     @Test

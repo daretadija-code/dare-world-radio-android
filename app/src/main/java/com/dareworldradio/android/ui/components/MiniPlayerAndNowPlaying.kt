@@ -375,6 +375,20 @@ fun NowPlayingDialog(
                     },
                 )
 
+                val audioQualitySummary = playbackState.formatAudioQualitySummary()
+                if (audioQualitySummary.isNotBlank()) {
+                    val qualityLine = if (playbackState.activeStreamSlot > 0) {
+                        "$audioQualitySummary • ${stringResource(R.string.now_playing_backup_stream_slot, playbackState.activeStreamSlot)}"
+                    } else {
+                        audioQualitySummary
+                    }
+                    Text(
+                        text = stringResource(R.string.now_playing_audio_quality_label, qualityLine),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 if (playbackState.nowPlayingArtist.isNotBlank()) {
                     Text(
                         text = stringResource(R.string.now_playing_artist_label, playbackState.nowPlayingArtist),

@@ -20,6 +20,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
@@ -38,6 +39,7 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
 
     data class DspSnapshot(
         val equalizerEnabled: Boolean = false,
+        val alcEnabled: Boolean = false,
         val effectiveBandsDb: FloatArray = FloatArray(EqualizerPreset.BAND_COUNT),
         val preampLinear: Float = 1.0f,
         val virtualSurroundStrength: Float = 0f,
@@ -68,6 +70,10 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
     private val z1R = FloatArray(EqualizerPreset.BAND_COUNT)
     private val z2R = FloatArray(EqualizerPreset.BAND_COUNT)
 
+    // Smooth RMS envelope + gain state for gentle, clip-free Volume Normalization (ALC)
+    private var alcEnergy: Float = 0.02f
+    private var alcGain: Float = 1.0f
+
     fun updateSettings(settings: AppSettings) {
         val nextGen = snapshot.generation + 1L
         val effectiveBands = computeEffective10BandsDb(settings)
@@ -83,6 +89,7 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
         }
         snapshot = DspSnapshot(
             equalizerEnabled = settings.equalizerEnabled,
+            alcEnabled = settings.alcEnabled,
             effectiveBandsDb = effectiveBands,
             preampLinear = preampLin,
             virtualSurroundStrength = surround,
@@ -133,6 +140,26 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
         z2L.fill(0f)
         z1R.fill(0f)
         z2R.fill(0f)
+        alcEnergy = 0.02f
+        alcGain = 1.0f
+    }
+
+    /**
+     * Gentle, clip-safe RMS auto-leveler (Volume Normalization) reducing loudness differences between
+     * quiet and loud stations without pumping or boosting background noise during silence.
+     */
+    private fun stepAlcGain(power: Float, envCoeff: Float, attackCoeff: Float, releaseCoeff: Float): Float {
+        alcEnergy += envCoeff * (power - alcEnergy)
+        val rms = sqrt(alcEnergy.coerceAtLeast(1e-9f))
+        val desiredGain = if (rms < ALC_NOISE_GATE_RMS) {
+            // Do not boost silence or pauses between songs
+            1.0f
+        } else {
+            (ALC_TARGET_RMS / rms).coerceIn(ALC_MIN_GAIN, ALC_MAX_GAIN)
+        }
+        val coeff = if (desiredGain < alcGain) attackCoeff else releaseCoeff
+        alcGain += coeff * (desiredGain - alcGain)
+        return alcGain
     }
 
     private fun ensureCoeffsUpToDate(snap: DspSnapshot) {
@@ -163,9 +190,10 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
         val out = replaceOutputBuffer(remaining)
 
         val applyEq = snap.equalizerEnabled
+        val applyAlc = snap.alcEnabled
         val applyBalance = snap.balance != 0
         val applyMono = snap.monoOutput
-        if (!applyEq && !applyBalance && !applyMono) {
+        if (!applyEq && !applyAlc && !applyBalance && !applyMono) {
             // Bit-transparent passthrough — zero audio processing when flat/disabled
             out.put(inputBuffer)
             out.flip()
@@ -173,6 +201,11 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
         }
 
         ensureCoeffsUpToDate(snap)
+
+        val sr = configuredSampleRate.coerceAtLeast(8_000).toFloat()
+        val alcEnvCoeff = (1.0f / (sr * 0.35f)).coerceIn(1e-6f, 0.05f)
+        val alcAttackCoeff = (1.0f / (sr * 0.12f)).coerceIn(1e-6f, 0.08f)
+        val alcReleaseCoeff = (1.0f / (sr * 1.20f)).coerceIn(1e-6f, 0.02f)
 
         val channels = inputAudioFormat.channelCount
         val isFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
@@ -214,6 +247,12 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
                         l = mid + side
                         r = mid - side
                     }
+                }
+
+                if (applyAlc) {
+                    val g = stepAlcGain((l * l + r * r) * 0.5f, alcEnvCoeff, alcAttackCoeff, alcReleaseCoeff)
+                    l *= g
+                    r *= g
                 }
 
                 if (applyMono) {
@@ -258,6 +297,12 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
                     }
                 }
 
+                if (applyAlc) {
+                    val g = stepAlcGain((l * l + r * r) * 0.5f, alcEnvCoeff, alcAttackCoeff, alcReleaseCoeff)
+                    l *= g
+                    r *= g
+                }
+
                 if (applyMono) {
                     val mono = (l + r) * 0.5f
                     l = mono
@@ -282,6 +327,9 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
                         s = y
                     }
                 }
+                if (applyAlc) {
+                    s *= stepAlcGain(s * s, alcEnvCoeff, alcAttackCoeff, alcReleaseCoeff)
+                }
                 out.putShort((softLimit(s) * SHORT_SCALE).roundToInt().coerceIn(-32768, 32767).toShort())
                 pos += 2
             }
@@ -298,6 +346,9 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
                         z2L[b] = c.b2 * s - c.a2 * y
                         s = y
                     }
+                }
+                if (applyAlc) {
+                    s *= stepAlcGain(s * s, alcEnvCoeff, alcAttackCoeff, alcReleaseCoeff)
                 }
                 out.putFloat(softLimit(s))
                 pos += 4
@@ -316,6 +367,10 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
     companion object {
         private const val SHORT_SCALE = 32767.0f
         private const val INV_SHORT_SCALE = 1.0f / 32768.0f
+        private const val ALC_TARGET_RMS = 0.14f
+        private const val ALC_NOISE_GATE_RMS = 0.008f
+        private const val ALC_MIN_GAIN = 0.35f
+        private const val ALC_MAX_GAIN = 1.85f
 
         val BAND_FREQUENCIES_HZ = doubleArrayOf(
             31.0, 62.0, 125.0, 250.0, 500.0,

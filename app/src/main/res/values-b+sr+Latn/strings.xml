@@ -883,4 +883,6 @@
     <string name="stats_updates_android_detail">Android izdanja ažuriranja nakon prve objavljene verzije: %1$s</string>
     <string name="stats_accuracy_heading">Tačnost i tumačenje statistike</string>
     <string name="stats_accuracy_disclaimer">Važno: GitHub broji preuzimanja datoteka izdanja (.exe, Portable/Update .zip, .apk), ali ne može pouzdano utvrditi broj jedinstvenih korisnika, aktivnih instalacija niti stvarno potvrđenih ažuriranja na uređajima. Jedan korisnik može preuzeti istu datoteku više puta, dok su pomoćne datoteke za proveru ažuriranja isključene iz brojača. Za broj stvarnih ažuriranja potreban je poseban, transparentan sistem anonimne telemetrije.</string>
+    <string name="now_playing_audio_quality_label">Kvalitet zvuka: %1$s</string>
+    <string name="now_playing_backup_stream_slot">Rezervni strim %1$d</string>
 </resources>

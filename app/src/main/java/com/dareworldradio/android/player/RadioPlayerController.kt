@@ -13,10 +13,13 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.dareworldradio.android.data.playlist.PlaylistStreamResolver
@@ -68,6 +71,9 @@ class RadioPlayerController(private val context: Context) {
     private var showSongMetadataEnabled: Boolean = true
     private var userStopped: Boolean = true
     private var reconnectAttempts: Int = 0
+    private val triedStreamUrls: MutableSet<String> = LinkedHashSet()
+    private var activeStreamUrl: String = ""
+    private var activeStreamSlot: Int = 0
     private var pendingStationToPlay: RadioStation? = null
     private var networkCallbackRegistered: Boolean = false
     private val connectivityManager: ConnectivityManager? =
@@ -105,15 +111,18 @@ class RadioPlayerController(private val context: Context) {
                 }
                 Player.STATE_ENDED -> {
                     bufferingWatchdogJob?.cancel()
-                    if (!userStopped && autoReconnectEnabled && _playbackState.value.currentStation != null) {
-                        _playbackState.update {
-                            it.copy(
-                                status = PlaybackStatus.ERROR,
-                                errorMessage = "Stream ended unexpectedly",
-                            )
+                    if (!userStopped && _playbackState.value.currentStation != null) {
+                        if (trySwitchToNextBackupStream()) return
+                        if (autoReconnectEnabled) {
+                            _playbackState.update {
+                                it.copy(
+                                    status = PlaybackStatus.ERROR,
+                                    errorMessage = "Stream ended unexpectedly",
+                                )
+                            }
+                            scheduleReconnectIfAllowed()
+                            return
                         }
-                        scheduleReconnectIfAllowed()
-                        return
                     }
                 }
                 else -> {
@@ -159,7 +168,15 @@ class RadioPlayerController(private val context: Context) {
             applyNowPlayingMetadata(mediaMetadata)
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            applyLiveAudioTracks(tracks)
+        }
+
         override fun onPlayerError(error: PlaybackException) {
+            bufferingWatchdogJob?.cancel()
+            if (!userStopped && trySwitchToNextBackupStream()) {
+                return
+            }
             val message = error.localizedMessage ?: error.errorCodeName
             _playbackState.update {
                 it.copy(
@@ -218,6 +235,13 @@ class RadioPlayerController(private val context: Context) {
                 nowPlayingTitle = "",
                 nowPlayingArtist = "",
                 errorMessage = null,
+                liveCodec = "",
+                liveBitrateKbps = 0,
+                liveSampleRateHz = 0,
+                liveChannels = 0,
+                liveStreamType = "",
+                liveDecoderName = "",
+                activeStreamSlot = 0,
             )
         }
         onBluetoothDisconnectStoppedCallback?.invoke()
@@ -375,6 +399,12 @@ class RadioPlayerController(private val context: Context) {
         bufferingWatchdogJob?.cancel()
         unregisterNetworkRecoveryCallback()
         reconnectAttempts = 0
+        triedStreamUrls.clear()
+        activeStreamSlot = 0
+        activeStreamUrl = station.effectiveStreamUrl.trim()
+        if (activeStreamUrl.isNotEmpty()) {
+            triedStreamUrls.add(activeStreamUrl.lowercase())
+        }
         playJob?.cancel()
 
         _playbackState.update {
@@ -384,6 +414,13 @@ class RadioPlayerController(private val context: Context) {
                 nowPlayingTitle = "",
                 nowPlayingArtist = "",
                 errorMessage = null,
+                liveCodec = "",
+                liveBitrateKbps = 0,
+                liveSampleRateHz = 0,
+                liveChannels = 0,
+                liveStreamType = "",
+                liveDecoderName = "",
+                activeStreamSlot = 0,
             )
         }
 
@@ -406,6 +443,8 @@ class RadioPlayerController(private val context: Context) {
                 } else {
                     rawUrl
                 }
+                activeStreamUrl = directUrl
+                triedStreamUrls.add(directUrl.trim().lowercase())
                 val activeItem = buildMediaItem(station, directUrl)
 
                 // Send only the single resolved MediaItem to ExoPlayer (zero Binder IPC size cap
@@ -530,6 +569,13 @@ class RadioPlayerController(private val context: Context) {
                 nowPlayingTitle = "",
                 nowPlayingArtist = "",
                 errorMessage = null,
+                liveCodec = "",
+                liveBitrateKbps = 0,
+                liveSampleRateHz = 0,
+                liveChannels = 0,
+                liveStreamType = "",
+                liveDecoderName = "",
+                activeStreamSlot = 0,
             )
         }
     }
@@ -647,17 +693,19 @@ class RadioPlayerController(private val context: Context) {
             delay(BUFFERING_STALL_TIMEOUT_MS)
             val controller = mediaController ?: return@launch
             if (!userStopped &&
-                autoReconnectEnabled &&
                 _playbackState.value.currentStation?.stationUuid == stationUuid &&
                 controller.playbackState == Player.STATE_BUFFERING
             ) {
-                _playbackState.update {
-                    it.copy(
-                        status = PlaybackStatus.ERROR,
-                        errorMessage = "Buffering timeout",
-                    )
+                if (trySwitchToNextBackupStream()) return@launch
+                if (autoReconnectEnabled) {
+                    _playbackState.update {
+                        it.copy(
+                            status = PlaybackStatus.ERROR,
+                            errorMessage = "Buffering timeout",
+                        )
+                    }
+                    scheduleReconnectIfAllowed()
                 }
-                scheduleReconnectIfAllowed()
             }
         }
     }
@@ -715,7 +763,12 @@ class RadioPlayerController(private val context: Context) {
                 }
                 try {
                     _playbackState.update { it.copy(status = PlaybackStatus.CONNECTING, errorMessage = null) }
-                    val directUrl = PlaylistStreamResolver.resolveIfPlaylist(station.effectiveStreamUrl)
+                    val targetUrl = activeStreamUrl.ifBlank { station.effectiveStreamUrl }
+                    val directUrl = if (needsPlaylistResolution(targetUrl)) {
+                        PlaylistStreamResolver.resolveIfPlaylist(targetUrl)
+                    } else {
+                        targetUrl
+                    }
                     controller.setMediaItem(buildMediaItem(station, directUrl))
                     controller.prepare()
                     controller.play()
@@ -731,6 +784,107 @@ class RadioPlayerController(private val context: Context) {
                     scheduleReconnectIfAllowed()
                 }
             }
+        }
+    }
+
+    /**
+     * Controlled multi-stream failover (Primary -> Backup 1 -> Backup 2) guarded by [triedStreamUrls]
+     * so each backup URL is attempted at most once per playback session (zero loops, zero duplicate playback).
+     */
+    private fun trySwitchToNextBackupStream(): Boolean {
+        if (userStopped) return false
+        val station = _playbackState.value.currentStation ?: return false
+        val controller = mediaController
+        if (controller == null || !controller.isConnected) return false
+
+        val nextCandidate = station.orderedFallbackUrls().firstOrNull { (url, _) ->
+            !triedStreamUrls.contains(url.trim().lowercase())
+        } ?: return false
+
+        val (candidateUrl, slotIndex) = nextCandidate
+        triedStreamUrls.add(candidateUrl.trim().lowercase())
+        activeStreamSlot = slotIndex
+        activeStreamUrl = candidateUrl
+        reconnectJob?.cancel()
+        bufferingWatchdogJob?.cancel()
+        playJob?.cancel()
+
+        _playbackState.update {
+            it.copy(
+                status = PlaybackStatus.CONNECTING,
+                errorMessage = null,
+                activeStreamSlot = slotIndex,
+                liveCodec = "",
+                liveBitrateKbps = 0,
+                liveSampleRateHz = 0,
+                liveChannels = 0,
+            )
+        }
+
+        playJob = scope.launch {
+            try {
+                val directUrl = if (needsPlaylistResolution(candidateUrl)) {
+                    PlaylistStreamResolver.resolveIfPlaylist(candidateUrl)
+                } else {
+                    candidateUrl
+                }
+                if (userStopped) return@launch
+                activeStreamUrl = directUrl
+                triedStreamUrls.add(directUrl.trim().lowercase())
+                controller.stop()
+                controller.setMediaItem(buildMediaItem(station, directUrl))
+                controller.prepare()
+                controller.play()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (throwable: Throwable) {
+                if (!userStopped && !trySwitchToNextBackupStream()) {
+                    _playbackState.update {
+                        it.copy(
+                            status = PlaybackStatus.ERROR,
+                            errorMessage = throwable.localizedMessage ?: "Backup stream failed",
+                        )
+                    }
+                    scheduleReconnectIfAllowed()
+                }
+            }
+        }
+        return true
+    }
+
+    private fun applyLiveAudioTracks(tracks: Tracks) {
+        var detectedFormat: Format? = null
+        for (group in tracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO) continue
+            for (i in 0 until group.length) {
+                if (group.isTrackSelected(i)) {
+                    detectedFormat = group.getTrackFormat(i)
+                    break
+                }
+            }
+            if (detectedFormat != null) break
+        }
+        val fmt = detectedFormat ?: return
+        val codecName = mapMedia3CodecName(fmt.sampleMimeType, fmt.codecs)
+        val bitrateKbps = when {
+            fmt.bitrate > 0 -> fmt.bitrate / 1000
+            fmt.averageBitrate > 0 -> fmt.averageBitrate / 1000
+            else -> 0
+        }
+        val sampleRateHz = if (fmt.sampleRate > 0) fmt.sampleRate else 0
+        val channels = if (fmt.channelCount > 0) fmt.channelCount else 0
+        val streamType = if (activeStreamUrl.contains(".m3u8", ignoreCase = true)) "HLS" else "HTTP/ICY"
+
+        _playbackState.update {
+            it.copy(
+                liveCodec = codecName,
+                liveBitrateKbps = bitrateKbps,
+                liveSampleRateHz = sampleRateHz,
+                liveChannels = channels,
+                liveStreamType = streamType,
+                liveDecoderName = "Media3 ExoPlayer",
+                activeStreamSlot = activeStreamSlot,
+            )
         }
     }
 
@@ -772,6 +926,7 @@ class RadioPlayerController(private val context: Context) {
         }
 
         applyNowPlayingMetadata(controller.mediaMetadata)
+        applyLiveAudioTracks(controller.currentTracks)
     }
 
     private fun applyNowPlayingMetadata(mediaMetadata: MediaMetadata) {
@@ -838,5 +993,25 @@ class RadioPlayerController(private val context: Context) {
         private const val MAX_RECONNECT_ATTEMPTS = 5
         private const val BUFFERING_STALL_TIMEOUT_MS = 22_000L
         private const val MAX_LOCKSCREEN_QUEUE_SIZE = 500
+
+        /**
+         * Maps Media3 MIME type / codec string into a clean human-readable format name.
+         * Returns empty string when unknown (never fabricates audio format labels).
+         */
+        fun mapMedia3CodecName(sampleMimeType: String?, codecs: String?): String {
+            val mime = sampleMimeType?.lowercase()?.trim().orEmpty()
+            val c = codecs?.lowercase()?.trim().orEmpty()
+            return when {
+                c.contains("mp4a.40.5") || c.contains("mp4a.40.29") -> "HE-AAC"
+                mime == MimeTypes.AUDIO_MPEG || mime == MimeTypes.AUDIO_MPEG_L1 || mime == MimeTypes.AUDIO_MPEG_L2 -> "MP3"
+                mime == MimeTypes.AUDIO_AAC || mime == "audio/aacp" -> if (mime == "audio/aacp") "HE-AAC" else "AAC"
+                mime == MimeTypes.AUDIO_VORBIS -> "OGG Vorbis"
+                mime == MimeTypes.AUDIO_OPUS -> "Opus"
+                mime == MimeTypes.AUDIO_FLAC -> "FLAC"
+                mime == MimeTypes.AUDIO_RAW || mime == MimeTypes.AUDIO_ALAW || mime == MimeTypes.AUDIO_MLAW -> "WAV / PCM"
+                mime.startsWith("audio/") -> mime.removePrefix("audio/").uppercase()
+                else -> ""
+            }
+        }
     }
 }

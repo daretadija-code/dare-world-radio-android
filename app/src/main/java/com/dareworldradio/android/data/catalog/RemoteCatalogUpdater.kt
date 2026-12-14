@@ -190,6 +190,11 @@ class RemoteCatalogUpdater(
                             categories = obj.optString("categories", "").trim(),
                             source = obj.optString("source", "dare-curated").trim().ifBlank { "dare-curated" },
                             addedAtUtc = updatedAt,
+                            backupUrl1 = obj.optString("backup_url_1", "").trim(),
+                            backupUrl2 = obj.optString("backup_url_2", "").trim(),
+                            sampleRate = obj.optInt("sample_rate", 0).coerceAtLeast(0),
+                            channels = obj.optInt("channels", 0).coerceAtLeast(0),
+                            streamHealthCategory = obj.optString("stream_health_category", "").trim(),
                         )
                     )
                 }
