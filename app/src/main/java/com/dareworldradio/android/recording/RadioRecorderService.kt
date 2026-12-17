@@ -92,6 +92,12 @@ data class RecordingUiState(
  */
 class RadioRecorderService : Service() {
 
+    // 3.8.5: notifications follow the app language (Automatic = phone language, English fallback)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.dareworldradio.android.ui.localization.AppLocaleResolver.wrap(newBase))
+    }
+
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var recordingJob: Job? = null
 

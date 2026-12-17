@@ -24,8 +24,8 @@ import java.util.Locale
 
 /**
  * Provides an immediately localized [Context] and [Configuration] to the entire Compose tree
- * so switching between Serbian Latin, Serbian Cyrillic, and English takes effect immediately
- * across Android 8.0–15 without restarting — while keeping the hosting [android.app.Activity]
+ * so switching between all 15 UI languages (or Automatic = phone language, English fallback)
+ * takes effect immediately across Android 8.0–15 without restarting — while keeping the hosting [android.app.Activity]
  * intact in the [ContextWrapper] chain so ActivityResult launchers, back dispatchers, dialogs,
  * and system services never lose their Activity owner.
  */
@@ -43,7 +43,8 @@ fun ProvideAppLocale(
     val onBackPressedDispatcherOwner = LocalOnBackPressedDispatcherOwner.current
 
     val localizedResourcesContext = remember(baseContext, baseConfig, language) {
-        createLocalizedResourcesContext(baseContext, baseConfig, language)
+        // Automatic resolves to the phone language (or English when unsupported) — never Serbian by default.
+        createLocalizedResourcesContext(baseContext, baseConfig, AppLocaleResolver.resolve(language))
     }
     val wrappedContext = remember(baseContext, localizedResourcesContext) {
         LocalizedContextWrapper(
@@ -74,7 +75,7 @@ internal fun createLocalizedResourcesContext(
     baseConfig: Configuration,
     language: AppLanguage,
 ): Context {
-    val locale = Locale.forLanguageTag(language.tag)
+    val locale = Locale.forLanguageTag(AppLocaleResolver.resolve(language).tag)
     Locale.setDefault(locale)
     val newConfig = Configuration(baseConfig).apply {
         setLocales(LocaleList(locale))

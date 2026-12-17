@@ -5,6 +5,11 @@
 
 package com.dareworldradio.android.ui.screens
 
+import com.dareworldradio.android.ui.localization.effectiveTag
+import com.dareworldradio.android.ui.localization.effective
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -454,19 +459,35 @@ fun SettingsScreen(
 
             SettingsCategory.LANGUAGE -> {
                 SectionHeading(stringResource(R.string.settings_language_heading))
+                val systemLabel = stringResource(R.string.language_system)
+                val effectiveLabel = stringResource(appLanguageLabelRes(settings.language.effective()))
+                Text(
+                    text = stringResource(R.string.language_manual_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
                 Column(modifier = Modifier.selectableGroup()) {
-                    listOf(
-                        AppLanguage.SR_LATN to stringResource(R.string.language_sr_latn),
-                        AppLanguage.SR_CYRL to stringResource(R.string.language_sr_cyrl),
-                        AppLanguage.SL to stringResource(R.string.language_sl),
-                        AppLanguage.EN to stringResource(R.string.language_en),
-                    ).forEach { (lang, label) ->
+                    AccessibleRadioRow(
+                        label = systemLabel,
+                        description = stringResource(R.string.language_system_desc) + " " +
+                            stringResource(R.string.language_system_current, effectiveLabel),
+                        selected = settings.language.isSystem,
+                        selectedState = selectedState,
+                        notSelectedState = notSelectedState,
+                        onSelect = { onSelectLanguage(AppLanguage.SYSTEM, systemLabel) },
+                        tag = "setting_language_system",
+                    )
+                    AppLanguage.manualLanguages.forEach { lang ->
+                        val label = stringResource(appLanguageLabelRes(lang))
                         AccessibleRadioRow(
                             label = label,
                             selected = settings.language == lang,
                             selectedState = selectedState,
                             notSelectedState = notSelectedState,
                             onSelect = { onSelectLanguage(lang, label) },
+                            tag = "setting_language_${lang.name.lowercase(Locale.ROOT)}",
+                            labelLanguageTag = lang.tag,
                         )
                     }
                 }
@@ -1162,7 +1183,7 @@ fun SettingsScreen(
                 HorizontalDivider()
                 SectionHeading(stringResource(R.string.settings_catalog_heading))
                 Text(
-                    text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.tag)}",
+                    text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.effectiveTag())}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 val lastSyncFormatted = formatUpdateDate(settings.lastCatalogSyncUtc)
@@ -1390,7 +1411,7 @@ fun SettingsScreen(
                     }
                 }
                 Text(
-                    text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.tag)}",
+                    text = "${catalogStats.catalogVersion} • ${PluralFormatter.formatCatalogStatsSummary(catalogStats.totalStations, catalogStats.countryCount, catalogStats.cityCount, settings.language.effectiveTag())}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -1434,7 +1455,7 @@ fun SettingsScreen(
             SettingsCategory.WHATS_NEW -> {
                 WhatsNewCategoryContent(
                     versionHistory = versionHistory,
-                    languageTag = settings.language.tag,
+                    languageTag = settings.language.effectiveTag(),
                     showAllReleases = whatsNewShowAll,
                     onToggleShowAll = { whatsNewShowAll = !whatsNewShowAll },
                     selectedState = selectedState,
@@ -2382,6 +2403,26 @@ private fun SectionHeading(text: String) {
     )
 }
 
+/** String resource holding the self-name (endonym) of each UI language. */
+internal fun appLanguageLabelRes(language: AppLanguage): Int = when (language) {
+    AppLanguage.SYSTEM -> R.string.language_system
+    AppLanguage.EN -> R.string.language_en
+    AppLanguage.SR_LATN -> R.string.language_sr_latn
+    AppLanguage.SR_CYRL -> R.string.language_sr_cyrl
+    AppLanguage.HR -> R.string.language_hr
+    AppLanguage.BS -> R.string.language_bs
+    AppLanguage.MK -> R.string.language_mk
+    AppLanguage.SL -> R.string.language_sl
+    AppLanguage.DE -> R.string.language_de
+    AppLanguage.FR -> R.string.language_fr
+    AppLanguage.ES -> R.string.language_es
+    AppLanguage.IT -> R.string.language_it
+    AppLanguage.PT -> R.string.language_pt
+    AppLanguage.RU -> R.string.language_ru
+    AppLanguage.PL -> R.string.language_pl
+    AppLanguage.TR -> R.string.language_tr
+}
+
 @Composable
 private fun AccessibleRadioRow(
     label: String,
@@ -2391,6 +2432,7 @@ private fun AccessibleRadioRow(
     onSelect: () -> Unit,
     description: String = "",
     tag: String? = null,
+    labelLanguageTag: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -2411,7 +2453,20 @@ private fun AccessibleRadioRow(
     ) {
         RadioButton(selected = selected, onClick = null)
         Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            if (labelLanguageTag.isNullOrBlank()) {
+                Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            } else {
+                // Language self-names carry their own locale so TalkBack pronounces them correctly
+                // (e.g. "Deutsch" with a German voice even when the UI is in English).
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(localeList = androidx.compose.ui.text.intl.LocaleList(labelLanguageTag))) {
+                            append(label)
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
             if (description.isNotEmpty()) {
                 Text(
                     text = description,

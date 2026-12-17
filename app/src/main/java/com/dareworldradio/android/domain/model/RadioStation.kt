@@ -608,15 +608,94 @@ enum class AppThemeMode {
     HIGH_CONTRAST,
 }
 
+/**
+ * App UI languages (3.8.5).
+ *
+ * [SYSTEM] ("Automatic") is the default for new installations: the app follows the Android
+ * phone language and falls back to English ([FALLBACK]) when the phone language is not supported.
+ * A manually selected language always takes priority over the phone language.
+ */
 enum class AppLanguage(val tag: String) {
+    SYSTEM(""),
+    EN("en"),
     SR_LATN("sr-Latn"),
     SR_CYRL("sr-Cyrl"),
+    HR("hr"),
+    BS("bs"),
+    MK("mk"),
     SL("sl"),
-    EN("en");
+    DE("de"),
+    FR("fr"),
+    ES("es"),
+    IT("it"),
+    PT("pt"),
+    RU("ru"),
+    PL("pl"),
+    TR("tr");
+
+    val isSystem: Boolean get() = this == SYSTEM
 
     companion object {
-        fun fromTag(tag: String?): AppLanguage =
-            entries.firstOrNull { it.tag.equals(tag, ignoreCase = true) } ?: SR_LATN
+        /** English is the one and only fallback language. */
+        val FALLBACK: AppLanguage = EN
+
+        /** Every concrete (non-automatic) language. */
+        val manualLanguages: List<AppLanguage> get() = entries.filter { it != SYSTEM }
+
+        /**
+         * Parses the persisted preference. A missing/blank/unknown value means Automatic,
+         * so Serbian is never forced on new users.
+         */
+        fun fromTag(tag: String?): AppLanguage {
+            if (tag.isNullOrBlank()) return SYSTEM
+            return entries.firstOrNull { it != SYSTEM && it.tag.equals(tag.trim(), ignoreCase = true) } ?: SYSTEM
+        }
+
+        /**
+         * Maps a single BCP-47 locale (language, optional script/region) to a supported language,
+         * or null when it is not supported.
+         */
+        fun matchLocale(language: String?, script: String? = null, region: String? = null): AppLanguage? {
+            val lang = language.orEmpty().trim().lowercase()
+            val scr = script.orEmpty().trim().lowercase()
+            val reg = region.orEmpty().trim().uppercase()
+            return when (lang) {
+                "en" -> EN
+                "sr" -> when {
+                    scr == "latn" -> SR_LATN
+                    scr == "cyrl" -> SR_CYRL
+                    // Montenegro uses Latin script by default; Serbia/BA default to Cyrillic per CLDR
+                    reg == "ME" -> SR_LATN
+                    else -> SR_CYRL
+                }
+                "sh", "cnr" -> SR_LATN
+                "hr" -> HR
+                "bs" -> BS
+                "mk" -> MK
+                "sl" -> SL
+                "de" -> DE
+                "fr" -> FR
+                "es" -> ES
+                "it" -> IT
+                "pt" -> PT
+                "ru" -> RU
+                "pl" -> PL
+                "tr" -> TR
+                else -> null
+            }
+        }
+
+        /**
+         * Resolves the phone's ordered language list (e.g. "de-AT, en-US") to the first
+         * supported language; English when none of them is supported.
+         */
+        fun resolveFromLanguageTags(tags: List<String>): AppLanguage {
+            for (raw in tags) {
+                val locale = java.util.Locale.forLanguageTag(raw.trim().replace('_', '-'))
+                matchLocale(locale.language, locale.script, locale.country)?.let { return it }
+            }
+            return FALLBACK
+        }
     }
 }
 
@@ -645,7 +724,7 @@ enum class AppExitBehavior {
 
 @Immutable
 data class AppSettings(
-    val language: AppLanguage = AppLanguage.SR_LATN,
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val textScale: TextScaleOption = TextScaleOption.NORMAL,
     val catalogScope: CatalogScope = CatalogScope.ALL,

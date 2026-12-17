@@ -5,6 +5,7 @@
 
 package com.dareworldradio.android.ui
 
+import com.dareworldradio.android.ui.localization.effectiveTag
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -272,17 +273,33 @@ class RadioViewModel(
                 } else {
                     lastAppliedScope = currentSettings.catalogScope
                 }
-                val langTag = currentSettings.language.tag
+                val langTag = currentSettings.language.effectiveTag()
                 if (lastAppliedLanguageTag != null && lastAppliedLanguageTag != langTag) {
-                    lastAppliedLanguageTag = langTag
-                    viewModelScope.launch {
-                        val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-                        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, langTag)
-                        _uiState.update { it.copy(xyuCountries = xyuCountries) }
-                    }
+                    refreshLocalizedCatalogLabels(langTag)
                 } else {
                     lastAppliedLanguageTag = langTag
                 }
+            }
+        }
+    }
+
+    /**
+     * Rebuilds language-dependent catalog labels (Ex-YU country names). Called when the in-app
+     * language changes and when the phone language changes while Automatic is active.
+     */
+    fun refreshLocalizedCatalogLabels(langTag: String) {
+        if (lastAppliedLanguageTag == langTag) return
+        if (lastAppliedLanguageTag == null) {
+            // First observation: initial catalog load already uses this language.
+            lastAppliedLanguageTag = langTag
+            return
+        }
+        lastAppliedLanguageTag = langTag
+        viewModelScope.launch {
+            runCatching {
+                val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
+                val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, langTag)
+                _uiState.update { it.copy(xyuCountries = xyuCountries) }
             }
         }
     }
@@ -370,7 +387,7 @@ class RadioViewModel(
     private suspend fun loadMinimalStartupCatalog(rootFilter: BrowseFilter) {
         val stats = catalogRepository.getCatalogStats()
         val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.tag)
+        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.effectiveTag())
         val continents = catalogRepository.getContinents()
         val firstPage = catalogRepository.getStationsPage(
             filter = rootFilter,
@@ -405,7 +422,7 @@ class RadioViewModel(
         val state = _uiState.value
         val stats = catalogRepository.getCatalogStats()
         val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.tag)
+        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.effectiveTag())
         val continents = catalogRepository.getContinents()
         _uiState.update {
             it.copy(
@@ -947,8 +964,9 @@ class RadioViewModel(
             if (res.success) {
                 applyLocalAdminCatalogPatch(upsertStation = null, removeUuid = target.stationUuid)
             }
-            postAnnouncement(res.message)
-            onResult(res.success, res.message)
+            val localizedMsg = res.localizedMessage(context)
+            postAnnouncement(localizedMsg)
+            onResult(res.success, localizedMsg)
         }
     }
 

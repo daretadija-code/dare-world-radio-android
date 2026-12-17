@@ -142,12 +142,28 @@
 
     <!-- Settings -->
     <string name="settings_heading">Settings</string>
-    <string name="settings_language_heading">Language</string>
+    <string name="settings_language_heading">App language</string>
     <string name="language_sr_latn">Srpski (latinica)</string>
     <string name="language_sr_cyrl">Српски (ћирилица)</string>
     <string name="language_sl">Slovenščina</string>
     <string name="language_en">English</string>
     <string name="announce_language_changed">Language changed to %1$s</string>
+    <string name="language_system">Automatic (phone language)</string>
+    <string name="language_system_desc">Follows your phone\'s language. If your phone\'s language is not supported, English is used.</string>
+    <string name="language_system_current">Currently used: %1$s</string>
+    <string name="language_manual_hint">A language you select manually takes priority over the phone\'s language. Choose Automatic to follow the phone\'s language again.</string>
+    <string name="language_list_heading">Available languages</string>
+    <string name="language_hr" translatable="false">Hrvatski</string>
+    <string name="language_bs" translatable="false">Bosanski</string>
+    <string name="language_mk" translatable="false">Македонски</string>
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pt" translatable="false">Português</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <string name="language_pl" translatable="false">Polski</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
 
     <string name="settings_theme_heading">Contrast &amp; Color Theme</string>
     <string name="theme_system">System default</string>
@@ -453,8 +469,8 @@
     <!-- Categorized Android Settings Hub -->
     <string name="settings_cat_general">General settings</string>
     <string name="settings_cat_general_sub">Theme, text size, exit behavior, Bluetooth</string>
-    <string name="settings_cat_language">Language</string>
-    <string name="settings_cat_language_sub">Serbian Latin, Serbian Cyrillic, Slovenian, English</string>
+    <string name="settings_cat_language">App language</string>
+    <string name="settings_cat_language_sub">Automatic (phone language) or one of 15 languages</string>
     <string name="settings_cat_playback">Playback</string>
     <string name="settings_cat_playback_sub">Reconnect, call resume, metadata, EQ, ALC, recording</string>
     <string name="settings_cat_alarm">Alarm</string>
@@ -572,8 +588,8 @@
     <string name="favorites_sort_heading">Sort favorites</string>
     <string name="favorites_sort_newest">Last added first</string>
     <string name="favorites_sort_oldest">First added first</string>
-    <string name="favorites_sort_az">A–Š</string>
-    <string name="favorites_sort_za">Š–A</string>
+    <string name="favorites_sort_az">A–Z</string>
+    <string name="favorites_sort_za">Z–A</string>
     <string name="favorites_sort_manual">Manual order</string>
     <string name="favorites_sort_changed_announce">Favorites sorted by: %1$s</string>
     <string name="favorites_move_up_desc">Move %1$s up</string>
@@ -890,4 +906,34 @@
     <string name="favorites_missing_from_catalog_notice">Some favorited stations are no longer listed in the central catalog, but remain safely saved in your Favorites.</string>
     <string name="setting_visual_animations">Audio equalizer animation</string>
     <string name="setting_visual_animations_desc">Show subtle animated audio equalizer bars during playback (automatically disabled when system reduced motion is enabled).</string>
+    <!-- 3.8.5: stream probe and administrator panel results -->
+    <string name="probe_invalid_url">Invalid stream address (it must start with http:// or https://).</string>
+    <string name="probe_http_error">The server returned HTTP %1$d.</string>
+    <string name="probe_playable">The stream is available and ready to play (%1$s).</string>
+    <string name="probe_not_audio">The server responds (HTTP %1$d), but the content type (%2$s) may not be a direct audio stream.</string>
+    <string name="probe_unreachable">The stream is currently unavailable (%1$s).</string>
+    <string name="admin_res_unauthorized">Administrator access requires sign-in.</string>
+    <string name="admin_res_edit_failed">Editing failed.</string>
+    <string name="admin_res_report_updated">%1$s: report updated.</string>
+    <string name="admin_res_comment_failed">Adding the comment failed.</string>
+    <string name="admin_res_status_failed">Status update failed.</string>
+    <string name="admin_res_status_changed">%1$s: status changed to %2$s.</string>
+    <string name="admin_res_error">An error occurred.</string>
+    <string name="admin_res_only_admin_remove">Only an authorized administrator can remove a station from the shared catalog.</string>
+    <string name="admin_res_only_admin_restore">Only an authorized administrator can restore an archived station.</string>
+    <string name="admin_res_invalid_station">The selected station does not have a valid ID.</string>
+    <string name="admin_res_catalog_fetch_failed">Could not load the shared catalog from the server.</string>
+    <string name="admin_res_station_archived">Radio station “%1$s” has been archived and removed from the shared catalog.</string>
+    <string name="admin_res_station_remove_failed">Removing the station from the shared catalog failed.</string>
+    <string name="admin_res_station_restored">Radio station “%1$s” has been restored to the shared catalog.</string>
+    <string name="admin_res_station_restore_failed">Restoring the station failed.</string>
+    <string name="admin_res_proposal_edited">Proposal #%1$d (%2$s) has been updated.</string>
+    <string name="admin_res_proposal_edit_failed">Editing the proposal failed.</string>
+    <string name="admin_res_proposal_status_failed">Updating the proposal status failed.</string>
+    <string name="admin_res_proposal_approved">Station “%1$s” has been approved and added to the shared catalog.</string>
+    <string name="admin_res_proposal_deleted">Proposal #%1$d (%2$s) was marked as a duplicate or invalid and removed.</string>
+    <string name="admin_res_proposal_rejected">Proposal #%1$d (%2$s) has been rejected.</string>
+    <string name="admin_res_proposal_error">Error while processing the station proposal.</string>
+    <string name="admin_res_save_denied">The server rejected the change: project owner administrator rights are required.</string>
+    <string name="admin_res_save_failed">Saving the change to the shared catalog failed.</string>
 </resources>

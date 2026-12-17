@@ -128,32 +128,94 @@ class MainActivityLaunchAndAccessibilityTest {
         assertTrue("Expected non-empty TalkBack description on station card", firstDescription.isNotBlank())
     }
 
+    /** Resource string in a specific language, independent of the emulator/phone language. */
+    private fun stringIn(languageTag: String, resId: Int): String {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val cfg = android.content.res.Configuration(ctx.resources.configuration).apply {
+            setLocale(java.util.Locale.forLanguageTag(languageTag))
+        }
+        return ctx.createConfigurationContext(cfg).getString(resId)
+    }
+
+    private fun setLanguageDirectly(language: AppLanguage) {
+        val app = composeRule.activity.application as DareRadioApp
+        runBlocking { app.container.settingsRepository.setLanguage(language) }
+        composeRule.waitForIdle()
+    }
+
+    private fun openLanguageSettings() {
+        composeRule.onNodeWithTag("nav_tab_settings").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("settings_cat_language").performScrollTo().performClick()
+        composeRule.onNodeWithTag("setting_language_system").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun automaticLanguageFollowsPhoneAndFallsBackToEnglish() {
+        waitForFullCatalogLoaded()
+        try {
+            // Clean-install behavior: Automatic follows the phone language (English fallback).
+            setLanguageDirectly(AppLanguage.SYSTEM)
+            val effective = com.dareworldradio.android.ui.localization.AppLocaleResolver.resolve(AppLanguage.SYSTEM)
+            assertFalse("Automatic must never resolve to SYSTEM", effective == AppLanguage.SYSTEM)
+            val expectedSettingsLabel = stringIn(effective.tag, R.string.nav_settings)
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                composeRule.onAllNodes(hasText(expectedSettingsLabel)).fetchSemanticsNodes().isNotEmpty()
+            }
+            val phoneLanguages = com.dareworldradio.android.ui.localization.AppLocaleResolver.systemLanguageTags()
+            if (phoneLanguages.firstOrNull()?.startsWith("en") == true) {
+                // English phone -> complete English UI, no Serbian navigation labels
+                assertEquals(AppLanguage.EN, effective)
+                assertTrue(composeRule.onAllNodes(hasText("Settings")).fetchSemanticsNodes().isNotEmpty())
+                assertTrue(composeRule.onAllNodes(hasText("Podešavanja")).fetchSemanticsNodes().isEmpty())
+            }
+
+            // Automatic option is selected by default and exposes TalkBack radio semantics
+            openLanguageSettings()
+            val autoNode = composeRule.onNodeWithTag("setting_language_system").fetchSemanticsNode()
+            assertTrue(autoNode.config.contains(SemanticsProperties.StateDescription))
+
+            // Manual choice overrides the phone language and is persisted
+            composeRule.onNodeWithTag("setting_language_de").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                composeRule.onAllNodes(hasText(stringIn("de", R.string.settings_language_heading)))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            val app = composeRule.activity.application as DareRadioApp
+            val stored = runBlocking { app.container.settingsRepository.settingsFlow.first().language }
+            assertEquals(AppLanguage.DE, stored)
+            assertEquals(AppLanguage.DE, com.dareworldradio.android.ui.localization.AppLocaleResolver.selectedLanguage)
+
+            // Returning to Automatic follows the phone again
+            composeRule.onNodeWithTag("setting_language_system").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                composeRule.onAllNodes(hasText(stringIn(effective.tag, R.string.settings_language_heading)))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            val storedAuto = runBlocking { app.container.settingsRepository.settingsFlow.first().language }
+            assertEquals(AppLanguage.SYSTEM, storedAuto)
+        } finally {
+            setLanguageDirectly(AppLanguage.SYSTEM)
+        }
+    }
+
     @Test
     fun switchesTabsLanguagesAndOpensDialogsWithLocaleWrapperIntact() {
         waitForFullCatalogLoaded()
-
-        // Switch to Settings Hub (Serbian Latin default) and open Language category
-        composeRule.onAllNodes(hasText("Podešavanja")).onFirst().performClick()
-        composeRule.onNodeWithTag("settings_cat_language").performScrollTo().performClick()
-        composeRule.onNodeWithText("Jezik aplikacije").assertIsDisplayed()
+        openLanguageSettings()
 
         try {
-            // Switch to Serbian Cyrillic and verify immediate live re-localization
-            composeRule.onNodeWithText("Српски (ћирилица)").performScrollTo().performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
-                composeRule.onAllNodes(hasText("Језик апликације")).fetchSemanticsNodes().isNotEmpty()
-            }
-
-            // Switch to Slovenian and verify immediate live re-localization
-            composeRule.onNodeWithText("Slovenščina").performScrollTo().performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
-                composeRule.onAllNodes(hasText("Priljubljene")).fetchSemanticsNodes().isNotEmpty()
-            }
-
-            // Switch to English and verify immediate live re-localization
-            composeRule.onNodeWithText("English").performScrollTo().performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
-                composeRule.onAllNodes(hasText("Language")).fetchSemanticsNodes().isNotEmpty()
+            // Every one of the 15 languages switches live without restarting the Activity
+            val languages = listOf(
+                AppLanguage.SR_LATN, AppLanguage.SR_CYRL, AppLanguage.HR, AppLanguage.BS, AppLanguage.MK,
+                AppLanguage.SL, AppLanguage.DE, AppLanguage.FR, AppLanguage.ES, AppLanguage.IT,
+                AppLanguage.PT, AppLanguage.RU, AppLanguage.PL, AppLanguage.TR, AppLanguage.EN,
+            )
+            for (lang in languages) {
+                composeRule.onNodeWithTag("setting_language_${lang.name.lowercase()}").performScrollTo().performClick()
+                val heading = stringIn(lang.tag, R.string.settings_language_heading)
+                composeRule.waitUntil(timeoutMillis = 5_000L) {
+                    composeRule.onAllNodes(hasText(heading)).fetchSemanticsNodes().isNotEmpty()
+                }
             }
 
             // Verify top-left Back button returns cleanly to Settings Hub
@@ -183,26 +245,8 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.onAllNodes(hasText("Recent")).onFirst().performClick()
             composeRule.onNodeWithText("Recently Played").assertIsDisplayed()
         } finally {
-            // Always restore default Serbian Latin locale so other tests see consistent state
-            val enSettings = composeRule.onAllNodes(hasText("Settings")).fetchSemanticsNodes()
-            val cyrlSettings = composeRule.onAllNodes(hasText("Подешавања")).fetchSemanticsNodes()
-            if (enSettings.isNotEmpty()) {
-                composeRule.onAllNodes(hasText("Settings")).onFirst().performClick()
-            } else if (cyrlSettings.isNotEmpty()) {
-                composeRule.onAllNodes(hasText("Подешавања")).onFirst().performClick()
-            }
-            val langCat = composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("settings_cat_language")).fetchSemanticsNodes()
-            if (langCat.isNotEmpty()) {
-                composeRule.onNodeWithTag("settings_cat_language").performScrollTo().performClick()
-            }
-            composeRule.onNodeWithText("Srpski (latinica)").performScrollTo().performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
-                composeRule.onAllNodes(hasText("Jezik aplikacije")).fetchSemanticsNodes().isNotEmpty()
-            }
-            val backBtns = composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("settings_back_button")).fetchSemanticsNodes()
-            if (backBtns.isNotEmpty()) {
-                composeRule.onNodeWithTag("settings_back_button").performClick()
-            }
+            // Always restore the default Automatic language so other tests see a clean-install state
+            setLanguageDirectly(AppLanguage.SYSTEM)
         }
     }
 
@@ -604,8 +648,8 @@ class MainActivityLaunchAndAccessibilityTest {
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (3.8.4) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.8.4")
+        // 3. Verify latest release (3.8.5) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_3.8.5")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -615,7 +659,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_3.8.4").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_3.8.5").assertExists()
 
         // 3b. Verify 3.7.0 Copy buttons ("Kopiraj šta je novo" & "Kopiraj istoriju svih verzija") are visible & clickable
         composeRule.onNodeWithTag("whats_new_copy_current_btn").performScrollTo().assertIsDisplayed().performClick()
@@ -782,9 +826,9 @@ class MainActivityLaunchAndAccessibilityTest {
         }
 
         try {
-            // Set Serbian Latin + Dark theme for primary screenshots
+            // 3.8.5: English + Dark theme for primary screenshots (international audience)
             runBlocking {
-                settingsRepo.setLanguage(AppLanguage.SR_LATN)
+                settingsRepo.setLanguage(AppLanguage.EN)
                 settingsRepo.setThemeMode(AppThemeMode.DARK)
             }
             composeRule.waitForIdle()
@@ -865,7 +909,10 @@ class MainActivityLaunchAndAccessibilityTest {
             }
         } finally {
             composeRule.runOnUiThread { playerController.stop() }
-            runBlocking { settingsRepo.setThemeMode(AppThemeMode.SYSTEM) }
+            runBlocking {
+                settingsRepo.setThemeMode(AppThemeMode.SYSTEM)
+                settingsRepo.setLanguage(AppLanguage.SYSTEM)
+            }
         }
     }
 }

@@ -93,18 +93,39 @@ object XyuCountryOrganizer {
         return result
     }
 
-    fun localizedXyuDisplayName(code: String, languageTag: String = "sr-Latn"): String {
-        val normCode = code.trim().uppercase(Locale.ROOT)
-        val isCyrl = languageTag.equals("sr-Cyrl", ignoreCase = true)
-        return when (normCode) {
-            "RS" -> if (isCyrl) "Србија" else "Srbija"
-            "ME" -> if (isCyrl) "Црна Гора" else "Crna Gora"
-            "BA" -> if (isCyrl) "Босна и Херцеговина" else "Bosna i Hercegovina"
-            "SI" -> if (isCyrl) "Словенија" else "Slovenija"
-            "MK" -> if (isCyrl) "Северна Македонија" else "Severna Makedonija"
-            "HR" -> if (isCyrl) "Хрватска" else "Hrvatska"
-            else -> ""
+    /** Ex-YU country names per UI language, in [ORDERED_XYU_CODES] order: RS, ME, BA, SI, MK, HR. */
+    private val XYU_NAMES: Map<String, List<String>> = mapOf(
+        "sr-latn" to listOf("Srbija", "Crna Gora", "Bosna i Hercegovina", "Slovenija", "Severna Makedonija", "Hrvatska"),
+        "sr-cyrl" to listOf("Србија", "Црна Гора", "Босна и Херцеговина", "Словенија", "Северна Македонија", "Хрватска"),
+        "hr" to listOf("Srbija", "Crna Gora", "Bosna i Hercegovina", "Slovenija", "Sjeverna Makedonija", "Hrvatska"),
+        "bs" to listOf("Srbija", "Crna Gora", "Bosna i Hercegovina", "Slovenija", "Sjeverna Makedonija", "Hrvatska"),
+        "mk" to listOf("Србија", "Црна Гора", "Босна и Херцеговина", "Словенија", "Северна Македонија", "Хрватска"),
+        "sl" to listOf("Srbija", "Črna gora", "Bosna in Hercegovina", "Slovenija", "Severna Makedonija", "Hrvaška"),
+        "en" to listOf("Serbia", "Montenegro", "Bosnia and Herzegovina", "Slovenia", "North Macedonia", "Croatia"),
+        "de" to listOf("Serbien", "Montenegro", "Bosnien und Herzegowina", "Slowenien", "Nordmazedonien", "Kroatien"),
+        "fr" to listOf("Serbie", "Monténégro", "Bosnie-Herzégovine", "Slovénie", "Macédoine du Nord", "Croatie"),
+        "es" to listOf("Serbia", "Montenegro", "Bosnia y Herzegovina", "Eslovenia", "Macedonia del Norte", "Croacia"),
+        "it" to listOf("Serbia", "Montenegro", "Bosnia ed Erzegovina", "Slovenia", "Macedonia del Nord", "Croazia"),
+        "pt" to listOf("Sérvia", "Montenegro", "Bósnia e Herzegovina", "Eslovênia", "Macedônia do Norte", "Croácia"),
+        "ru" to listOf("Сербия", "Черногория", "Босния и Герцеговина", "Словения", "Северная Македония", "Хорватия"),
+        "pl" to listOf("Serbia", "Czarnogóra", "Bośnia i Hercegowina", "Słowenia", "Macedonia Północna", "Chorwacja"),
+        "tr" to listOf("Sırbistan", "Karadağ", "Bosna-Hersek", "Slovenya", "Kuzey Makedonya", "Hırvatistan"),
+    )
+
+    private fun xyuNamesFor(languageTag: String): List<String> {
+        val tag = languageTag.trim().lowercase(Locale.ROOT).replace('_', '-')
+        XYU_NAMES[tag]?.let { return it }
+        return when {
+            tag.startsWith("sr") && tag.contains("cyrl") -> XYU_NAMES.getValue("sr-cyrl")
+            tag.startsWith("sr") -> XYU_NAMES.getValue("sr-latn")
+            else -> XYU_NAMES[tag.substringBefore('-')] ?: XYU_NAMES.getValue("en")
         }
+    }
+
+    fun localizedXyuDisplayName(code: String, languageTag: String = "sr-Latn"): String {
+        val idx = ORDERED_XYU_CODES.indexOf(code.trim().uppercase(Locale.ROOT))
+        if (idx < 0) return ""
+        return xyuNamesFor(languageTag)[idx]
     }
 
     fun localizeCountryLabel(countryName: String, countryCode: String = "", languageTag: String = "sr-Latn"): String {

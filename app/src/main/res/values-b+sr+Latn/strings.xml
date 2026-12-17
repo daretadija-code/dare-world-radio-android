@@ -148,6 +148,11 @@
     <string name="language_sl">Slovenščina</string>
     <string name="language_en">English</string>
     <string name="announce_language_changed">Jezik promenjen na %1$s</string>
+    <string name="language_system">Automatski (jezik telefona)</string>
+    <string name="language_system_desc">Prati jezik telefona. Ako jezik telefona nije podržan, koristi se engleski.</string>
+    <string name="language_system_current">Trenutno se koristi: %1$s</string>
+    <string name="language_manual_hint">Ručno izabran jezik ima prednost nad jezikom telefona. Izaberite Automatski da bi aplikacija ponovo pratila jezik telefona.</string>
+    <string name="language_list_heading">Dostupni jezici</string>
 
     <string name="settings_theme_heading">Kontrast i tema boja</string>
     <string name="theme_system">Sistemska</string>
@@ -453,8 +458,8 @@
     <!-- Kategorisana podešavanja za Android -->
     <string name="settings_cat_general">Opšta podešavanja</string>
     <string name="settings_cat_general_sub">Tema, veličina teksta, izlaz iz aplikacije, Bluetooth</string>
-    <string name="settings_cat_language">Jezik</string>
-    <string name="settings_cat_language_sub">Srpski latinica, Српски ћирилица, Slovenščina, English</string>
+    <string name="settings_cat_language">Jezik aplikacije</string>
+    <string name="settings_cat_language_sub">Automatski (jezik telefona) ili jedan od 15 jezika</string>
     <string name="settings_cat_playback">Reprodukcija</string>
     <string name="settings_cat_playback_sub">Ponovno povezivanje, pozivi, metapodaci, EQ, ALC, snimanje</string>
     <string name="settings_cat_alarm">Alarm</string>
@@ -890,4 +895,34 @@
     <string name="favorites_missing_from_catalog_notice">Pojedine omiljene stanice više nisu u centralnom katalogu, ali ostaju trajno sačuvane u vašim omiljenim stanicama.</string>
     <string name="setting_visual_animations">Animacija audio-ekvilajzera</string>
     <string name="setting_visual_animations_desc">Prikaži diskretni animirani audio-ekvilajzer tokom reprodukcije (automatski se isključuje kada je uključeno smanjenje kretanja u sistemu).</string>
+    <!-- 3.8.5: stream probe and administrator panel results -->
+    <string name="probe_invalid_url">Neispravna adresa strima (mora počinjati sa http:// ili https://).</string>
+    <string name="probe_http_error">Server je vratio HTTP %1$d.</string>
+    <string name="probe_playable">Strim je dostupan i spreman za reprodukciju (%1$s).</string>
+    <string name="probe_not_audio">Server odgovara (HTTP %1$d), ali tip sadržaja (%2$s) možda nije direktan audio strim.</string>
+    <string name="probe_unreachable">Strim trenutno nije dostupan (%1$s).</string>
+    <string name="admin_res_unauthorized">Administratorski pristup zahteva prijavu.</string>
+    <string name="admin_res_edit_failed">Izmena nije uspela.</string>
+    <string name="admin_res_report_updated">%1$s: prijava je izmenjena.</string>
+    <string name="admin_res_comment_failed">Dodavanje komentara nije uspelo.</string>
+    <string name="admin_res_status_failed">Ažuriranje statusa nije uspelo.</string>
+    <string name="admin_res_status_changed">%1$s: status promenjen u %2$s.</string>
+    <string name="admin_res_error">Došlo je do greške.</string>
+    <string name="admin_res_only_admin_remove">Samo ovlašćeni administrator može ukloniti stanicu iz zajedničkog kataloga.</string>
+    <string name="admin_res_only_admin_restore">Samo ovlašćeni administrator može vratiti arhiviranu stanicu.</string>
+    <string name="admin_res_invalid_station">Izabrana stanica nema validan ID.</string>
+    <string name="admin_res_catalog_fetch_failed">Nije moguće učitati zajednički katalog sa servera.</string>
+    <string name="admin_res_station_archived">Radio-stanica „%1$s“ je arhivirana i uklonjena iz zajedničkog kataloga.</string>
+    <string name="admin_res_station_remove_failed">Brisanje stanice iz zajedničkog kataloga nije uspelo.</string>
+    <string name="admin_res_station_restored">Radio-stanica „%1$s“ je uspešno vraćena u zajednički katalog.</string>
+    <string name="admin_res_station_restore_failed">Vraćanje stanice nije uspelo.</string>
+    <string name="admin_res_proposal_edited">Predlog #%1$d (%2$s) je uspešno izmenjen.</string>
+    <string name="admin_res_proposal_edit_failed">Izmena predloga nije uspela.</string>
+    <string name="admin_res_proposal_status_failed">Ažuriranje statusa predloga nije uspelo.</string>
+    <string name="admin_res_proposal_approved">Stanica „%1$s“ je odobrena i dodata u zajednički katalog.</string>
+    <string name="admin_res_proposal_deleted">Predlog #%1$d (%2$s) je označen kao duplikat ili neispravan i uklonjen.</string>
+    <string name="admin_res_proposal_rejected">Predlog #%1$d (%2$s) je odbijen.</string>
+    <string name="admin_res_proposal_error">Greška pri obradi predloga stanice.</string>
+    <string name="admin_res_save_denied">Server je odbio izmenu: potrebna su administratorska prava vlasnika projekta.</string>
+    <string name="admin_res_save_failed">Čuvanje izmene u zajedničkom katalogu nije uspelo.</string>
 </resources>

@@ -108,10 +108,10 @@ class UpdateCheckWorker(
             ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            applicationContext.getString(R.string.update_notification_channel_name),
+            com.dareworldradio.android.ui.localization.AppLocaleResolver.wrap(applicationContext).getString(R.string.update_notification_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = applicationContext.getString(R.string.update_notification_channel_desc)
+            description = com.dareworldradio.android.ui.localization.AppLocaleResolver.wrap(applicationContext).getString(R.string.update_notification_channel_desc)
         }
         manager.createNotificationChannel(channel)
 
@@ -126,11 +126,11 @@ class UpdateCheckWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val title = applicationContext.getString(
+        val title = com.dareworldradio.android.ui.localization.AppLocaleResolver.wrap(applicationContext).getString(
             R.string.update_notification_title,
             release.versionName,
         )
-        val body = applicationContext.getString(
+        val body = com.dareworldradio.android.ui.localization.AppLocaleResolver.wrap(applicationContext).getString(
             R.string.update_notification_body,
             BuildConfig.VERSION_NAME,
             release.versionName,

@@ -56,6 +56,12 @@ data class AlarmRingingState(
  */
 class RadioAlarmService : Service() {
 
+    // 3.8.5: notifications follow the app language (Automatic = phone language, English fallback)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.dareworldradio.android.ui.localization.AppLocaleResolver.wrap(newBase))
+    }
+
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var exoPlayer: ExoPlayer? = null
     private var fallbackRingtone: Ringtone? = null

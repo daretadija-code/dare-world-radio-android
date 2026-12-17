@@ -524,8 +524,8 @@ fun AdminReportsDialog(
                                             editedDraft = if (act == "edit" || act == "approve") draft else null,
                                             adminNote = subAdminNote,
                                         )
-                                        statusText = res.message
-                                        onAnnounce(res.message)
+                                        statusText = res.localizedMessage(context)
+                                        onAnnounce(res.localizedMessage(context))
                                         if (res.success) {
                                             if (act == "approve") {
                                                 val (codec, br) = GitHubSubmissionClient.parseQualityString(draft.streamQuality)
@@ -622,8 +622,8 @@ fun AdminReportsDialog(
                                             editedProposal = edited,
                                             adminNote = adminNote,
                                         )
-                                        statusText = res.message
-                                        onAnnounce(res.message)
+                                        statusText = res.localizedMessage(context)
+                                        onAnnounce(res.localizedMessage(context))
                                         if (res.success) reloadAll()
                                     }
                                 }
@@ -662,8 +662,8 @@ fun AdminReportsDialog(
                                                             verifiedAdminToken = verifiedToken,
                                                             verifiedAdminLogin = verifiedLogin,
                                                         )
-                                                        statusText = res.message
-                                                        onAnnounce(res.message)
+                                                        statusText = res.localizedMessage(context)
+                                                        onAnnounce(res.localizedMessage(context))
                                                         if (res.success) {
                                                             onLocalCatalogChanged(arch.toRadioStation(), null)
                                                             reloadAll()

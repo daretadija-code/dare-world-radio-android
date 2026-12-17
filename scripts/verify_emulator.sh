@@ -33,7 +33,37 @@ if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; the
 fi
 echo "--- Top resumed Activity ---"
 adb shell dumpsys activity top | grep -E "ACTIVITY com.dareworldradio.android|mResumed=" | head -n 10 || true
-echo "=== 1b. Capturing Full HD (1080x1920) real signed Release APK 3.8.4 screenshots ==="
+echo "=== 1a. 3.8.5: clean install on an English (en-US) emulator must show a fully English UI ==="
+EMU_LOCALE=$(adb shell getprop persist.sys.locale | tr -d '\r' || true)
+[ -z "$EMU_LOCALE" ] && EMU_LOCALE=$(adb shell getprop ro.product.locale | tr -d '\r' || true)
+echo "Emulator locale: ${EMU_LOCALE:-unknown}"
+UI_DUMP_OK=0
+for attempt in 1 2 3; do
+  if adb shell uiautomator dump /sdcard/dwr_ui.xml >/dev/null 2>&1; then
+    adb shell cat /sdcard/dwr_ui.xml > release-out/clean-install-ui.xml 2>/dev/null || true
+    if [ -s release-out/clean-install-ui.xml ]; then UI_DUMP_OK=1; break; fi
+  fi
+  sleep 3
+done
+if [ "$UI_DUMP_OK" = "1" ]; then
+  case "$EMU_LOCALE" in
+    en*|"")
+      if grep -q 'Podešavanja\|Omiljene\|Pretraga' release-out/clean-install-ui.xml; then
+        echo "ERROR: Serbian UI text found after clean install on an English emulator!"
+        exit 1
+      fi
+      if ! grep -q 'Settings' release-out/clean-install-ui.xml; then
+        echo "ERROR: English 'Settings' tab not found after clean install on an English emulator!"
+        exit 1
+      fi
+      echo "OK: clean install follows the English phone language."
+      ;;
+    *) echo "Emulator is not English (${EMU_LOCALE}); skipping English UI assertion." ;;
+  esac
+else
+  echo "WARNING: uiautomator dump unavailable; language assertion is covered by instrumented tests."
+fi
+echo "=== 1b. Capturing Full HD (1080x1920) real signed Release APK 3.8.5 screenshots ==="
 mkdir -p release-out/android-screenshots
 adb shell wm size 1080x1920 || true
 adb shell wm density 420 || true
@@ -113,7 +143,7 @@ if ! gradle connectedDebugAndroidTest --stacktrace; then
   adb logcat -d -s BundledCatalogInstaller:E RadioViewModel:E AndroidRuntime:E TestRunner:I || true
   exit 1
 fi
-echo "=== 4. Collecting real Android 3.8.4 emulator screenshots ==="
+echo "=== 4. Collecting real Android 3.8.5 emulator screenshots ==="
 mkdir -p release-out/android-screenshots
 adb pull /sdcard/Android/data/com.dareworldradio.android/files/dwr_shots/. release-out/android-screenshots/ || true
 ls -lh release-out/android-screenshots/ || true

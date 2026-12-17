@@ -115,9 +115,20 @@ data class AdminAuthResult(
 
 data class AdminActionResult(
     val success: Boolean,
+    /** English technical message (logs/tests). The UI shows [localizedMessage]. */
     val message: String,
     val errorDetail: String = "",
-)
+    /** 3.8.5: string resource shown to the user in the current app language (0 = use [message]). */
+    val messageRes: Int = 0,
+    val messageArgs: List<Any> = emptyList(),
+) {
+    fun localizedMessage(context: android.content.Context): String =
+        if (messageRes != 0) {
+            runCatching { context.getString(messageRes, *messageArgs.toTypedArray()) }.getOrDefault(message)
+        } else {
+            message
+        }
+}
 
 data class HttpSimpleResponse(
     val statusCode: Int,
@@ -501,7 +512,7 @@ object StationProblemReportClient {
         httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = ::defaultHttpRequest,
     ): AdminActionResult = withContext(Dispatchers.IO) {
         if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
-            return@withContext AdminActionResult(false, "Unauthorized", "Admin authentication required")
+            return@withContext AdminActionResult(false, "Unauthorized", "Admin authentication required", messageRes = com.dareworldradio.android.R.string.admin_res_unauthorized)
         }
         val baseUrl = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/issues/${report.issueNumber}"
         runCatching {
@@ -509,11 +520,11 @@ object StationProblemReportClient {
                 val patchBody = JSONObject().put("body", buildIssueMarkdownBody(editedProposal)).toString()
                 val patchResp = httpExecutor("PATCH", baseUrl, verifiedAdminToken, patchBody)
                 if (patchResp.statusCode !in 200..299) {
-                    return@runCatching AdminActionResult(false, "Edit failed", "HTTP ${patchResp.statusCode}")
+                    return@runCatching AdminActionResult(false, "Edit failed", "HTTP ${patchResp.statusCode}", messageRes = com.dareworldradio.android.R.string.admin_res_edit_failed)
                 }
             }
             if (action.equals("edit", ignoreCase = true)) {
-                return@runCatching AdminActionResult(true, "${report.reportId}: proposal updated.")
+                return@runCatching AdminActionResult(true, "${report.reportId}: proposal updated.", messageRes = com.dareworldradio.android.R.string.admin_res_report_updated, messageArgs = listOf(report.reportId))
             }
             if (adminNote.isNotBlank()) {
                 val noteBody = JSONObject()
@@ -521,7 +532,7 @@ object StationProblemReportClient {
                     .toString()
                 val noteResp = httpExecutor("POST", "$baseUrl/comments", verifiedAdminToken, noteBody)
                 if (noteResp.statusCode !in 200..299) {
-                    return@runCatching AdminActionResult(false, "Comment failed", "HTTP ${noteResp.statusCode}")
+                    return@runCatching AdminActionResult(false, "Comment failed", "HTTP ${noteResp.statusCode}", messageRes = com.dareworldradio.android.R.string.admin_res_comment_failed)
                 }
             }
             val nextLabels = report.labels
@@ -538,11 +549,11 @@ object StationProblemReportClient {
                 .toString()
             val updResp = httpExecutor("PATCH", baseUrl, verifiedAdminToken, updBody)
             if (updResp.statusCode !in 200..299) {
-                return@runCatching AdminActionResult(false, "Status update failed", "HTTP ${updResp.statusCode}")
+                return@runCatching AdminActionResult(false, "Status update failed", "HTTP ${updResp.statusCode}", messageRes = com.dareworldradio.android.R.string.admin_res_status_failed)
             }
-            AdminActionResult(true, "${report.reportId}: status -> $action")
+            AdminActionResult(true, "${report.reportId}: status -> $action", messageRes = com.dareworldradio.android.R.string.admin_res_status_changed, messageArgs = listOf(report.reportId, action))
         }.getOrElse { ex ->
-            AdminActionResult(false, "Error", ex.message.orEmpty())
+            AdminActionResult(false, "Error", ex.message.orEmpty(), messageRes = com.dareworldradio.android.R.string.admin_res_error)
         }
     }
 
@@ -715,18 +726,19 @@ object StationProblemReportClient {
         if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
             return@withContext AdminActionResult(
                 false,
-                "Samo ovlašćeni administrator može ukloniti stanicu iz zajedničkog kataloga.",
+                "Only an authorized administrator can remove a station from the shared catalog.",
                 "Unauthorized",
+                messageRes = com.dareworldradio.android.R.string.admin_res_only_admin_remove,
             )
         }
         if (station.stationUuid.isBlank()) {
-            return@withContext AdminActionResult(false, "Izabrana stanica nema validan ID.", "InvalidStation")
+            return@withContext AdminActionResult(false, "The selected station does not have a valid ID.", "InvalidStation", messageRes = com.dareworldradio.android.R.string.admin_res_invalid_station)
         }
 
         runCatching {
             val (rawJson, sha) = fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, verifiedAdminToken, httpExecutor)
             if (rawJson.isNullOrBlank() || sha.isNullOrBlank()) {
-                return@runCatching AdminActionResult(false, "Nije moguće učitati zajednički katalog sa servera.", "FetchFailed")
+                return@runCatching AdminActionResult(false, "Could not load the shared catalog from the server.", "FetchFailed", messageRes = com.dareworldradio.android.R.string.admin_res_catalog_fetch_failed)
             }
 
             val root = JSONObject(rawJson)
@@ -818,9 +830,9 @@ object StationProblemReportClient {
                 httpExecutor,
             )
 
-            AdminActionResult(true, "Radio-stanica „${station.name}“ je arhivirana i uklonjena iz zajedničkog kataloga.")
+            AdminActionResult(true, "Radio station \"${station.name}\" archived and removed from the shared catalog.", messageRes = com.dareworldradio.android.R.string.admin_res_station_archived, messageArgs = listOf(station.name))
         }.getOrElse { ex ->
-            AdminActionResult(false, "Brisanje stanice iz zajedničkog kataloga nije uspelo.", ex.message.orEmpty())
+            AdminActionResult(false, "Removing the station from the shared catalog failed.", ex.message.orEmpty(), messageRes = com.dareworldradio.android.R.string.admin_res_station_remove_failed)
         }
     }
 
@@ -836,14 +848,15 @@ object StationProblemReportClient {
         if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
             return@withContext AdminActionResult(
                 false,
-                "Samo ovlašćeni administrator može vratiti arhiviranu stanicu.",
+                "Only an authorized administrator can restore an archived station.",
                 "Unauthorized",
+                messageRes = com.dareworldradio.android.R.string.admin_res_only_admin_restore,
             )
         }
         runCatching {
             val (rawJson, sha) = fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, verifiedAdminToken, httpExecutor)
             if (rawJson.isNullOrBlank() || sha.isNullOrBlank()) {
-                return@runCatching AdminActionResult(false, "Nije moguće učitati zajednički katalog sa servera.", "FetchFailed")
+                return@runCatching AdminActionResult(false, "Could not load the shared catalog from the server.", "FetchFailed", messageRes = com.dareworldradio.android.R.string.admin_res_catalog_fetch_failed)
             }
 
             val root = JSONObject(rawJson)
@@ -930,9 +943,9 @@ object StationProblemReportClient {
                 httpExecutor,
             )
 
-            AdminActionResult(true, "Radio-stanica „${archived.name}“ je uspešno vraćena u zajednički katalog.")
+            AdminActionResult(true, "Radio station \"${archived.name}\" restored to the shared catalog.", messageRes = com.dareworldradio.android.R.string.admin_res_station_restored, messageArgs = listOf(archived.name))
         }.getOrElse { ex ->
-            AdminActionResult(false, "Vraćanje stanice nije uspelo.", ex.message.orEmpty())
+            AdminActionResult(false, "Restoring the station failed.", ex.message.orEmpty(), messageRes = com.dareworldradio.android.R.string.admin_res_station_restore_failed)
         }
     }
 
@@ -949,7 +962,7 @@ object StationProblemReportClient {
         httpExecutor: (method: String, url: String, token: String?, jsonBody: String?) -> HttpSimpleResponse = ::defaultHttpRequest,
     ): AdminActionResult = withContext(Dispatchers.IO) {
         if (verifiedAdminToken.isBlank() || !verifiedAdminLogin.equals(REPO_OWNER, ignoreCase = true)) {
-            return@withContext AdminActionResult(false, "Administratorski pristup zahteva prijavu.", "Unauthorized")
+            return@withContext AdminActionResult(false, "Administrator access requires sign-in.", "Unauthorized", messageRes = com.dareworldradio.android.R.string.admin_res_unauthorized)
         }
         val issueUrl = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/issues/${submission.issueNumber}"
         val name = (editedDraft?.name ?: submission.stationName).trim()
@@ -964,17 +977,17 @@ object StationProblemReportClient {
                 val body = GitHubSubmissionClient.buildIssueMarkdownBody(editedDraft, submission.platform)
                 val patchResp = httpExecutor("PATCH", issueUrl, verifiedAdminToken, JSONObject().put("body", body).toString())
                 if (patchResp.statusCode !in 200..299) {
-                    return@runCatching AdminActionResult(false, "Izmena predloga nije uspela.", "HTTP ${patchResp.statusCode}")
+                    return@runCatching AdminActionResult(false, "Editing the proposal failed.", "HTTP ${patchResp.statusCode}", messageRes = com.dareworldradio.android.R.string.admin_res_proposal_edit_failed)
                 }
             }
             if (action.equals("edit", ignoreCase = true)) {
-                return@runCatching AdminActionResult(true, "Predlog #${submission.issueNumber} ($name) je uspešno izmenjen.")
+                return@runCatching AdminActionResult(true, "Proposal #${submission.issueNumber} ($name) updated.", messageRes = com.dareworldradio.android.R.string.admin_res_proposal_edited, messageArgs = listOf(submission.issueNumber, name))
             }
 
             if (action.equals("approve", ignoreCase = true)) {
                 val (rawJson, sha) = fetchGitHubFileContent(CURATED_CATALOG_CONTENTS_API_URL, verifiedAdminToken, httpExecutor)
                 if (rawJson.isNullOrBlank() || sha.isNullOrBlank()) {
-                    return@runCatching AdminActionResult(false, "Nije moguće učitati zajednički katalog sa servera.", "FetchFailed")
+                    return@runCatching AdminActionResult(false, "Could not load the shared catalog from the server.", "FetchFailed", messageRes = com.dareworldradio.android.R.string.admin_res_catalog_fetch_failed)
                 }
                 val root = JSONObject(rawJson)
                 val nowUtc = utcNowIso()
@@ -1055,17 +1068,20 @@ object StationProblemReportClient {
                 JSONObject().put("labels", JSONArray(nextLabels)).put("state", "closed").toString(),
             )
             if (updResp.statusCode !in 200..299) {
-                return@runCatching AdminActionResult(false, "Ažuriranje statusa predloga nije uspelo.", "HTTP ${updResp.statusCode}")
+                return@runCatching AdminActionResult(false, "Updating the proposal status failed.", "HTTP ${updResp.statusCode}", messageRes = com.dareworldradio.android.R.string.admin_res_proposal_status_failed)
             }
 
-            val okMsg = when (action.lowercase(Locale.ROOT)) {
-                "approve" -> "Stanica „$name“ je odobrena i dodata u zajednički katalog."
-                "delete" -> "Predlog #${submission.issueNumber} ($name) je označen kao duplikat/neispravan i uklonjen."
-                else -> "Predlog #${submission.issueNumber} ($name) je odbijen."
+            val okResult = when (action.lowercase(Locale.ROOT)) {
+                "approve" -> AdminActionResult(true, "Station \"$name\" approved and added to the shared catalog.",
+                    messageRes = com.dareworldradio.android.R.string.admin_res_proposal_approved, messageArgs = listOf(name))
+                "delete" -> AdminActionResult(true, "Proposal #${submission.issueNumber} ($name) marked as duplicate/invalid and removed.",
+                    messageRes = com.dareworldradio.android.R.string.admin_res_proposal_deleted, messageArgs = listOf(submission.issueNumber, name))
+                else -> AdminActionResult(true, "Proposal #${submission.issueNumber} ($name) rejected.",
+                    messageRes = com.dareworldradio.android.R.string.admin_res_proposal_rejected, messageArgs = listOf(submission.issueNumber, name))
             }
-            AdminActionResult(true, okMsg)
+            okResult
         }.getOrElse { ex ->
-            AdminActionResult(false, "Greška pri obradi predloga stanice.", ex.message.orEmpty())
+            AdminActionResult(false, "Error while processing the station proposal.", ex.message.orEmpty(), messageRes = com.dareworldradio.android.R.string.admin_res_proposal_error)
         }
     }
 
@@ -1099,12 +1115,16 @@ object StationProblemReportClient {
         }
         val resp = httpExecutor("PUT", apiUrl, token, payload.toString())
         if (resp.statusCode !in 200..299) {
-            val msg = if (resp.statusCode == 401 || resp.statusCode == 403) {
-                "Server je odbio izmenu: potrebna su administratorska prava vlasnika projekta."
+            val denied = resp.statusCode == 401 || resp.statusCode == 403
+            val msg = if (denied) {
+                "The server rejected the change: project owner administrator rights are required."
             } else {
-                "Čuvanje izmene u zajedničkom katalogu nije uspelo."
+                "Saving the change to the shared catalog failed."
             }
-            return AdminActionResult(false, msg, "HTTP ${resp.statusCode}")
+            return AdminActionResult(
+                false, msg, "HTTP ${resp.statusCode}",
+                messageRes = if (denied) com.dareworldradio.android.R.string.admin_res_save_denied else com.dareworldradio.android.R.string.admin_res_save_failed,
+            )
         }
         return AdminActionResult(true, "OK")
     }

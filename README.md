@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.4 (Android)
+# Dare World Radio 3.8.5 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.4 (`versionCode = 30804`, usklađeno sa Windows verzijom `3.8.4`)  
+**Verzija:** 3.8.5 (`versionCode = 30805`, samo Android izdanje; Windows verzija ostaje nepromenjena)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -9,6 +9,14 @@
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
+
+## Novine u verziji 3.8.5 / What's new in 3.8.5
+
+- **Automatski jezik prema telefonu / Automatic phone language:** pri prvom pokretanju aplikacija prikazuje ceo interfejs na jeziku Android telefona. Ako jezik telefona nije podržan, koristi se **engleski** (srpski se više ne nameće automatski). On first launch the whole UI follows the phone language; **English** is the fallback.
+- **15 jezika / 15 languages:** English, Srpski (latinica), Српски (ћирилица), Hrvatski, Bosanski, Македонски, Slovenščina, Deutsch, Français, Español, Italiano, Português, Русский, Polski, Türkçe.
+- **Podešavanja → Jezik aplikacije / Settings → App language:** opcija *Automatski (jezik telefona)* je podrazumevana; ručno izabran jezik ima prednost i ostaje sačuvan nakon ponovnog pokretanja, ažuriranja i restarta telefona. Na Androidu 13+ podržan je i sistemski izbor jezika aplikacije (`locales_config.xml`).
+- **Bez zaostalog srpskog teksta u engleskoj verziji:** provera strima, administratorske poruke, množina (CLDR pravila za svih 15 jezika), nazivi Ex-YU država, obaveštenja snimanja, alarma i ažuriranja prate jezik aplikacije. Nazivi radio-stanica, adrese i nazivi emisija se ne prevode.
+- **TalkBack:** svi prevodi uključuju opise za čitač ekrana; nazivi jezika se izgovaraju odgovarajućim glasom (`LocaleSpan`), a izbor jezika je pristupačna grupa radio-dugmadi sa stanjem *izabrano/nije izabrano*.
 
 ## Novine u verziji 3.8.4
 

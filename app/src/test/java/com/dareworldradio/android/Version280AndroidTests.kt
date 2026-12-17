@@ -124,7 +124,8 @@ class Version280AndroidTests {
     @Test
     fun slovenianLanguageCatalogScopeAndEqualizerPresetsResolveCleanly() {
         assertEquals(AppLanguage.SL, AppLanguage.fromTag("sl"))
-        assertEquals(AppLanguage.SR_LATN, AppLanguage.fromTag("unknown"))
+        // 3.8.5: unknown/missing preference means Automatic (phone language), never forced Serbian
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("unknown"))
         assertEquals(CatalogScope.DOMESTIC_ONLY, CatalogScope.fromName("DOMESTIC_ONLY"))
         assertEquals(CatalogScope.WORLD_ONLY, CatalogScope.fromName("world_only"))
         assertEquals(RecordingMode.SPLIT_BY_TRACK, RecordingMode.fromName("SPLIT_BY_TRACK"))

@@ -42,6 +42,7 @@ import com.dareworldradio.android.R
 import com.dareworldradio.android.data.remote.GitHubSubmissionClient
 import com.dareworldradio.android.data.remote.StationSubmissionDraft
 import com.dareworldradio.android.data.remote.StreamProbeAnalysis
+import com.dareworldradio.android.data.remote.StreamProbeKind
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
@@ -124,7 +125,7 @@ fun SubmitStationDialog(
                 isBusy = false
                 lastProbe = probe
                 duplicateStation = existing
-                val lines = mutableListOf(probe.detail)
+                val lines = mutableListOf(localizedProbeText(context, probe))
                 if (probe.isReachable && probe.detectedQualityDisplay.isNotBlank() && quality.isBlank()) {
                     quality = probe.detectedQualityDisplay
                     lines.add(msgQualityDetectedTemplate.replace("%1\$s", probe.detectedQualityDisplay))
@@ -139,9 +140,9 @@ fun SubmitStationDialog(
                     onSubmittedAnnouncement(dupMsg)
                 } else {
                     lines.add(msgNoDuplicate)
-                    statusMessage = probe.detail
+                    statusMessage = localizedProbeText(context, probe)
                     isError = !probe.isReachable
-                    onSubmittedAnnouncement(probe.detail)
+                    onSubmittedAnnouncement(localizedProbeText(context, probe))
                 }
                 checkSummary = lines.joinToString("\n")
             }
@@ -153,10 +154,10 @@ fun SubmitStationDialog(
                 if (probe.isReachable && probe.detectedQualityDisplay.isNotBlank() && quality.isBlank()) {
                     quality = probe.detectedQualityDisplay
                 }
-                checkSummary = probe.detail
-                statusMessage = probe.detail
+                checkSummary = localizedProbeText(context, probe)
+                statusMessage = localizedProbeText(context, probe)
                 isError = !probe.isReachable
-                onSubmittedAnnouncement(probe.detail)
+                onSubmittedAnnouncement(localizedProbeText(context, probe))
             }
         }
     }
@@ -432,4 +433,13 @@ fun SubmitStationDialog(
             }
         },
     )
+}
+
+/** 3.8.5: stream check result in the current app language (never hardcoded Serbian). */
+internal fun localizedProbeText(context: android.content.Context, probe: StreamProbeAnalysis): String = when (probe.kind) {
+    StreamProbeKind.INVALID_URL -> context.getString(R.string.probe_invalid_url)
+    StreamProbeKind.HTTP_ERROR -> context.getString(R.string.probe_http_error, probe.httpCode)
+    StreamProbeKind.PLAYABLE -> context.getString(R.string.probe_playable, probe.detectedQualityDisplay)
+    StreamProbeKind.NOT_AUDIO -> context.getString(R.string.probe_not_audio, probe.httpCode, probe.contentType.ifBlank { "?" })
+    StreamProbeKind.UNREACHABLE -> context.getString(R.string.probe_unreachable, probe.errorText.ifBlank { "?" })
 }

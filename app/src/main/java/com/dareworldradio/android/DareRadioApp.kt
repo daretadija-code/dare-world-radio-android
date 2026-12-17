@@ -73,6 +73,8 @@ class DareRadioApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        // 3.8.5: load the persisted language choice (Automatic by default) before anything else.
+        com.dareworldradio.android.ui.localization.AppLocaleResolver.init(this)
         container = AppContainer(this)
     }
 

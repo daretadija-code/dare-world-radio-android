@@ -39,3 +39,16 @@ Ova lista služi za praktičnu proveru aplikacije **Dare World Radio 2.6.1 (Andr
 - [ ] Isprobati teme (**Svetla**, **Tamna**, **Visoki kontrast**) i uvećanje teksta do **150%**.
 - [ ] Isprobati **Izvezi omiljene (JSON)** i **Uvezi omiljene (JSON)** i proveriti da li se čuva `station_uuid`.
 - [ ] Isprobati **Proveri ažuriranje kataloga (SHA-256)** i proveriti da omiljene stanice i podešavanja ostaju netaknuti.
+
+## 3.8.5 – Jezik aplikacije i međunarodna lokalizacija (TalkBack)
+- [ ] **Čista instalacija, telefon na engleskom (en-US):** ceo interfejs je na engleskom (Catalog, Search, Favorites, Recent, Settings), bez ijedne srpske reči.
+- [ ] **Čista instalacija, telefon na nemačkom / francuskom / španskom / italijanskom / portugalskom / ruskom / poljskom / turskom / hrvatskom / bosanskom / makedonskom / slovenačkom:** interfejs je na tom jeziku.
+- [ ] **Čista instalacija, telefon na srpskom (latinica sr-Latn ili ćirilica sr):** interfejs je na srpskom u odgovarajućem pismu.
+- [ ] **Čista instalacija, nepodržan jezik (npr. japanski, arapski, holandski):** interfejs je na **engleskom**.
+- [ ] **Podešavanja → Jezik aplikacije:** TalkBack čita „Automatski (jezik telefona), izabrano, radio-dugme“ i opis sa trenutno korišćenim jezikom; svih 15 jezika je u jednoj grupi radio-dugmadi, a nazivi jezika se izgovaraju odgovarajućim glasom.
+- [ ] **Ručni izbor (npr. Deutsch):** interfejs se odmah menja, TalkBack najavljuje promenu na novom jeziku; izbor ostaje posle zatvaranja aplikacije, restarta telefona i ažuriranja aplikacije.
+- [ ] **Povratak na „Automatski“:** aplikacija ponovo prati jezik telefona.
+- [ ] **Promena jezika telefona dok je aktivan „Automatski“:** po povratku u aplikaciju interfejs je na novom jeziku, bez ponovne instalacije.
+- [ ] **Android 13+:** Podešavanja telefona → Aplikacije → Dare World Radio → Jezik: izbor jezika radi dok je u aplikaciji aktivan „Automatski“.
+- [ ] Obaveštenja snimanja, alarma i dostupnog ažuriranja su na jeziku aplikacije.
+- [ ] Nazivi radio-stanica, URL adrese i nazivi emisija ostaju u originalu.

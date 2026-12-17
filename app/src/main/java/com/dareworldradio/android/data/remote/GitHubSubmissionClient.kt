@@ -72,7 +72,14 @@ data class StreamProbeAnalysis(
     val detectedBitrate: Int,
     val detectedQualityDisplay: String,
     val detail: String,
+    /** 3.8.5: language-neutral result kind, localized in the UI (see SubmitStationDialog). */
+    val kind: StreamProbeKind = StreamProbeKind.UNREACHABLE,
+    val httpCode: Int = 0,
+    val contentType: String = "",
+    val errorText: String = "",
 )
+
+enum class StreamProbeKind { INVALID_URL, HTTP_ERROR, PLAYABLE, NOT_AUDIO, UNREACHABLE }
 
 data class ProposalSubmitResult(
     val success: Boolean,
@@ -311,7 +318,8 @@ object GitHubSubmissionClient {
                 detectedCodec = "",
                 detectedBitrate = 0,
                 detectedQualityDisplay = "",
-                detail = "Neispravna adresa strima (mora počinjati sa http:// ili https://).",
+                detail = "Invalid stream address (it must start with http:// or https://).",
+                kind = StreamProbeKind.INVALID_URL,
             )
         }
         var conn: HttpURLConnection? = null
@@ -332,7 +340,9 @@ object GitHubSubmissionClient {
                     detectedCodec = "",
                     detectedBitrate = 0,
                     detectedQualityDisplay = "",
-                    detail = "Server je vratio HTTP $code.",
+                    detail = "The server returned HTTP $code.",
+                    kind = StreamProbeKind.HTTP_ERROR,
+                    httpCode = code,
                 )
             }
             val contentType = conn.contentType.orEmpty().lowercase(Locale.ROOT)
@@ -362,9 +372,9 @@ object GitHubSubmissionClient {
 
             val qualityDisplay = if (bitrate > 0) "$codec $bitrate kbps" else codec
             val detail = if (looksPlayable) {
-                "Strim je dostupan i spreman za reprodukciju ($qualityDisplay)."
+                "The stream is available and ready to play ($qualityDisplay)."
             } else {
-                "Server odgovara (HTTP $code), ali tip sadržaja ($contentType) možda nije direktan audio strim."
+                "The server responds (HTTP $code), but the content type ($contentType) may not be a direct audio stream."
             }
             StreamProbeAnalysis(
                 isReachable = true,
@@ -373,6 +383,9 @@ object GitHubSubmissionClient {
                 detectedBitrate = bitrate,
                 detectedQualityDisplay = qualityDisplay,
                 detail = detail,
+                kind = if (looksPlayable) StreamProbeKind.PLAYABLE else StreamProbeKind.NOT_AUDIO,
+                httpCode = code,
+                contentType = contentType,
             )
         } catch (err: Throwable) {
             StreamProbeAnalysis(
@@ -381,7 +394,9 @@ object GitHubSubmissionClient {
                 detectedCodec = "",
                 detectedBitrate = 0,
                 detectedQualityDisplay = "",
-                detail = "Strim trenutno nije dostupan (${err.localizedMessage ?: err.javaClass.simpleName}).",
+                detail = "The stream is currently unavailable (${err.localizedMessage ?: err.javaClass.simpleName}).",
+                kind = StreamProbeKind.UNREACHABLE,
+                errorText = err.localizedMessage ?: err.javaClass.simpleName,
             )
         } finally {
             runCatching { conn?.disconnect() }

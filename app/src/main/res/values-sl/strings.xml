@@ -142,12 +142,17 @@
 
     <!-- Settings -->
     <string name="settings_heading">Nastavitve</string>
-    <string name="settings_language_heading">Jezik</string>
+    <string name="settings_language_heading">Jezik aplikacije</string>
     <string name="language_sr_latn">Srpski (latinica)</string>
     <string name="language_sr_cyrl">Српски (ћирилица)</string>
     <string name="language_sl">Slovenščina</string>
     <string name="language_en">English</string>
     <string name="announce_language_changed">Jezik spremenjen v %1$s</string>
+    <string name="language_system">Samodejno (jezik telefona)</string>
+    <string name="language_system_desc">Sledi jeziku telefona. Če jezik telefona ni podprt, se uporabi angleščina.</string>
+    <string name="language_system_current">Trenutno v uporabi: %1$s</string>
+    <string name="language_manual_hint">Ročno izbran jezik ima prednost pred jezikom telefona. Izberite Samodejno, da bo aplikacija znova sledila jeziku telefona.</string>
+    <string name="language_list_heading">Razpoložljivi jeziki</string>
 
     <string name="settings_theme_heading">Kontrast in barvna tema</string>
     <string name="theme_system">Sistemska</string>
@@ -453,8 +458,8 @@
     <!-- Kategorizirane nastavitve za Android -->
     <string name="settings_cat_general">Splošne nastavitve</string>
     <string name="settings_cat_general_sub">Tema, velikost besedila, izhod iz aplikacije, Bluetooth</string>
-    <string name="settings_cat_language">Jezik</string>
-    <string name="settings_cat_language_sub">Srpski latinica, Српски ћирилица, Slovenščina, English</string>
+    <string name="settings_cat_language">Jezik aplikacije</string>
+    <string name="settings_cat_language_sub">Samodejno (jezik telefona) ali eden od 15 jezikov</string>
     <string name="settings_cat_playback">Predvajanje</string>
     <string name="settings_cat_playback_sub">Ponovna povezava, klici, metapodatki, EQ, ALC, snemanje</string>
     <string name="settings_cat_alarm">Budilka</string>
@@ -890,4 +895,34 @@
     <string name="favorites_missing_from_catalog_notice">Nekatere priljubljene postaje niso več v osrednjem katalogu, vendar ostajajo varno shranjene med priljubljenimi.</string>
     <string name="setting_visual_animations">Animacija zvočnega izenačevalnika</string>
     <string name="setting_visual_animations_desc">Prikaži diskreten animiran zvočni izenačevalnik med predvajanjem (samodejno onemogočeno pri zmanjšanem gibanju v sistemu).</string>
+    <!-- 3.8.5: stream probe and administrator panel results -->
+    <string name="probe_invalid_url">Neveljaven naslov toka (začeti se mora s http:// ali https://).</string>
+    <string name="probe_http_error">Strežnik je vrnil HTTP %1$d.</string>
+    <string name="probe_playable">Tok je dosegljiv in pripravljen za predvajanje (%1$s).</string>
+    <string name="probe_not_audio">Strežnik se odziva (HTTP %1$d), vendar vrsta vsebine (%2$s) morda ni neposreden zvočni tok.</string>
+    <string name="probe_unreachable">Tok trenutno ni dosegljiv (%1$s).</string>
+    <string name="admin_res_unauthorized">Skrbniški dostop zahteva prijavo.</string>
+    <string name="admin_res_edit_failed">Urejanje ni uspelo.</string>
+    <string name="admin_res_report_updated">%1$s: prijava je posodobljena.</string>
+    <string name="admin_res_comment_failed">Dodajanje komentarja ni uspelo.</string>
+    <string name="admin_res_status_failed">Posodobitev stanja ni uspela.</string>
+    <string name="admin_res_status_changed">%1$s: stanje spremenjeno v %2$s.</string>
+    <string name="admin_res_error">Prišlo je do napake.</string>
+    <string name="admin_res_only_admin_remove">Samo pooblaščeni skrbnik lahko odstrani postajo iz skupnega kataloga.</string>
+    <string name="admin_res_only_admin_restore">Samo pooblaščeni skrbnik lahko obnovi arhivirano postajo.</string>
+    <string name="admin_res_invalid_station">Izbrana postaja nima veljavnega ID-ja.</string>
+    <string name="admin_res_catalog_fetch_failed">Skupnega kataloga ni bilo mogoče naložiti s strežnika.</string>
+    <string name="admin_res_station_archived">Radijska postaja »%1$s« je arhivirana in odstranjena iz skupnega kataloga.</string>
+    <string name="admin_res_station_remove_failed">Odstranitev postaje iz skupnega kataloga ni uspela.</string>
+    <string name="admin_res_station_restored">Radijska postaja »%1$s« je obnovljena v skupnem katalogu.</string>
+    <string name="admin_res_station_restore_failed">Obnovitev postaje ni uspela.</string>
+    <string name="admin_res_proposal_edited">Predlog #%1$d (%2$s) je posodobljen.</string>
+    <string name="admin_res_proposal_edit_failed">Urejanje predloga ni uspelo.</string>
+    <string name="admin_res_proposal_status_failed">Posodobitev stanja predloga ni uspela.</string>
+    <string name="admin_res_proposal_approved">Postaja »%1$s« je odobrena in dodana v skupni katalog.</string>
+    <string name="admin_res_proposal_deleted">Predlog #%1$d (%2$s) je označen kot dvojnik ali neveljaven in odstranjen.</string>
+    <string name="admin_res_proposal_rejected">Predlog #%1$d (%2$s) je zavrnjen.</string>
+    <string name="admin_res_proposal_error">Napaka pri obdelavi predloga postaje.</string>
+    <string name="admin_res_save_denied">Strežnik je zavrnil spremembo: potrebne so skrbniške pravice lastnika projekta.</string>
+    <string name="admin_res_save_failed">Shranjevanje spremembe v skupni katalog ni uspelo.</string>
 </resources>

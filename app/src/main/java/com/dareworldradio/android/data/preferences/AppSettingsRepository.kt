@@ -29,6 +29,7 @@ import com.dareworldradio.android.domain.model.RecordingFormat
 import com.dareworldradio.android.domain.model.RecordingMode
 import com.dareworldradio.android.domain.model.RecordingQuality
 import com.dareworldradio.android.domain.model.TextScaleOption
+import com.dareworldradio.android.ui.localization.AppLocaleResolver
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -108,8 +109,11 @@ class AppSettingsRepository(private val context: Context) {
             latestExitBehavior = exitBehavior
             val tenBands = parseTenBands(prefs[Keys.EQUALIZER_10_BANDS], prefs[Keys.EQUALIZER_CUSTOM_BANDS])
             val profiles = CustomEqualizerProfile.decodeListFromJson(prefs[Keys.CUSTOM_EQ_PROFILES_JSON])
+            val language = AppLanguage.fromTag(prefs[Keys.LANGUAGE])
+            // Keep the synchronous mirror (used by services/notifications) aligned with DataStore.
+            AppLocaleResolver.rememberSelection(context, language)
             AppSettings(
-                language = AppLanguage.fromTag(prefs[Keys.LANGUAGE]),
+                language = language,
                 themeMode = prefs[Keys.THEME_MODE]
                     ?.let { name -> AppThemeMode.entries.firstOrNull { it.name == name } }
                     ?: AppThemeMode.SYSTEM,
@@ -379,6 +383,7 @@ class AppSettingsRepository(private val context: Context) {
     }
 
     suspend fun setLanguage(language: AppLanguage) {
+        AppLocaleResolver.rememberSelection(context, language)
         context.settingsDataStore.edit { it[Keys.LANGUAGE] = language.tag }
     }
 

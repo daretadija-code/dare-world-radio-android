@@ -5,6 +5,7 @@
 
 package com.dareworldradio.android.ui
 
+import com.dareworldradio.android.ui.localization.effectiveTag
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
@@ -186,6 +187,12 @@ fun DareRadioRootScreen(
     onConsumeIncomingImport: () -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    // Phone language may change while Automatic is active (Activity is recreated, ViewModel survives).
+    val effectiveLanguageTag = settings.language.effectiveTag()
+    androidx.compose.runtime.LaunchedEffect(effectiveLanguageTag) {
+        viewModel.refreshLocalizedCatalogLabels(effectiveLanguageTag)
+    }
 
     ProvideAppLocale(language = settings.language) {
         DareWorldRadioTheme(
@@ -1094,7 +1101,7 @@ private fun DareRadioScaffoldContent(
                 AppDestination.HOME -> HomeCatalogSection(
                     uiState = uiState,
                     catalogScope = settings.catalogScope,
-                    languageTag = settings.language.tag,
+                    languageTag = settings.language.effectiveTag(),
                     latestRelease = latestReleaseRecord,
                     currentPlayingUuid = currentPlayingUuid,
                     currentPlaybackStatus = currentPlaybackStatus,
@@ -1292,9 +1299,15 @@ private fun DareRadioScaffoldContent(
                     submissionsError = uiState.submissionsError,
                     onSelectLanguage = { lang, label ->
                         val targetContext = createLocalizedContextFor(context, lang)
+                        // Announce in the NEW language; "Automatic" is re-read in that language too.
+                        val announcedLabel = if (lang.isSystem) {
+                            targetContext.getString(R.string.language_system)
+                        } else {
+                            label
+                        }
                         viewModel.setLanguage(
                             lang,
-                            targetContext.getString(R.string.announce_language_changed, label),
+                            targetContext.getString(R.string.announce_language_changed, announcedLabel),
                         )
                     },
                     onSelectCatalogScope = { scope, label ->
@@ -2220,7 +2233,7 @@ private fun DareRadioScaffoldContent(
 }
 
 private fun createLocalizedContextFor(context: Context, language: AppLanguage): Context {
-    val locale = Locale.forLanguageTag(language.tag)
+    val locale = com.dareworldradio.android.ui.localization.AppLocaleResolver.localeFor(language)
     val config = Configuration(context.resources.configuration).apply {
         setLocales(LocaleList(locale))
         setLayoutDirection(locale)
