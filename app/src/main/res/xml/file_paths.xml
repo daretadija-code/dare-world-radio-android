@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Restricted strictly to verified APK update files downloaded into private app cache. -->
+    <!-- Verified APK update files (filesDir survives low-storage cache eviction on older Android 8–9 phones). -->
+    <files-path
+        name="updates_files"
+        path="updates/" />
     <cache-path
         name="updates"
         path="updates/" />
+    <!-- Recorded radio audio files for Android Sharesheet sharing with least-privilege Content URIs. -->
+    <files-path
+        name="recordings_files"
+        path="Music/DareWorldRadio/" />
+    <external-files-path
+        name="recordings_ext"
+        path="Music/DareWorldRadio/" />
 </paths>

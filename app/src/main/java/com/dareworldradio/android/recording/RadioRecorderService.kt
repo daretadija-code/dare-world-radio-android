@@ -305,10 +305,12 @@ class RadioRecorderService : Service() {
             var lowStorageError: String? = null
             var consecutiveReconnectFailures = 0
 
+            // Start in CONNECTING state; NEVER report RECORDING until real audio bytes (>= 512) are written!
+            var confirmedAudioData = false
             _state.value = _state.value.copy(
                 isRecording = true,
                 isPaused = false,
-                status = RecordingStatus.RECORDING,
+                status = RecordingStatus.CONNECTING,
                 stationUuid = stationUuid,
                 stationName = stationName,
                 mode = mode,
@@ -485,6 +487,13 @@ class RadioRecorderService : Service() {
                                 activeTarget?.outputStream?.write(buffer, writeOffset, writeLen)
                                 currentFileBytes += writeLen
                                 totalSessionBytes += writeLen
+                                if (!confirmedAudioData && totalSessionBytes >= MIN_CONFIRMED_AUDIO_BYTES) {
+                                    confirmedAudioData = true
+                                    _state.value = _state.value.copy(
+                                        status = RecordingStatus.RECORDING,
+                                        bytesWritten = totalSessionBytes,
+                                    )
+                                }
                             }
 
                             if (icyMetaInt > 0) {
@@ -948,6 +957,7 @@ class RadioRecorderService : Service() {
         const val EXTRA_FOLDER_URI = "extra_folder_uri"
         const val EXTRA_CUSTOM_NAME = "extra_custom_name"
         const val EXTRA_DURATION_MINUTES = "extra_duration_minutes"
+        private const val MIN_CONFIRMED_AUDIO_BYTES = 512L
 
         private val _state = MutableStateFlow(RecordingUiState())
         val state: StateFlow<RecordingUiState> = _state.asStateFlow()

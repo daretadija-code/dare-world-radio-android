@@ -98,14 +98,15 @@ class RadioPlaybackService : MediaSessionService() {
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 if (player.playWhenReady) {
                     isDucked = true
-                    player.volume = 0.25f
+                    fadeInJob?.cancel()
+                    player.volume = minOf(0.25f, targetPlaybackVolume * 0.35f)
                 }
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
                 hasAudioFocus = true
                 if (isDucked) {
                     isDucked = false
-                    player.volume = 1.0f
+                    player.volume = targetPlaybackVolume
                 }
                 if (pausedByTransientFocusLoss) {
                     pausedByTransientFocusLoss = false
@@ -120,6 +121,7 @@ class RadioPlaybackService : MediaSessionService() {
                         }
                         player.prepare()
                         player.playWhenReady = true
+                        startSoftFadeIn(player)
                     }
                 }
             }
@@ -127,7 +129,8 @@ class RadioPlaybackService : MediaSessionService() {
                 hasAudioFocus = false
                 pausedByTransientFocusLoss = false
                 isDucked = false
-                player.volume = 1.0f
+                fadeInJob?.cancel()
+                player.volume = targetPlaybackVolume
                 isInternalFocusPause = true
                 try {
                     player.playWhenReady = false
@@ -138,8 +141,35 @@ class RadioPlaybackService : MediaSessionService() {
         }
     }
 
+    @Volatile
+    private var targetPlaybackVolume: Float = DEFAULT_SAFE_PLAYBACK_VOLUME
+    private var fadeInJob: kotlinx.coroutines.Job? = null
+
+    private fun startSoftFadeIn(player: ExoPlayer) {
+        if (isDucked) return
+        fadeInJob?.cancel()
+        val target = targetPlaybackVolume.coerceIn(0.05f, 1.0f)
+        player.volume = (target * 0.15f).coerceAtLeast(0.02f)
+        fadeInJob = serviceScope.launch {
+            val steps = 8
+            val stepMs = 45L
+            for (i in 1..steps) {
+                kotlinx.coroutines.delay(stepMs)
+                if (isDucked || !player.playWhenReady) break
+                val fraction = i.toFloat() / steps.toFloat()
+                player.volume = (target * (0.15f + 0.85f * fraction)).coerceAtMost(target)
+            }
+            if (!isDucked) {
+                player.volume = target
+            }
+        }
+    }
+
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                exoPlayer?.let { startSoftFadeIn(it) }
+            }
             notifyMonitorPlaybackState()
         }
 
@@ -152,6 +182,9 @@ class RadioPlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            exoPlayer?.let { p ->
+                if (!isDucked) p.volume = (targetPlaybackVolume * 0.15f).coerceAtLeast(0.02f)
+            }
             liveParsedMetadata = ParsedNowPlaying.EMPTY
         }
 
@@ -628,5 +661,6 @@ class RadioPlaybackService : MediaSessionService() {
 
     companion object {
         const val ACTION_STOP_AND_EXIT = "com.dareworldradio.android.action.STOP_AND_EXIT"
+        const val DEFAULT_SAFE_PLAYBACK_VOLUME = 0.75f
     }
 }

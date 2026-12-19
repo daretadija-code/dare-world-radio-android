@@ -36,7 +36,7 @@ class AppUpdateManager(
         internetReachabilityChecker = GitHubReleaseChecker.createAndroidConnectivityChecker(context),
     ),
     private val downloader: ApkUpdateDownloader = ApkUpdateDownloader(
-        updatesDir = File(context.cacheDir, "updates"),
+        updatesDir = File(context.filesDir, "updates"),
         internetReachabilityChecker = GitHubReleaseChecker.createAndroidConnectivityChecker(context),
     ),
     private val securityVerifier: ApkSecurityVerifier = ApkSecurityVerifier(context),

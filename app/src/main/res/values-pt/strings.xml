@@ -925,4 +925,21 @@
     <string name="admin_res_proposal_error">Erro ao processar a proposta de estação.</string>
     <string name="admin_res_save_denied">O servidor rejeitou a alteração: são necessários direitos de administrador do proprietário do projeto.</string>
     <string name="admin_res_save_failed">Falha ao salvar a alteração no catálogo compartilhado.</string>
+
+    <!-- 3.8.6: My Recordings Options, Recording Formats/Quality, Radio Networks & Cloud Sync -->
+    <string name="recording_format_wav">WAV (uncompressed)</string>
+    <string name="recording_quality_64">64 kbps (compact)</string>
+    <string name="rec_item_options">Options</string>
+    <string name="rec_item_rename">Rename</string>
+    <string name="rec_item_save_as">Save to device…</string>
+    <string name="rec_item_share">Share</string>
+    <string name="rec_item_set_ringtone">Set as ringtone</string>
+    <string name="rec_item_delete">Delete</string>
+    <string name="rec_item_save_success">Recording saved to selected location.</string>
+    <string name="rec_item_save_error">Could not save or share recording.</string>
+    <string name="rec_item_ringtone_success">Recording set as default ringtone.</string>
+    <string name="rec_item_ringtone_permission_needed">Please allow Modify system settings to set a ringtone.</string>
+    <string name="rec_item_ringtone_failed">Setting ringtone is not supported on this device.</string>
+    <string name="nav_radio_networks">Radio Networks</string>
+
 </resources>

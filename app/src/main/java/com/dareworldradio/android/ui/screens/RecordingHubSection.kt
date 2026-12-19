@@ -11,7 +11,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +37,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -45,6 +50,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,8 +68,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.dareworldradio.android.recording.RecordingExportHelper
+import com.dareworldradio.android.recording.RingtoneSetResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -381,10 +394,11 @@ fun RecordingHubSection(
     )
     Column(modifier = Modifier.selectableGroup()) {
         listOf(
-            RecordingFormat.AUTO to stringResource(R.string.recording_format_auto),
             RecordingFormat.MP3 to stringResource(R.string.recording_format_mp3),
             RecordingFormat.AAC to stringResource(R.string.recording_format_aac),
             RecordingFormat.OGG to stringResource(R.string.recording_format_ogg),
+            RecordingFormat.WAV to stringResource(R.string.recording_format_wav),
+            RecordingFormat.AUTO to stringResource(R.string.recording_format_auto),
         ).forEach { (fmt, label) ->
             RecordingRadioRow(
                 label = label,
@@ -405,10 +419,11 @@ fun RecordingHubSection(
     )
     Column(modifier = Modifier.selectableGroup()) {
         listOf(
-            RecordingQuality.ORIGINAL to stringResource(R.string.recording_quality_original),
+            RecordingQuality.LOW_64 to stringResource(R.string.recording_quality_64),
             RecordingQuality.STANDARD_128 to stringResource(R.string.recording_quality_128),
             RecordingQuality.HIGH_192 to stringResource(R.string.recording_quality_192),
             RecordingQuality.ULTRA_320 to stringResource(R.string.recording_quality_320),
+            RecordingQuality.ORIGINAL to stringResource(R.string.recording_quality_original),
         ).forEach { (q, label) ->
             RecordingRadioRow(
                 label = label,
@@ -911,6 +926,31 @@ fun RecordingHubSection(
         }
     }
 
+    // SAF Save-As launcher for "My Recordings" -> Options -> Save
+    val exportScope = rememberCoroutineScope()
+    var pendingSaveItem by remember { mutableStateOf<SavedRecordingItem?>(null) }
+    val saveSuccessTemplate = stringResource(R.string.rec_item_save_success)
+    val saveErrorTemplate = stringResource(R.string.rec_item_save_error)
+    val shareTitle = stringResource(R.string.rec_item_share)
+    val ringtoneSuccessMsg = stringResource(R.string.rec_item_ringtone_success)
+    val ringtonePermissionMsg = stringResource(R.string.rec_item_ringtone_permission_needed)
+    val ringtoneFailedMsg = stringResource(R.string.rec_item_ringtone_failed)
+    val saveDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("audio/*"),
+    ) { destUri ->
+        val item = pendingSaveItem
+        pendingSaveItem = null
+        if (destUri != null && item != null) {
+            exportScope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    RecordingExportHelper.copyRecordingToSafUri(context, item, destUri)
+                }
+                val msg = if (res.isSuccess) saveSuccessTemplate else saveErrorTemplate
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     // 3. INDEPENDENT RECORDING PLAYER (PLAY / PAUSE / REWIND / FORWARD / SEEKBAR)
     HorizontalDivider()
     Row(
@@ -1109,9 +1149,11 @@ fun RecordingHubSection(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        var optionsExpanded by remember(item.id) { mutableStateOf(false) }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Button(
                                 onClick = { onPlaySavedRecording(item) },
@@ -1124,33 +1166,85 @@ fun RecordingHubSection(
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
                                 Text(stringResource(R.string.rec_item_play))
                             }
-                            IconButton(
-                                onClick = {
-                                    renameTarget = item
-                                    renameInput = item.displayName.substringBeforeLast('.')
-                                },
-                                enabled = !isActiveWriting,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .accessibleFocusRing(),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Edit,
-                                    contentDescription = stringResource(R.string.rec_item_rename_desc, item.displayName),
-                                )
-                            }
-                            IconButton(
-                                onClick = { deleteTarget = item },
-                                enabled = !isActiveWriting,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .accessibleFocusRing(),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Delete,
-                                    contentDescription = stringResource(R.string.rec_item_delete_desc, item.displayName),
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
+                            Box {
+                                OutlinedButton(
+                                    onClick = { optionsExpanded = true },
+                                    enabled = !isActiveWriting,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .accessibleFocusRing(),
+                                ) {
+                                    Icon(Icons.Rounded.MoreVert, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
+                                    Text(stringResource(R.string.rec_item_options))
+                                }
+                                DropdownMenu(
+                                    expanded = optionsExpanded,
+                                    onDismissRequest = { optionsExpanded = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rec_item_play)) },
+                                        onClick = {
+                                            optionsExpanded = false
+                                            onPlaySavedRecording(item)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rec_item_rename)) },
+                                        onClick = {
+                                            optionsExpanded = false
+                                            renameTarget = item
+                                            renameInput = item.displayName.substringBeforeLast('.')
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rec_item_save_as)) },
+                                        onClick = {
+                                            optionsExpanded = false
+                                            pendingSaveItem = item
+                                            saveDocumentLauncher.launch(item.displayName)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rec_item_share)) },
+                                        onClick = {
+                                            optionsExpanded = false
+                                            val shareRes = RecordingExportHelper.createShareChooserIntent(context, item, shareTitle)
+                                            shareRes.onSuccess { intent ->
+                                                runCatching { context.startActivity(intent) }
+                                            }.onFailure {
+                                                Toast.makeText(context, saveErrorTemplate, Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rec_item_set_ringtone)) },
+                                        onClick = {
+                                            optionsExpanded = false
+                                            exportScope.launch {
+                                                val result = withContext(Dispatchers.IO) {
+                                                    RecordingExportHelper.setAsRingtone(context, item)
+                                                }
+                                                when (result) {
+                                                    RingtoneSetResult.Success ->
+                                                        Toast.makeText(context, ringtoneSuccessMsg, Toast.LENGTH_SHORT).show()
+                                                    RingtoneSetResult.NeedsWriteSettingsPermission -> {
+                                                        Toast.makeText(context, ringtonePermissionMsg, Toast.LENGTH_LONG).show()
+                                                        runCatching { context.startActivity(RecordingExportHelper.createWriteSettingsIntent(context)) }
+                                                    }
+                                                    is RingtoneSetResult.UnsupportedOrFailed ->
+                                                        Toast.makeText(context, "$ringtoneFailedMsg (${result.message})", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rec_item_delete), color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            optionsExpanded = false
+                                            deleteTarget = item
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

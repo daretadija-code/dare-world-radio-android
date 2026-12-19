@@ -925,4 +925,21 @@
     <string name="admin_res_proposal_error">Pogreška pri obradi prijedloga postaje.</string>
     <string name="admin_res_save_denied">Poslužitelj je odbio promjenu: potrebna su administratorska prava vlasnika projekta.</string>
     <string name="admin_res_save_failed">Spremanje promjene u zajednički katalog nije uspjelo.</string>
+
+    <!-- 3.8.6: Moji snimci Opcije, formati/kvalitet, Radio mreže i sinhronizacija -->
+    <string name="recording_format_wav">WAV (bez kompresije)</string>
+    <string name="recording_quality_64">64 kbps (kompaktno)</string>
+    <string name="rec_item_options">Opcije</string>
+    <string name="rec_item_rename">Preimenuj</string>
+    <string name="rec_item_save_as">Sačuvaj…</string>
+    <string name="rec_item_share">Podeli</string>
+    <string name="rec_item_set_ringtone">Postavi kao melodiju zvona</string>
+    <string name="rec_item_delete">Obriši</string>
+    <string name="rec_item_save_success">Snimak je sačuvan na izabranu lokaciju.</string>
+    <string name="rec_item_save_error">Nije moguće sačuvati ili podeliti snimak.</string>
+    <string name="rec_item_ringtone_success">Snimak je postavljen kao melodija zvona.</string>
+    <string name="rec_item_ringtone_permission_needed">Odobrite dozvolu za izmenu sistemskih podešavanja da biste postavili melodiju zvona.</string>
+    <string name="rec_item_ringtone_failed">Postavljanje melodije zvona nije podržano na ovom uređaju.</string>
+    <string name="nav_radio_networks">Radio mreže</string>
+
 </resources>

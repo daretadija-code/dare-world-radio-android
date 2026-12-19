@@ -925,4 +925,21 @@
     <string name="admin_res_proposal_error">Грешка при обработка на предлогот за станица.</string>
     <string name="admin_res_save_denied">Серверот ја одби промената: потребни се администраторски права на сопственикот на проектот.</string>
     <string name="admin_res_save_failed">Зачувувањето на промената во заедничкиот каталог не успеа.</string>
+
+    <!-- 3.8.6: Моји снимци Опције, формати/квалитет, Радио мреже и синхронизација -->
+    <string name="recording_format_wav">WAV (без компресије)</string>
+    <string name="recording_quality_64">64 kbps (компактно)</string>
+    <string name="rec_item_options">Опције</string>
+    <string name="rec_item_rename">Преименуј</string>
+    <string name="rec_item_save_as">Сачувај…</string>
+    <string name="rec_item_share">Подели</string>
+    <string name="rec_item_set_ringtone">Постави као мелодију звона</string>
+    <string name="rec_item_delete">Обриши</string>
+    <string name="rec_item_save_success">Снимак је сачуван на изабрану локацију.</string>
+    <string name="rec_item_save_error">Није могуће сачувати или поделити снимак.</string>
+    <string name="rec_item_ringtone_success">Снимак је постављен као мелодија звона.</string>
+    <string name="rec_item_ringtone_permission_needed">Одобрите дозволу за измену системских подешавања да бисте поставили мелодију звона.</string>
+    <string name="rec_item_ringtone_failed">Постављање мелодије звона није подржано на овом уређају.</string>
+    <string name="nav_radio_networks">Радио мреже</string>
+
 </resources>

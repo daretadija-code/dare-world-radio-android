@@ -5,7 +5,9 @@
 
 package com.dareworldradio.android
 
+import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +22,7 @@ import com.dareworldradio.android.data.update.UpdateCheckWorker
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.ui.DareRadioRootScreen
 import com.dareworldradio.android.ui.RadioViewModel
+import com.dareworldradio.android.ui.localization.AppLocaleResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class IncomingImportRequest(
@@ -32,9 +35,15 @@ class MainActivity : ComponentActivity() {
 
     private val incomingImportFlow = MutableStateFlow<IncomingImportRequest?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleResolver.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Always bind hardware volume buttons to media playback stream (never ringtone/system)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         enableEdgeToEdge()
 
         val container = (application as DareRadioApp).container

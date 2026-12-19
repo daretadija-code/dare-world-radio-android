@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.5 (Android)
+# Dare World Radio 3.8.6 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.5 (`versionCode = 30805`, samo Android izdanje; Windows verzija ostaje nepromenjena)  
+**Verzija:** 3.8.6 (`versionCode = 30806`, veliko mesečno ažuriranje usklađeno sa Windows verzijom 3.8.6)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  
@@ -9,6 +9,15 @@
 **Licenca:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — pogledajte i [COPYRIGHT](COPYRIGHT) i [NOTICE](NOTICE)
 
 Nezavisna Android verzija aplikacije **Dare World Radio**, razvijena u **Kotlin + Jetpack Compose + AndroidX Media3 + SQLite/FTS5** sa potpunom pristupačnošću za **TalkBack** i Bluetooth tastaturu, sinhronizovana sa [Windows repozitorijumom](https://github.com/daretadija-code/dare-world-radio).
+
+## Novine u verziji 3.8.6 / What's new in 3.8.6
+
+- **Bezbedna početna jačina zvuka / Safe Playback Start Volume:** rešen problem preglasnog pokretanja pojedinih stanica (nasumične stanice, Resavski radio) uvođenjem bezbednog podrazumevanog nivoa reprodukcije (75%) i mekog fade-in pojačavanja bez menjanja sistemske jačine zvuka.
+- **Moji snimci – Opcije i formati / My Recordings Options & Formats:** pristupačan meni **Opcije** (Reprodukuj, Preimenuj, Sačuvaj preko Android SAF, Podeli preko Sharesheet-a, Postavi kao melodiju zvona, Obriši) + formati MP3/AAC/OGG/WAV i kvalitet 64/128/192/320 kbps (podrazumevano 128 kbps).
+- **Popravka snimanja / Verified Recording:** ugrađen status `CONNECTING` i stvarna provera primljenih audio-podataka (>= 512 B) pre objave početka snimanja.
+- **Pouzdaniji automatski updater na starijim telefonima (API 26+):** preuzimanje APK-a u `filesDir/updates`, kompatibilnost potpisa na Androidu 8–11 i eksplicitne `FileProvider` dozvole.
+- **Jezik aplikacije i Samsung Android 13–17 podrška / Language & Default English:** sinhronizacija sa Android `LocaleManager.setApplicationLocales`, `MainActivity.attachBaseContext` i engleski (`en`) kao podrazumevani/rezervni jezik.
+- **Proširen EX-YU katalog (`63.139` stanica):** 43 nove uživo proverene EX-YU stanice, popravljen BH Radio 1, potvrđen Radio Klik FM Kula, objedinjena Radio Čaršija Sarajevo, plus osnova za Radio mreže i Cloud sinhronizaciju favorita.
 
 ## Novine u verziji 3.8.5 / What's new in 3.8.5
 

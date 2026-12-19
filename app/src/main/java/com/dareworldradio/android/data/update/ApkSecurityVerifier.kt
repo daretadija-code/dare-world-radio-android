@@ -231,8 +231,10 @@ class ApkSecurityVerifier(
 
     @Suppress("DEPRECATION")
     private fun getPackageArchiveInfoCompat(pm: PackageManager, apkPath: String): PackageInfo? {
+        // Request BOTH GET_SIGNING_CERTIFICATES and legacy GET_SIGNATURES on API 28+ so older OEM ROMs
+        // (Android 9–11) that return null signingInfo still populate legacy signatures cleanly.
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
         } else {
             PackageManager.GET_SIGNATURES
         }
@@ -247,7 +249,7 @@ class ApkSecurityVerifier(
     private fun getInstalledPackageInfoCompat(pm: PackageManager, packageName: String): PackageInfo? =
         runCatching {
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                PackageManager.GET_SIGNING_CERTIFICATES
+                PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
             } else {
                 PackageManager.GET_SIGNATURES
             }
@@ -262,12 +264,13 @@ class ApkSecurityVerifier(
     private fun extractSignerSha256Set(packageInfo: PackageInfo): Set<String> {
         val rawSignatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val signingInfo = packageInfo.signingInfo
-            when {
+            val modern = when {
                 signingInfo == null -> emptyArray()
                 signingInfo.hasMultipleSigners() -> signingInfo.apkContentsSigners.orEmpty()
                 else -> signingInfo.apkContentsSigners?.takeIf { it.isNotEmpty() }
                     ?: signingInfo.signingCertificateHistory.orEmpty()
             }
+            if (modern.isNotEmpty()) modern else packageInfo.signatures.orEmpty()
         } else {
             packageInfo.signatures.orEmpty()
         }

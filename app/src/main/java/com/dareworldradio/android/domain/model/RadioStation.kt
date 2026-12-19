@@ -199,30 +199,34 @@ enum class RecordingFormat(val extension: String, val mimeType: String) {
     AUTO(".mp3", "audio/mpeg"),
     MP3(".mp3", "audio/mpeg"),
     AAC(".aac", "audio/aac"),
-    OGG(".ogg", "audio/ogg");
+    OGG(".ogg", "audio/ogg"),
+    WAV(".wav", "audio/wav");
 
     companion object {
         fun fromName(name: String?): RecordingFormat =
-            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: AUTO
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: MP3
     }
 }
 
 enum class RecordingQuality(val bitrateKbps: Int) {
     ORIGINAL(0),
+    LOW_64(64),
     STANDARD_128(128),
     HIGH_192(192),
     ULTRA_320(320);
 
     companion object {
         fun fromName(name: String?): RecordingQuality =
-            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: ORIGINAL
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: STANDARD_128
     }
 }
 
 enum class RecordingStatus {
     IDLE,
+    CONNECTING,
     RECORDING,
     PAUSED,
+    RECONNECTING,
     STOPPING,
     ERROR,
 }

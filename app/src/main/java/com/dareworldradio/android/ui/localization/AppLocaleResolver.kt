@@ -57,30 +57,47 @@ object AppLocaleResolver {
         if (!initialized) init(context)
     }
 
-    /** Persists the in-app choice synchronously (mirror of the DataStore preference). */
+    /** Persists the in-app choice synchronously (mirror of the DataStore preference)
+     *  and syncs Android 13–17 per-app LocaleManager (including Samsung One UI). */
     fun rememberSelection(context: Context, language: AppLanguage) {
         ensureInit(context)
-        if (selectedLanguage == language) return
+        val changed = selectedLanguage != language
         selectedLanguage = language
-        runCatching {
-            (context.applicationContext ?: context)
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY_LANGUAGE, language.tag)
-                .apply()
+        if (changed) {
+            runCatching {
+                (context.applicationContext ?: context)
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_LANGUAGE, language.tag)
+                    .apply()
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching {
+                val lm = (context.applicationContext ?: context).getSystemService(LocaleManager::class.java)
+                val targetList = if (language.isSystem) {
+                    LocaleList.getEmptyLocaleList()
+                } else {
+                    LocaleList.forLanguageTags(language.tag)
+                }
+                if (lm != null && lm.applicationLocales != targetList) {
+                    lm.applicationLocales = targetList
+                }
+            }
         }
     }
 
-    /** Ordered phone language tags (per-app system language on Android 13+ first). */
-    fun systemLanguageTags(): List<String> {
-        val ctx = appContext
+    /** Ordered phone language tags (per-app system language on Android 13–17 first). */
+    fun systemLanguageTags(contextOverride: Context? = null): List<String> {
+        val ctx = contextOverride ?: appContext
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ctx != null) {
             val appLocales = runCatching {
                 ctx.getSystemService(LocaleManager::class.java)?.applicationLocales
             }.getOrNull()
             if (appLocales != null && !appLocales.isEmpty) return appLocales.toTagList()
         }
-        return Resources.getSystem().configuration.locales.toTagList()
+        val sysList = runCatching { Resources.getSystem().configuration.locales.toTagList() }.getOrDefault(emptyList())
+        return sysList.ifEmpty { listOf(AppLanguage.FALLBACK.tag) }
     }
 
     /** Concrete language actually used for the UI. Never returns [AppLanguage.SYSTEM]. */
