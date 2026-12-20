@@ -104,8 +104,8 @@ jobs:
           AAB_OUT="play-aab-output/${AAB_NAME}"
           cp "$AAB_SRC" "$AAB_OUT"
 
-          # 1. Verify JAR/AAB signature with jarsigner
-          jarsigner -verify -strict -verbose -certs "$AAB_OUT" > "$RUNNER_TEMP/jarsigner_out.txt"
+          # 1. Verify JAR/AAB signature with jarsigner (self-signed Android release cert)
+          jarsigner -verify -verbose -certs "$AAB_OUT" > "$RUNNER_TEMP/jarsigner_out.txt"
           grep -q "jar verified." "$RUNNER_TEMP/jarsigner_out.txt"
 
           # 2. Download official bundletool to inspect merged AAB manifest
@@ -159,7 +159,7 @@ jobs:
               f"versionCode: {ver_code}",
               f"minSdkVersion: {min_sdk}",
               f"targetSdkVersion: {target_sdk}",
-              "Signature status: VERIFIED (jarsigner -verify -strict passed with permanent release key)",
+              "Signature status: VERIFIED (jarsigner -verify passed with permanent release key)",
               f"REQUEST_INSTALL_PACKAGES removed: {stripped}",
               "",
               f"Merged Manifest Permissions ({len(perms)}):",
