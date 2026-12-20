@@ -1,6 +1,13 @@
-name: Build Signed Google Play AAB (Manual)
+name: Build Signed Google Play AAB
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - version.json
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       strip_request_install_packages:
@@ -8,6 +15,10 @@ on:
         required: false
         default: true
         type: boolean
+
+concurrency:
+  group: play-store-aab-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -45,12 +56,13 @@ jobs:
 
           manifest_path = pathlib.Path("app/src/main/AndroidManifest.xml")
           original = manifest_path.read_text(encoding="utf-8")
-          target = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
           lines = original.splitlines(keepends=True)
           filtered = [ln for ln in lines if "android.permission.REQUEST_INSTALL_PACKAGES" not in ln]
-          assert len(filtered) < len(lines), "REQUEST_INSTALL_PACKAGES line not found in AndroidManifest.xml"
-          manifest_path.write_text("".join(filtered), encoding="utf-8")
-          print("Removed REQUEST_INSTALL_PACKAGES from ephemeral runner workspace manifest.")
+          if len(filtered) < len(lines):
+              manifest_path.write_text("".join(filtered), encoding="utf-8")
+              print("Removed REQUEST_INSTALL_PACKAGES from ephemeral runner workspace manifest.")
+          else:
+              print("INFO: REQUEST_INSTALL_PACKAGES was already absent from AndroidManifest.xml; continuing.")
           EOF
 
       - name: Verify JVM unit tests pass
@@ -115,7 +127,7 @@ jobs:
 
           # 3. Validate package, versionName, versionCode, SDK levels, and permissions
           python3 - "$VERSION" "$VERSION_CODE" "$APP_ID" "${{ inputs.strip_request_install_packages != false }}" "$RUNNER_TEMP/aab_manifest.xml" "$AAB_OUT" <<'EOF'
-          import hashlib, pathlib, re, sys, xml.etree.ElementTree as ET
+          import hashlib, pathlib, sys, xml.etree.ElementTree as ET
 
           exp_ver, exp_code, exp_app_id, stripped_flag, manifest_file, aab_file = sys.argv[1:7]
           stripped = stripped_flag.lower() == "true"
@@ -182,4 +194,4 @@ jobs:
         with:
           name: ${{ steps.verify.outputs.artifact_name }}
           path: play-aab-output/*
-          retention-days: 14
+          retention-days: 30
