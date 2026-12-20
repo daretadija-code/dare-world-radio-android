@@ -1418,6 +1418,34 @@ fun SettingsScreen(
                     text = stringResource(R.string.app_about_summary),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                var showLicenseDialog by remember { mutableStateOf(false) }
+                OutlinedButton(
+                    onClick = { showLicenseDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("about_view_license_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_view_license))
+                }
+                if (showLicenseDialog) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showLicenseDialog = false },
+                        title = { Text(stringResource(R.string.license_dialog_title)) },
+                        text = { Text(stringResource(R.string.license_dialog_summary)) },
+                        confirmButton = {
+                            Button(
+                                onClick = { showLicenseDialog = false },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("license_i_agree_btn"),
+                            ) {
+                                Text(stringResource(R.string.license_btn_i_agree))
+                            }
+                        },
+                    )
+                }
                 OutlinedButton(
                     onClick = {
                         runCatching {
@@ -2169,8 +2197,8 @@ private fun VersionReleaseCard(
     } else {
         stringResource(R.string.whats_new_action_expand, release.version)
     }
-    val title = VersionHistoryRepository.localizedText(release.titleSr, release.titleEn, languageTag)
-    val summary = VersionHistoryRepository.localizedText(release.summarySr, release.summaryEn, languageTag)
+    val title = VersionHistoryRepository.localizedText(release.titleByLang, release.titleSr, release.titleEn, languageTag)
+    val summary = VersionHistoryRepository.localizedText(release.summaryByLang, release.summarySr, release.summaryEn, languageTag)
 
     Card(
         colors = CardDefaults.cardColors(
@@ -2319,7 +2347,7 @@ private fun VersionReleaseCard(
                                         modifier = Modifier.accessibleHeading(),
                                     )
                                     catItems.forEach { item ->
-                                        val text = VersionHistoryRepository.localizedText(item.sr, item.en, languageTag)
+                                        val text = VersionHistoryRepository.localizedText(item.translations, item.sr, item.en, languageTag)
                                         val badge = formatItemPlatformBadge(item.platform)
                                         Text(
                                             text = "• [$badge] $text",
@@ -2421,6 +2449,11 @@ internal fun appLanguageLabelRes(language: AppLanguage): Int = when (language) {
     AppLanguage.RU -> R.string.language_ru
     AppLanguage.PL -> R.string.language_pl
     AppLanguage.TR -> R.string.language_tr
+    AppLanguage.SV -> R.string.language_sv
+    AppLanguage.NL -> R.string.language_nl
+    AppLanguage.CS -> R.string.language_cs
+    AppLanguage.HU -> R.string.language_hu
+    AppLanguage.UK -> R.string.language_uk
 }
 
 @Composable

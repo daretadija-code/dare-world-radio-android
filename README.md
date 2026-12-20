@@ -1,7 +1,7 @@
-# Dare World Radio 3.8.6 (Android)
+# Dare World Radio 3.8.7 (Android)
 
 **Originalni autor i vlasnik autorskih prava:** Darko Tadić – Dare ([https://t.me/Dare988](https://t.me/Dare988))  
-**Verzija:** 3.8.6 (`versionCode = 30806`, veliko mesečno ažuriranje usklađeno sa Windows verzijom 3.8.6)  
+**Verzija:** 3.8.7 (`versionCode = 30807`, završno ažuriranje za decembar 2026. usklađeno sa Windows verzijom 3.8.7)  
 **Minimalna verzija Androida:** Android 8.0 (API 26)  
 **Ciljna verzija Androida:** Android 15 (API 35)  
 **Kontakt administratora:** `dare.tadija@gmail.com`  

@@ -20,6 +20,7 @@ data class VersionChangeEntry(
     val platform: String,
     val sr: String,
     val en: String,
+    val translations: Map<String, String> = emptyMap(),
 )
 
 data class VersionReleaseRecord(
@@ -31,6 +32,8 @@ data class VersionReleaseRecord(
     val summarySr: String,
     val summaryEn: String,
     val entries: List<VersionChangeEntry>,
+    val titleByLang: Map<String, String> = emptyMap(),
+    val summaryByLang: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -76,20 +79,24 @@ object VersionHistoryRepository {
             }
             val titleObj = obj.optJSONObject("title")
             val summaryObj = obj.optJSONObject("summary")
+            val titleMap = readStringMap(titleObj)
+            val summaryMap = readStringMap(summaryObj)
             val entriesArr = obj.optJSONArray("entries")
             val entries = ArrayList<VersionChangeEntry>()
             if (entriesArr != null) {
                 for (e in 0 until entriesArr.length()) {
                     val eObj = entriesArr.optJSONObject(e) ?: continue
-                    val sr = eObj.optString("sr", "").trim()
-                    val en = eObj.optString("en", "").trim()
-                    if (sr.isEmpty() && en.isEmpty()) continue
+                    val map = readStringMap(eObj, excludeKeys = setOf("category", "platform"))
+                    val sr = map["sr"].orEmpty()
+                    val en = map["en"].orEmpty()
+                    if (map.isEmpty()) continue
                     entries.add(
                         VersionChangeEntry(
                             category = eObj.optString("category", "added").trim().lowercase(),
                             platform = eObj.optString("platform", "both").trim().lowercase(),
                             sr = sr,
                             en = en,
+                            translations = map,
                         )
                     )
                 }
@@ -99,11 +106,13 @@ object VersionHistoryRepository {
                     version = version,
                     releaseDate = releaseDate,
                     platforms = platforms,
-                    titleSr = titleObj?.optString("sr", "")?.trim().orEmpty(),
-                    titleEn = titleObj?.optString("en", "")?.trim().orEmpty(),
-                    summarySr = summaryObj?.optString("sr", "")?.trim().orEmpty(),
-                    summaryEn = summaryObj?.optString("en", "")?.trim().orEmpty(),
+                    titleSr = titleMap["sr"].orEmpty(),
+                    titleEn = titleMap["en"].orEmpty(),
+                    summarySr = summaryMap["sr"].orEmpty(),
+                    summaryEn = summaryMap["en"].orEmpty(),
                     entries = entries,
+                    titleByLang = titleMap,
+                    summaryByLang = summaryMap,
                 )
             )
         }
@@ -137,11 +146,35 @@ object VersionHistoryRepository {
             rel.platforms.any { it.equals("android", ignoreCase = true) }
     }
 
-    fun localizedText(sr: String, en: String, languageTag: String): String {
-        val tag = languageTag.lowercase()
+    private fun readStringMap(obj: JSONObject?, excludeKeys: Set<String> = emptySet()): Map<String, String> {
+        if (obj == null) return emptyMap()
+        val map = LinkedHashMap<String, String>()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (k in excludeKeys) continue
+            val v = obj.optString(k, "").trim()
+            if (v.isNotEmpty()) map[k.lowercase()] = v
+        }
+        return map
+    }
+
+    fun localizedText(sr: String, en: String, languageTag: String): String =
+        localizedText(emptyMap(), sr, en, languageTag)
+
+    fun localizedText(translations: Map<String, String>, sr: String, en: String, languageTag: String): String {
+        val tag = languageTag.trim().lowercase()
+        val base = tag.substringBefore('-').substringBefore('_')
+        val isCyrl = tag.contains("cyrl")
+        if (translations.isNotEmpty()) {
+            translations[tag]?.takeIf { it.isNotBlank() }?.let { return it }
+            translations[base]?.takeIf { it.isNotBlank() }?.let { found ->
+                return if (isCyrl && base == "sr") latinToCyrillic(found) else found
+            }
+        }
         val useSerbian = tag.startsWith("sr") || tag.startsWith("sl") || tag.startsWith("hr") || tag.startsWith("bs")
         val raw = if (useSerbian && sr.isNotBlank()) sr else en.ifBlank { sr }
-        return if (tag.contains("cyrl")) latinToCyrillic(raw) else raw
+        return if (isCyrl) latinToCyrillic(raw) else raw
     }
 
     data class CopyLabels(

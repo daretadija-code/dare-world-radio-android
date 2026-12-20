@@ -36,17 +36,17 @@ class Version372AndroidTests {
     @Test
     fun version372Metadata_catalogManifest_andHistoryAreAligned() {
         val versionJson = resolveRepoFile("../version.json", "version.json").readText(Charsets.UTF_8)
-        assertTrue(versionJson.contains("\"version\": \"3.8.6\""))
-        assertTrue(versionJson.contains("\"androidVersionCode\": 30806"))
-        assertTrue(versionJson.contains("\"releaseTag\": \"v3.8.6\""))
+        assertTrue(versionJson.contains("\"version\": \"3.8.7\""))
+        assertTrue(versionJson.contains("\"androidVersionCode\": 30807"))
+        assertTrue(versionJson.contains("\"releaseTag\": \"v3.8.7\""))
 
         val manifestFile = resolveRepoFile(
             "src/main/assets/catalog/catalog-manifest.json",
             "app/src/main/assets/catalog/catalog-manifest.json",
         )
         val manifest = JSONObject(manifestFile.readText(Charsets.UTF_8))
-        assertEquals("3.8.6", manifest.getString("catalog_version"))
-        assertEquals(63138, manifest.getInt("station_count"))
+        assertEquals("3.8.7", manifest.getString("catalog_version"))
+        assertEquals(63139, manifest.getInt("station_count"))
 
         val binFile = resolveRepoFile(
             "src/main/assets/catalog/catalog.db.bin",
@@ -62,11 +62,11 @@ class Version372AndroidTests {
             "app/src/main/assets/catalog/version-history.json",
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
-        assertEquals("3.8.6", releases[0].version)
-        assertEquals("3.8.5", releases[1].version)
-        assertEquals("3.8.4", releases[2].version)
-        assertEquals("3.8.3", releases[3].version)
-        assertEquals("3.8.2", releases[4].version)
+        assertEquals("3.8.7", releases[0].version)
+        assertEquals("3.8.6", releases[1].version)
+        assertEquals("3.8.5", releases[2].version)
+        assertEquals("3.8.4", releases[3].version)
+        assertEquals("3.8.3", releases[4].version)
     }
 
     @Test

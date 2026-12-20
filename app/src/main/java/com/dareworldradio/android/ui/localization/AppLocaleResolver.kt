@@ -36,7 +36,7 @@ object AppLocaleResolver {
     private var appContext: Context? = null
 
     @Volatile
-    var selectedLanguage: AppLanguage = AppLanguage.SYSTEM
+    var selectedLanguage: AppLanguage = AppLanguage.EN
         private set
 
     @Volatile

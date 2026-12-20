@@ -635,24 +635,33 @@ enum class AppLanguage(val tag: String) {
     PT("pt"),
     RU("ru"),
     PL("pl"),
-    TR("tr");
+    TR("tr"),
+    SV("sv"),
+    NL("nl"),
+    CS("cs"),
+    HU("hu"),
+    UK("uk");
 
     val isSystem: Boolean get() = this == SYSTEM
 
     companion object {
-        /** English is the one and only fallback language. */
+        /** English is the default and fallback language (3.8.7). */
         val FALLBACK: AppLanguage = EN
 
         /** Every concrete (non-automatic) language. */
         val manualLanguages: List<AppLanguage> get() = entries.filter { it != SYSTEM }
 
         /**
-         * Parses the persisted preference. A missing/blank/unknown value means Automatic,
-         * so Serbian is never forced on new users.
+         * Parses the persisted preference. A missing/blank/unknown value defaults to English ([EN])
+         * on first launch, while Automatic ([SYSTEM]) and all 20 languages remain selectable in Settings.
          */
         fun fromTag(tag: String?): AppLanguage {
-            if (tag.isNullOrBlank()) return SYSTEM
-            return entries.firstOrNull { it != SYSTEM && it.tag.equals(tag.trim(), ignoreCase = true) } ?: SYSTEM
+            if (tag == null) return EN
+            val trimmed = tag.trim()
+            if (trimmed.isEmpty() || trimmed.equals("system", ignoreCase = true) || trimmed.equals("auto", ignoreCase = true)) {
+                return SYSTEM
+            }
+            return entries.firstOrNull { it != SYSTEM && it.tag.equals(trimmed, ignoreCase = true) } ?: EN
         }
 
         /**
@@ -685,6 +694,11 @@ enum class AppLanguage(val tag: String) {
                 "ru" -> RU
                 "pl" -> PL
                 "tr" -> TR
+                "sv" -> SV
+                "nl" -> NL
+                "cs" -> CS
+                "hu" -> HU
+                "uk" -> UK
                 else -> null
             }
         }

@@ -942,4 +942,16 @@
     <string name="rec_item_ringtone_failed">Postavljanje melodije zvona nije podržano na ovom uređaju.</string>
     <string name="nav_radio_networks">Radio mreže</string>
 
+
+    <!-- 3.8.7: Swedish & new languages + direct I Agree license dialog -->
+    <string name="language_sv">Svenska</string>
+    <string name="language_nl">Nederlands</string>
+    <string name="language_cs">Čeština</string>
+    <string name="language_hu">Magyar</string>
+    <string name="language_uk">Українська</string>
+    <string name="about_view_license">Licenca i uslovi korišćenja</string>
+    <string name="license_dialog_title">Licenca Dare World Radio (GPL-3.0)</string>
+    <string name="license_dialog_summary">Dare World Radio je besplatan softver otvorenog koda autora Darka Tadića – Dareta pod GNU GPL v3.0 licencom. Pritiskom na dugme Prihvatam (I Agree) prihvatate uslove licence.</string>
+    <string name="license_btn_i_agree">Prihvatam (I Agree)</string>
+
 </resources>

@@ -942,4 +942,16 @@
     <string name="rec_item_ringtone_failed">Setting ringtone is not supported on this device.</string>
     <string name="nav_radio_networks">Radio Networks</string>
 
+
+    <!-- 3.8.7: Swedish & new languages + direct I Agree license dialog -->
+    <string name="language_sv">Svenska</string>
+    <string name="language_nl">Nederlands</string>
+    <string name="language_cs">Čeština</string>
+    <string name="language_hu">Magyar</string>
+    <string name="language_uk">Українська</string>
+    <string name="about_view_license">License &amp; Terms</string>
+    <string name="license_dialog_title">Dare World Radio License (GPL-3.0)</string>
+    <string name="license_dialog_summary">Dare World Radio is free, open-source software by Darko Tadić – Dare licensed under GNU GPL v3.0. By tapping I Agree, you accept the license terms.</string>
+    <string name="license_btn_i_agree">I Agree</string>
+
 </resources>
