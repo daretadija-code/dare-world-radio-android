@@ -16,9 +16,9 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
-import com.dareworldradio.android.domain.model.SavedRecordingItem
 import java.io.File
 import java.io.InputStream
+import java.util.Locale
 
 sealed class RingtoneSetResult {
     data object Success : RingtoneSetResult()
@@ -32,12 +32,21 @@ sealed class RingtoneSetResult {
  */
 object RecordingExportHelper {
 
+    private fun resolveMimeType(item: SavedRecordingItem): String {
+        val ext = "." + item.format.trim().trimStart('.').lowercase(Locale.ROOT)
+        return IcyStreamTrackSplitter.mimeTypeForExtension(ext)
+    }
+
     fun openRecordingInputStream(context: Context, item: SavedRecordingItem): InputStream? {
-        val uri = Uri.parse(item.uri)
+        if (!item.localFilePath.isNullOrBlank()) {
+            val f = File(item.localFilePath)
+            if (f.exists()) return f.inputStream()
+        }
+        val uri = Uri.parse(item.uriString)
         return when (uri.scheme) {
             "content" -> context.contentResolver.openInputStream(uri)
             "file" -> uri.path?.let { File(it).takeIf(File::exists)?.inputStream() }
-            else -> File(item.uri).takeIf(File::exists)?.inputStream()
+            else -> File(item.uriString).takeIf(File::exists)?.inputStream()
         }
     }
 
@@ -65,7 +74,7 @@ object RecordingExportHelper {
     fun createShareChooserIntent(context: Context, item: SavedRecordingItem, chooserTitle: String): Result<Intent> =
         runCatching {
             val shareUri = resolveShareableContentUri(context, item)
-            val mime = item.mimeType.ifBlank { "audio/*" }
+            val mime = resolveMimeType(item)
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = mime
                 putExtra(Intent.EXTRA_STREAM, shareUri)
@@ -80,9 +89,13 @@ object RecordingExportHelper {
         }
 
     private fun resolveShareableContentUri(context: Context, item: SavedRecordingItem): Uri {
-        val parsed = Uri.parse(item.uri)
+        val parsed = Uri.parse(item.uriString)
         if (parsed.scheme == "content") return parsed
-        val file = if (parsed.scheme == "file") File(parsed.path ?: "") else File(item.uri)
+        val file = when {
+            !item.localFilePath.isNullOrBlank() -> File(item.localFilePath)
+            parsed.scheme == "file" -> File(parsed.path ?: "")
+            else -> File(item.uriString)
+        }
         require(file.exists()) { "Recording file does not exist." }
         return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
@@ -102,7 +115,7 @@ object RecordingExportHelper {
             return RingtoneSetResult.NeedsWriteSettingsPermission
         }
         return runCatching {
-            val mime = item.mimeType.ifBlank { "audio/mpeg" }
+            val mime = resolveMimeType(item)
             val ext = when {
                 mime.contains("aac", true) -> ".aac"
                 mime.contains("ogg", true) -> ".ogg"
