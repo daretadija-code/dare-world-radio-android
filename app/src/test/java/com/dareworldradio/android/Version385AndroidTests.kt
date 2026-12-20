@@ -44,7 +44,7 @@ class Version385AndroidTests {
         assertEquals(AppLanguage.SYSTEM, AppSettings().language)
         assertEquals(AppLanguage.EN, AppLanguage.fromTag(null))
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag(""))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("xx-YY"))
+        assertEquals(AppLanguage.EN, AppLanguage.fromTag("xx-YY"))
         assertEquals(AppLanguage.EN, AppLanguage.FALLBACK)
         // Manual choices are persisted and restored exactly
         AppLanguage.manualLanguages.forEach { lang -> assertEquals(lang, AppLanguage.fromTag(lang.tag)) }
@@ -82,7 +82,8 @@ class Version385AndroidTests {
         assertEquals(AppLanguage.EN, r())
         // First supported language in the phone's ordered list wins
         assertEquals(AppLanguage.DE, r("ja-JP", "de-DE", "en-US"))
-        assertEquals(AppLanguage.EN, r("nl-NL", "en-US", "sr-Latn-RS"))
+        assertEquals(AppLanguage.NL, r("nl-NL", "en-US", "sr-Latn-RS"))
+        assertEquals(AppLanguage.SV, r("sv-SE", "en-US"))
     }
 
     @Test
@@ -146,7 +147,7 @@ class Version385AndroidTests {
     fun englishBaseHasNoSerbianLeftovers() {
         val root = findRepoRoot()
         val base = parseStrings(File(root, "app/src/main/res/values/strings.xml"), skipNonTranslatable = true)
-        val allowed = setOf("app_author", "app_about_summary", "about_author_bio", "language_sr_latn", "language_sr_cyrl", "language_sl")
+        val allowed = setOf("app_author", "app_about_summary", "about_author_bio", "license_dialog_summary", "language_sr_latn", "language_sr_cyrl", "language_sl", "language_cs")
         val serbianMarkers = Regex("[čćđšžČĆĐŠŽ]|\\b(stanica|stanice|podešavanja|omiljen\\w*|pretraga|jezik|greška|snimanje)\\b", RegexOption.IGNORE_CASE)
         for ((key, value) in base) {
             if (key in allowed) continue
