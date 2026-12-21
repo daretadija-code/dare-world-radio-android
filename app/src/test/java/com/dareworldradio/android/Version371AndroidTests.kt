@@ -127,7 +127,7 @@ class Version371AndroidTests {
         assertEquals("3.8.7", releases[1].version)
         assertEquals("3.8.6", releases[2].version)
         assertEquals("3.8.5", releases[3].version)
-        assertEquals("3.8.3", releases[4].version)
-        assertEquals("3.8.2", releases[5].version)
+        assertEquals("3.8.4", releases[4].version)
+        assertEquals("3.8.3", releases[5].version)
     }
 }
