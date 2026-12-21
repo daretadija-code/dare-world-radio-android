@@ -192,10 +192,6 @@ object FavoritesUniversalImporter {
                 format = "XML"
                 invalidCount += parseXml(trimmed, categories, candidates, nowUtc)
             }
-            ext == "json" || trimmed.startsWith("{") || trimmed.startsWith("[") -> {
-                format = "JSON"
-                invalidCount += parseJson(trimmed, categories, candidates, nowUtc)
-            }
             ext in setOf("m3u", "m3u8", "pls", "txt") ||
                 trimmed.startsWith("#EXTM3U", ignoreCase = true) ||
                 trimmed.startsWith("[playlist]", ignoreCase = true) -> {
@@ -219,6 +215,10 @@ object FavoritesUniversalImporter {
                         )
                     }
                 }
+            }
+            ext == "json" || trimmed.startsWith("{") || trimmed.startsWith("[") -> {
+                format = "JSON"
+                invalidCount += parseJson(trimmed, categories, candidates, nowUtc)
             }
             else -> {
                 format = "CSV"
