@@ -575,6 +575,7 @@ fun NowPlayingDialog(
                     Text(
                         text = stringResource(R.string.now_playing_artist_label, playbackState.nowPlayingArtist),
                         style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -582,6 +583,7 @@ fun NowPlayingDialog(
                     Text(
                         text = stringResource(R.string.now_playing_song_label, playbackState.nowPlayingTitle),
                         style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
                     )
                 } else if (playbackState.nowPlayingDisplay.isNotBlank() && playbackState.nowPlayingArtist.isBlank()) {
                     Text(

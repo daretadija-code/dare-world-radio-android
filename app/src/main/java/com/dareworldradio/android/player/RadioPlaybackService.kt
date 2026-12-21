@@ -238,7 +238,10 @@ class RadioPlaybackService : MediaSessionService() {
                 rawTitle = mediaMetadata.title?.toString(),
                 stationName = stationName,
             )
-            liveParsedMetadata = parsed
+            // 4.0.4: Do NOT wipe valid ICY/ID3 artist+song metadata when Media3 emits a follow-up station-only or empty MediaMetadata update.
+            if (parsed.hasTrackInfo || !liveParsedMetadata.hasTrackInfo) {
+                liveParsedMetadata = parsed
+            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

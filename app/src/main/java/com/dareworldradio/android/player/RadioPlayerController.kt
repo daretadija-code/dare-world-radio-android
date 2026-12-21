@@ -946,11 +946,14 @@ class RadioPlayerController(private val context: Context) {
             rawTitle = rawTitle,
             stationName = stationName,
         )
-        _playbackState.update {
-            it.copy(
-                nowPlayingTitle = parsed.title,
-                nowPlayingArtist = parsed.artist,
-            )
+        // 4.0.4: Preserve valid previously parsed artist/song when Media3 emits a station-only/blank MediaMetadata refresh.
+        if (parsed.hasTrackInfo) {
+            _playbackState.update {
+                it.copy(
+                    nowPlayingTitle = parsed.title,
+                    nowPlayingArtist = parsed.artist,
+                )
+            }
         }
     }
 
