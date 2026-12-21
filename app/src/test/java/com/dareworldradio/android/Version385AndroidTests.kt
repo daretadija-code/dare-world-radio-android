@@ -32,11 +32,11 @@ class Version385AndroidTests {
     fun version385_metadataIsAligned() {
         val root = findRepoRoot()
         val versionJson = JSONObject(File(root, "version.json").readText())
-        assertEquals("3.8.7", versionJson.getString("version"))
-        assertEquals(30807, versionJson.getInt("androidVersionCode"))
-        assertEquals("v3.8.7", versionJson.getString("releaseTag"))
+        assertEquals("3.8.8", versionJson.getString("version"))
+        assertEquals(30808, versionJson.getInt("androidVersionCode"))
+        assertEquals("v3.8.8", versionJson.getString("releaseTag"))
         val history = JSONObject(File(root, "app/src/main/assets/catalog/version-history.json").readText())
-        assertEquals("3.8.7", history.getString("latestVersion"))
+        assertEquals("3.8.8", history.getString("latestVersion"))
     }
 
     @Test
