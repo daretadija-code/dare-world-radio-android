@@ -281,6 +281,7 @@ fun SettingsScreen(
     onUpdateCatalogOta: () -> Unit,
     onExportFavorites: () -> Unit,
     onExportFavoritesCsv: () -> Unit,
+    onExportFavoritesFormat: ((String) -> Unit)? = null,
     onImportFavorites: () -> Unit,
     onImportLocalStations: () -> Unit,
     onOpenSubmitStation: () -> Unit,
@@ -1237,6 +1238,29 @@ fun SettingsScreen(
                         .accessibleFocusRing(),
                 ) {
                     Text(stringResource(R.string.action_export_favorites_csv))
+                }
+                if (onExportFavoritesFormat != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { onExportFavoritesFormat("txt") },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).accessibleFocusRing(),
+                        ) { Text("TXT") }
+                        OutlinedButton(
+                            onClick = { onExportFavoritesFormat("m3u") },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).accessibleFocusRing(),
+                        ) { Text("M3U") }
+                        OutlinedButton(
+                            onClick = { onExportFavoritesFormat("pls") },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).accessibleFocusRing(),
+                        ) { Text("PLS") }
+                        OutlinedButton(
+                            onClick = { onExportFavoritesFormat("xml") },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).accessibleFocusRing(),
+                        ) { Text("XML") }
+                    }
                 }
                 OutlinedButton(
                     onClick = onImportFavorites,

@@ -72,6 +72,103 @@ object FavoritesUniversalImporter {
         return sb.toString()
     }
 
+    fun exportToTxt(favorites: List<FavoriteStation>): String {
+        val sb = StringBuilder()
+        for (f in favorites) {
+            if (f.snapshotUrl.isBlank()) continue
+            val cleanName = f.snapshotName.replace('\r', ' ').replace('\n', ' ').trim()
+            sb.append(cleanName).append(" | ").appendLine(f.snapshotUrl.trim())
+        }
+        return sb.toString()
+    }
+
+    fun exportToM3u(favorites: List<FavoriteStation>): String {
+        val sb = StringBuilder()
+        sb.appendLine("#EXTM3U")
+        for (f in favorites) {
+            if (f.snapshotUrl.isBlank()) continue
+            val cleanName = f.snapshotName.replace('\r', ' ').replace('\n', ' ').trim()
+            sb.append("#EXTINF:-1,").appendLine(cleanName)
+            sb.appendLine(f.snapshotUrl.trim())
+        }
+        return sb.toString()
+    }
+
+    fun exportToPls(favorites: List<FavoriteStation>): String {
+        val sb = StringBuilder()
+        sb.appendLine("[playlist]")
+        var idx = 0
+        for (f in favorites) {
+            if (f.snapshotUrl.isBlank()) continue
+            idx++
+            val cleanName = f.snapshotName.replace('\r', ' ').replace('\n', ' ').trim()
+            sb.append("File").append(idx).append('=').appendLine(f.snapshotUrl.trim())
+            sb.append("Title").append(idx).append('=').appendLine(cleanName)
+            sb.append("Length").append(idx).appendLine("=-1")
+        }
+        sb.append("NumberOfEntries=").appendLine(idx)
+        sb.appendLine("Version=2")
+        return sb.toString()
+    }
+
+    fun exportToXml(categories: List<FavoriteCategory>, favorites: List<FavoriteStation>): String {
+        val catNames = categories.associate { it.id.lowercase(Locale.ROOT) to it.name }
+        val grouped = favorites.filter { it.snapshotUrl.isNotBlank() }
+            .groupBy { it.categoryId.ifBlank { FavoriteStation.DEFAULT_CATEGORY_ID }.lowercase(Locale.ROOT) }
+        val sb = StringBuilder()
+        sb.appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
+        sb.appendLine("""<Favorites generator="Dare World Radio" version="4.0.1">""")
+        for ((catId, items) in grouped) {
+            val title = xmlEscape(catNames[catId]?.ifBlank { "Favorites" } ?: "Favorites")
+            sb.appendLine("""  <Group Title="$title">""")
+            for (f in items) {
+                sb.append("""    <Station Name="${xmlEscape(f.snapshotName)}" URL="${xmlEscape(f.snapshotUrl)}" """)
+                sb.append("""Country="${xmlEscape(f.snapshotCountry)}" City="${xmlEscape(f.snapshotCity)}" """)
+                sb.append("""Genre="${xmlEscape(f.snapshotTags)}" Codec="${xmlEscape(f.snapshotCodec)}" """)
+                sb.appendLine("""Bitrate="${f.snapshotBitrate}" />""")
+            }
+            sb.appendLine("  </Group>")
+        }
+        sb.appendLine("</Favorites>")
+        return sb.toString()
+    }
+
+    fun parseMultipleFiles(
+        files: List<Pair<String, String>>,
+        existingFavorites: List<FavoriteStation>,
+        nowUtc: String = Instant.now().toString(),
+    ): FavoritesImportPreview {
+        val allCats = mutableListOf<FavoriteCategory>()
+        val allNew = mutableListOf<FavoriteStation>()
+        val runningExisting = existingFavorites.toMutableList()
+        val formats = linkedSetOf<String>()
+        var totalDups = 0
+        var totalInvalid = 0
+        for ((fileName, content) in files) {
+            val single = parseForPreview(content, fileName, runningExisting, nowUtc)
+            if (single.sourceFormat.isNotBlank()) formats.add(single.sourceFormat)
+            allCats.addAll(single.categories)
+            allNew.addAll(single.newFavorites)
+            runningExisting.addAll(single.newFavorites)
+            totalDups += single.duplicateCount
+            totalInvalid += single.invalidUrlCount
+        }
+        return FavoritesImportPreview(
+            sourceFormat = formats.joinToString(" / ").ifBlank { "TXT" },
+            categories = allCats.distinctBy { it.id.lowercase(Locale.ROOT) },
+            newFavorites = allNew,
+            duplicateCount = totalDups,
+            invalidUrlCount = totalInvalid,
+        )
+    }
+
+    private fun xmlEscape(v: String): String = v
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&apos;")
+
     fun parseForPreview(
         content: String,
         fileName: String,
@@ -87,6 +184,14 @@ object FavoritesUniversalImporter {
         val format: String
 
         when {
+            ext == "xml" ||
+                trimmed.startsWith("<?xml", ignoreCase = true) ||
+                trimmed.startsWith("<Favorites", ignoreCase = true) ||
+                trimmed.startsWith("<Stations", ignoreCase = true) ||
+                trimmed.startsWith("<playlist", ignoreCase = true) -> {
+                format = "XML"
+                invalidCount += parseXml(trimmed, categories, candidates, nowUtc)
+            }
             ext == "json" || trimmed.startsWith("{") || trimmed.startsWith("[") -> {
                 format = "JSON"
                 invalidCount += parseJson(trimmed, categories, candidates, nowUtc)
@@ -370,5 +475,116 @@ object FavoritesUniversalImporter {
         val digest = MessageDigest.getInstance("SHA-256").digest(seed.toByteArray(Charsets.UTF_8))
         val hex = digest.joinToString("") { "%02x".format(it) }.take(20)
         return "imp-$hex"
+    }
+
+    private fun parseXml(
+        xml: String,
+        categories: MutableList<FavoriteCategory>,
+        candidates: MutableList<FavoriteStation>,
+        nowUtc: String,
+    ): Int {
+        var invalidCount = 0
+        try {
+            val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+                isNamespaceAware = false
+                try { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Exception) {}
+            }
+            val doc = factory.newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))
+            val root = doc.documentElement ?: return 0
+            val seenCats = mutableMapOf<String, String>()
+
+            fun getAttrOrChild(el: org.w3c.dom.Element, vararg names: String): String {
+                val attrs = el.attributes
+                for (n in names) {
+                    for (i in 0 until attrs.length) {
+                        val a = attrs.item(i)
+                        if (a.nodeName.equals(n, ignoreCase = true) && !a.nodeValue.isNullOrBlank()) {
+                            return a.nodeValue.trim()
+                        }
+                    }
+                    val children = el.childNodes
+                    for (i in 0 until children.length) {
+                        val c = children.item(i)
+                        if (c is org.w3c.dom.Element && c.tagName.equals(n, ignoreCase = true)) {
+                            val txt = c.textContent?.trim().orEmpty()
+                            if (txt.isNotEmpty()) return txt
+                        }
+                    }
+                }
+                return ""
+            }
+
+            fun walk(el: org.w3c.dom.Element, currentCatId: String) {
+                var catId = currentCatId
+                val tag = el.tagName
+                if (tag.equals("Group", ignoreCase = true) ||
+                    tag.equals("Folder", ignoreCase = true) ||
+                    tag.equals("Category", ignoreCase = true)
+                ) {
+                    val title = getAttrOrChild(el, "Title", "Name")
+                    if (title.isNotEmpty() &&
+                        !title.equals("Favorites", ignoreCase = true) &&
+                        !title.equals("Default", ignoreCase = true)
+                    ) {
+                        catId = seenCats.getOrPut(title.lowercase(Locale.ROOT)) {
+                            val newId = "xml-" + deterministicUuid("", title).removePrefix("imp-").take(10)
+                            categories.add(FavoriteCategory(id = newId, name = title, sortOrder = categories.size + 1))
+                            newId
+                        }
+                    }
+                } else if (tag.equals("Station", ignoreCase = true) ||
+                    tag.equals("track", ignoreCase = true) ||
+                    tag.equals("Item", ignoreCase = true) ||
+                    tag.equals("Entry", ignoreCase = true)
+                ) {
+                    var url = getAttrOrChild(el, "URL", "Url", "StreamUrl", "Stream", "location", "href", "Address")
+                    if (url.isEmpty()) {
+                        val streamNodes = el.getElementsByTagName("Stream")
+                        if (streamNodes.length > 0) {
+                            val stEl = streamNodes.item(0) as? org.w3c.dom.Element
+                            if (stEl != null) {
+                                url = getAttrOrChild(stEl, "URL", "Url", "Address").ifBlank { stEl.textContent?.trim().orEmpty() }
+                            }
+                        }
+                    }
+                    if (!isValidHttpUrl(url)) {
+                        if (url.isNotEmpty()) invalidCount++
+                    } else {
+                        val name = getAttrOrChild(el, "Name", "Title", "Caption", "StationName").ifBlank { url }
+                        val bitrate = getAttrOrChild(el, "Bitrate").toIntOrNull() ?: 0
+                        candidates.add(
+                            FavoriteStation(
+                                stationUuid = deterministicUuid(normalizeStreamUrlKey(url), name),
+                                categoryId = catId,
+                                sortOrder = candidates.size,
+                                addedAtUtc = nowUtc,
+                                updatedAtUtc = nowUtc,
+                                snapshotName = name,
+                                snapshotUrl = url,
+                                snapshotCountry = getAttrOrChild(el, "Country"),
+                                snapshotCity = getAttrOrChild(el, "City"),
+                                snapshotTags = getAttrOrChild(el, "Genre", "Tags"),
+                                snapshotCodec = getAttrOrChild(el, "Codec"),
+                                snapshotBitrate = bitrate,
+                            )
+                        )
+                    }
+                    return
+                }
+
+                val children = el.childNodes
+                for (i in 0 until children.length) {
+                    val child = children.item(i)
+                    if (child is org.w3c.dom.Element) {
+                        walk(child, catId)
+                    }
+                }
+            }
+
+            walk(root, FavoriteStation.DEFAULT_CATEGORY_ID)
+        } catch (_: Exception) {
+            invalidCount++
+        }
+        return invalidCount
     }
 }

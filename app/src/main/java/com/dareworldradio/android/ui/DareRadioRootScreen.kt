@@ -1639,6 +1639,18 @@ private fun DareRadioScaffoldContent(
                             }
                         }
                     },
+                    onExportFavoritesFormat = { format ->
+                        viewModel.exportFavoritesInFormat(format) { result ->
+                            result.onSuccess { pair ->
+                                pendingExportJson = pair
+                                exportLauncher.launch("dare_world_radio_favorites.$format")
+                            }.onFailure { err ->
+                                viewModel.postAnnouncement(
+                                    context.getString(R.string.announce_sync_error, err.localizedMessage ?: "Export")
+                                )
+                            }
+                        }
+                    },
                     onImportFavorites = {
                         importLauncher.launch(
                             arrayOf(

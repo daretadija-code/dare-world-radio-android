@@ -2269,6 +2269,25 @@ class RadioViewModel(
         }
     }
 
+    fun exportFavoritesInFormat(format: String, onReady: (Result<Pair<Int, String>>) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching {
+                val favs = userDataRepository.favorites.value
+                val cats = userDataRepository.categories.value
+                val text = when (format.lowercase()) {
+                    "txt" -> com.dareworldradio.android.domain.sync.FavoritesUniversalImporter.exportToTxt(favs)
+                    "m3u", "m3u8" -> com.dareworldradio.android.domain.sync.FavoritesUniversalImporter.exportToM3u(favs)
+                    "pls" -> com.dareworldradio.android.domain.sync.FavoritesUniversalImporter.exportToPls(favs)
+                    "xml" -> com.dareworldradio.android.domain.sync.FavoritesUniversalImporter.exportToXml(cats, favs)
+                    "csv" -> com.dareworldradio.android.domain.sync.FavoritesUniversalImporter.exportToCsv(favs)
+                    else -> userDataRepository.exportFavoritesJson()
+                }
+                favs.size to text
+            }
+            onReady(result)
+        }
+    }
+
     fun previewImportFavorites(
         content: String,
         fileName: String,

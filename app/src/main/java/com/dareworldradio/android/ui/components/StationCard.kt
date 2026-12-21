@@ -231,7 +231,7 @@ fun StationCard(
     val moveUpLabel = if (onMoveUp != null) stringResource(R.string.favorites_move_up_desc, station.name) else ""
     val moveDownLabel = if (onMoveDown != null) stringResource(R.string.favorites_move_down_desc, station.name) else ""
     val moveToBottomLabel = if (onMoveToBottom != null) stringResource(R.string.favorites_move_to_bottom_desc, station.name) else ""
-    val optionsMenuDesc = if (useCompactContextMenu) stringResource(R.string.favorites_item_options_desc, station.name) else ""
+    val optionsMenuDesc = stringResource(R.string.favorites_item_options_desc, station.name)
 
     val combinedState = remember(station.name, isPlaying, isConnecting, isFavorite, isChecked, labels) {
         val parts = ArrayList<String>(3)
@@ -290,22 +290,12 @@ fun StationCard(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .accessibleFocusRing()
-                    .then(
-                        if (useCompactContextMenu) {
-                            Modifier.combinedClickable(
-                                onClickLabel = playActionLabel,
-                                onLongClickLabel = optionsMenuDesc,
-                                role = Role.Button,
-                                onClick = { onPlayOrStop(station) },
-                                onLongClick = { contextMenuExpanded = true },
-                            )
-                        } else {
-                            Modifier.clickable(
-                                onClickLabel = playActionLabel,
-                                role = Role.Button,
-                                onClick = { onPlayOrStop(station) },
-                            )
-                        }
+                    .combinedClickable(
+                        onClickLabel = playActionLabel,
+                        onLongClickLabel = optionsMenuDesc,
+                        role = Role.Button,
+                        onClick = { onPlayOrStop(station) },
+                        onLongClick = { contextMenuExpanded = true },
                     )
                     .clearAndSetSemantics {
                         role = Role.Button
@@ -533,8 +523,12 @@ fun StationCard(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = stringResource(R.string.favorites_menu_remove),
-                                    color = MaterialTheme.colorScheme.error,
+                                    text = if (isFavorite) {
+                                        stringResource(R.string.favorites_menu_remove)
+                                    } else {
+                                        favoriteActionLabel
+                                    },
+                                    color = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                 )
                             },
                             onClick = {
@@ -542,6 +536,23 @@ fun StationCard(
                                 onToggleFavorite(station)
                             },
                         )
+                        if (station.homepage.startsWith("http://", ignoreCase = true) ||
+                            station.homepage.startsWith("https://", ignoreCase = true)
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Web: ${station.homepage.removePrefix("https://").removePrefix("http://").take(32)}") },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    try {
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(station.homepage),
+                                        )
+                                        shareContext.startActivity(intent)
+                                    } catch (_: Exception) { }
+                                },
+                            )
+                        }
                         if (onAdminDeleteFromSharedCatalog != null) {
                             HorizontalDivider()
                             DropdownMenuItem(
@@ -638,31 +649,101 @@ fun StationCard(
                     )
                 }
 
-                if (onAdminDeleteFromSharedCatalog != null) {
-                    Box {
-                        IconButton(
-                            onClick = { contextMenuExpanded = true },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("station_admin_options_${station.stationUuid}")
-                                .accessibleFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = adminDeleteActionLabel,
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = contextMenuExpanded,
-                            onDismissRequest = { contextMenuExpanded = false },
+                Box {
+                    IconButton(
+                        onClick = { contextMenuExpanded = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("station_more_options_${station.stationUuid}")
+                            .accessibleFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = optionsMenuDesc,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = contextMenuExpanded,
+                        onDismissRequest = { contextMenuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(playActionLabel) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                onPlayOrStop(station)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (isFavorite) {
+                                        stringResource(R.string.favorites_menu_remove)
+                                    } else {
+                                        favoriteActionLabel
+                                    },
+                                    color = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            onClick = {
+                                contextMenuExpanded = false
+                                onToggleFavorite(station)
+                            },
+                        )
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_copy_url)) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                onCopyStreamUrl(station)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share_station_title)) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                triggerShare()
+                            },
+                        )
+                        if (station.homepage.startsWith("http://", ignoreCase = true) ||
+                            station.homepage.startsWith("https://", ignoreCase = true)
                         ) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.rep_btn_report_problem)) },
+                                text = { Text("Web: ${station.homepage.removePrefix("https://").removePrefix("http://").take(32)}") },
                                 onClick = {
                                     contextMenuExpanded = false
-                                    triggerReportProblem()
+                                    try {
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(station.homepage),
+                                        )
+                                        shareContext.startActivity(intent)
+                                    } catch (_: Exception) { }
                                 },
                             )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.rep_btn_report_problem)) },
+                            onClick = {
+                                contextMenuExpanded = false
+                                triggerReportProblem()
+                            },
+                        )
+                        if (onDeleteCustom != null) {
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = deleteCustomLabel,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    contextMenuExpanded = false
+                                    onDeleteCustom(station)
+                                },
+                            )
+                        }
+                        if (onAdminDeleteFromSharedCatalog != null) {
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = {
