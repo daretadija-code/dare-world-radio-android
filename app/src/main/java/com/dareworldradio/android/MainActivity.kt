@@ -11,7 +11,10 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import com.dareworldradio.android.ui.accessibility.HardwareShortcutAction
+import com.dareworldradio.android.ui.accessibility.KeyboardShortcutMapper
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -107,6 +110,59 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val action = KeyboardShortcutMapper.mapKeyEvent(
+            keyCode = keyCode,
+            isCtrlPressed = event?.isCtrlPressed == true,
+            isShiftPressed = event?.isShiftPressed == true,
+        )
+        if (action != null) {
+            val container = (application as? DareRadioApp)?.container
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            when (action) {
+                HardwareShortcutAction.PLAY_STOP -> {
+                    container?.playerController?.togglePlayStop()
+                    return true
+                }
+                HardwareShortcutAction.VOLUME_UP -> {
+                    audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                    return true
+                }
+                HardwareShortcutAction.VOLUME_DOWN -> {
+                    audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                    return true
+                }
+                HardwareShortcutAction.TOGGLE_MUTE -> {
+                    audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
+                    return true
+                }
+                HardwareShortcutAction.NEXT_STATION -> {
+                    container?.playerController?.playNextStation()
+                    return true
+                }
+                HardwareShortcutAction.PREVIOUS_STATION -> {
+                    container?.playerController?.playPreviousStation()
+                    return true
+                }
+                HardwareShortcutAction.ANNOUNCE_NOW_PLAYING -> {
+                    val state = container?.playerController?.playbackState?.value
+                    val station = state?.currentStation?.name.orEmpty()
+                    val track = listOf(state?.nowPlayingArtist.orEmpty(), state?.nowPlayingTitle.orEmpty())
+                        .filter { it.isNotBlank() }
+                        .joinToString(" - ")
+                    val announcement = listOf(station, track).filter { it.isNotBlank() }.joinToString(" — ")
+                    if (announcement.isNotBlank()) {
+                        @Suppress("DEPRECATION")
+                        window?.decorView?.announceForAccessibility(announcement)
+                    }
+                    return true
+                }
+                else -> {}
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onDestroy() {

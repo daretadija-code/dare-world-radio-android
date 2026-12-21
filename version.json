@@ -1,9 +1,9 @@
 {
-  "version": "3.8.8",
-  "assemblyVersion": "3.8.8.0",
-  "androidVersionCode": 30808,
+  "version": "4.0.0",
+  "assemblyVersion": "4.0.0.0",
+  "androidVersionCode": 40000,
   "releaseDate": "2026-12-21",
-  "releaseTag": "v3.8.8",
+  "releaseTag": "v4.0.0",
   "unifiedReleaseRepo": "daretadija-code/dare-world-radio",
   "androidRepo": "daretadija-code/dare-world-radio-android",
   "minAndroidSdk": 26,

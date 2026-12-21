@@ -321,7 +321,7 @@ class RecordingAndFullCatalogNavigationTests {
             "app/src/main/assets/catalog/version-history.json",
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
-        assertEquals("3.8.8", releases.first().version)
+        assertEquals("4.0.0", releases.first().version)
         val v373 = releases.first { it.version == "3.7.3" }
         val v372 = releases.first { it.version == "3.7.2" }
         assertEquals("3.7.3", v373.version)
