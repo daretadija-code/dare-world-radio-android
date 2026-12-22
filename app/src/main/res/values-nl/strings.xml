@@ -965,4 +965,7 @@
     <string name="license_dialog_summary">Dare World Radio is vrije open-sourcesoftware van Darko Tadić – Dare onder GNU GPL v3.0. Door op Ik ga akkoord te tikken accepteert u de licentievoorwaarden.</string>
     <string name="license_btn_i_agree">Ik ga akkoord</string>
 
+    <string name="now_playing_metadata_unavailable">Station does not send song metadata</string>
+    <string name="recording_format_opus">OPUS (.opus)</string>
+    <string name="recording_format_flac">FLAC (.flac)</string>
 </resources>

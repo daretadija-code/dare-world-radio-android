@@ -954,4 +954,7 @@
     <string name="license_dialog_summary">Dare World Radio је бесплатан софтвер отвореног кода аутора Дарка Тадића – Дарета под GNU GPL v3.0 лиценцом. Притиском на дугме Прихватам (I Agree) прихватате услове лиценце.</string>
     <string name="license_btn_i_agree">Прихватам (I Agree)</string>
 
+    <string name="now_playing_metadata_unavailable">Станица не шаље податке о песми</string>
+    <string name="recording_format_opus">OPUS (.opus)</string>
+    <string name="recording_format_flac">FLAC (.flac)</string>
 </resources>

@@ -28,14 +28,14 @@ class Version401AndroidTests {
     fun version401MetadataAndHistoryParity() {
         val root = findRepoRoot()
         val vJson = JSONObject(File(root, "version.json").readText())
-        assertEquals("4.0.4", vJson.getString("version"))
-        assertEquals(40004, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.0.4", vJson.getString("releaseTag"))
+        assertEquals("4.0.5", vJson.getString("version"))
+        assertEquals(40005, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.0.5", vJson.getString("releaseTag"))
 
         val historyFile = File(root, "app/src/main/assets/catalog/version-history.json")
         val hJson = JSONObject(historyFile.readText())
-        assertEquals("4.0.4", hJson.getString("latestVersion"))
-        assertEquals("4.0.4", hJson.getJSONArray("releases").getJSONObject(0).getString("version"))
+        assertEquals("4.0.5", hJson.getString("latestVersion"))
+        assertEquals("4.0.5", hJson.getJSONArray("releases").getJSONObject(0).getString("version"))
     }
 
     @Test

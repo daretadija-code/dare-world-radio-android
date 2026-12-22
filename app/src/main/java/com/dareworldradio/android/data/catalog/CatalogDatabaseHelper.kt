@@ -433,11 +433,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val list = ArrayList<FacetItem>(64)
         readableDatabase.rawQuery(
             """
-            SELECT city, COUNT(*) AS cnt
+            SELECT TRIM(city) AS clean_city, COUNT(*) AS cnt
             FROM stations
-            WHERE country = ? AND city != ''
-            GROUP BY city
-            ORDER BY cnt DESC, city ASC
+            WHERE country = ? AND TRIM(city) != ''
+            GROUP BY TRIM(city) COLLATE NOCASE
+            ORDER BY cnt DESC, clean_city ASC
             LIMIT ?
             """.trimIndent(),
             arrayOf(country, limit.toString()),
@@ -520,7 +520,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             args.add(filter.country)
         }
         if (!filter.city.isNullOrBlank()) {
-            where.add("city = ?")
+            where.add("TRIM(city) = ? COLLATE NOCASE")
             args.add(filter.city)
         }
         if (!filter.genre.isNullOrBlank()) {

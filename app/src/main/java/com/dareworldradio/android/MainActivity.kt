@@ -12,6 +12,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import com.dareworldradio.android.ui.accessibility.HardwareShortcutAction
 import com.dareworldradio.android.ui.accessibility.KeyboardShortcutMapper
@@ -159,7 +161,75 @@ class MainActivity : ComponentActivity() {
                     }
                     return true
                 }
-                else -> {}
+                HardwareShortcutAction.TOGGLE_RECORDING -> {
+                    val current = container?.playerController?.playbackState?.value?.currentStation
+                    if (current != null) {
+                        val recState = com.dareworldradio.android.recording.RadioRecorderService.state.value
+                        if (recState.isSessionActive) {
+                            com.dareworldradio.android.recording.RadioRecorderService.stopRecording(this)
+                        } else {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                val settings = container.settingsRepository.settingsFlow.first()
+                                com.dareworldradio.android.recording.RadioRecorderService.startRecording(
+                                    context = this@MainActivity,
+                                    stationUuid = current.stationUuid,
+                                    stationName = current.name,
+                                    streamUrl = current.effectiveStreamUrl,
+                                    mode = settings.recordingMode,
+                                    folderUri = settings.recordingFolderUri,
+                                    format = settings.recordingFormat,
+                                    quality = settings.recordingQuality,
+                                )
+                            }
+                        }
+                    }
+                    return true
+                }
+                HardwareShortcutAction.RECORD_SINGLE_SONG -> {
+                    val current = container?.playerController?.playbackState?.value?.currentStation
+                    if (current != null) {
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                            val settings = container.settingsRepository.settingsFlow.first()
+                            com.dareworldradio.android.recording.RadioRecorderService.startRecording(
+                                context = this@MainActivity,
+                                stationUuid = current.stationUuid,
+                                stationName = current.name,
+                                streamUrl = current.effectiveStreamUrl,
+                                mode = com.dareworldradio.android.domain.model.RecordingMode.SPLIT_BY_TRACK,
+                                folderUri = settings.recordingFolderUri,
+                                format = settings.recordingFormat,
+                                quality = settings.recordingQuality,
+                            )
+                        }
+                    }
+                    return true
+                }
+                HardwareShortcutAction.QUICK_ADD_FAVORITE -> {
+                    val current = container?.playerController?.playbackState?.value?.currentStation
+                    if (current != null) {
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                            runCatching { container.userDataRepository.toggleFavorite(current) }
+                        }
+                    }
+                    return true
+                }
+                HardwareShortcutAction.PLAY_RANDOM_STATION -> {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        val randomStation = runCatching {
+                            container?.catalogRepository?.getRandomStation()
+                        }.getOrNull()
+                        if (randomStation != null) {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                container?.playerController?.playStation(randomStation)
+                            }
+                        }
+                    }
+                    return true
+                }
+                HardwareShortcutAction.FOCUS_SEARCH -> {
+                    // Handled by Compose root key handler; return false so Compose receives Ctrl+F
+                    return false
+                }
             }
         }
         return super.onKeyDown(keyCode, event)

@@ -965,4 +965,7 @@
     <string name="license_dialog_summary">Dare World Radio je svobodný open-source software autora Darka Tadiće – Dareta pod licencí GNU GPL v3.0. Klepnutím na Souhlasím přijímáte licenční podmínky.</string>
     <string name="license_btn_i_agree">Souhlasím</string>
 
+    <string name="now_playing_metadata_unavailable">Station does not send song metadata</string>
+    <string name="recording_format_opus">OPUS (.opus)</string>
+    <string name="recording_format_flac">FLAC (.flac)</string>
 </resources>

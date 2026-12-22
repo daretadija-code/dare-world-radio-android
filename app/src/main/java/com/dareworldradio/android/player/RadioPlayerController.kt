@@ -56,6 +56,40 @@ class RadioPlayerController(private val context: Context) {
     private val _playbackState = MutableStateFlow(PlaybackUiState())
     val playbackState: StateFlow<PlaybackUiState> = _playbackState.asStateFlow()
 
+    init {
+        scope.launch {
+            RadioPlaybackService.liveMetadataFlow.collect { event ->
+                val currentUuid = _playbackState.value.currentStation?.stationUuid.orEmpty()
+                if (event.stationUuid.isNotBlank() && currentUuid.isNotBlank() && event.stationUuid != currentUuid) {
+                    return@collect
+                }
+                if (!showSongMetadataEnabled) {
+                    _playbackState.update {
+                        it.copy(nowPlayingTitle = "", nowPlayingArtist = "", isMetadataUnavailable = false)
+                    }
+                    return@collect
+                }
+                if (event.parsed.hasTrackInfo) {
+                    _playbackState.update {
+                        it.copy(
+                            nowPlayingTitle = event.parsed.title,
+                            nowPlayingArtist = event.parsed.artist,
+                            isMetadataUnavailable = false,
+                        )
+                    }
+                } else if (event.isMetadataUnavailable) {
+                    _playbackState.update { cur ->
+                        if (cur.nowPlayingTitle.isBlank() && cur.nowPlayingArtist.isBlank()) {
+                            cur.copy(isMetadataUnavailable = true)
+                        } else {
+                            cur
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var mediaController: MediaController? = null
     private var connectJob: Job? = null
     private var playJob: Job? = null

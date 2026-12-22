@@ -322,7 +322,7 @@ private fun DareRadioScaffoldContent(
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
+        contract = ActivityResultContracts.CreateDocument("*/*"),
     ) { uri ->
         val payload = pendingExportJson
         pendingExportJson = null

@@ -200,6 +200,8 @@ enum class RecordingFormat(val extension: String, val mimeType: String) {
     MP3(".mp3", "audio/mpeg"),
     AAC(".aac", "audio/aac"),
     OGG(".ogg", "audio/ogg"),
+    OPUS(".opus", "audio/ogg"),
+    FLAC(".flac", "audio/flac"),
     WAV(".wav", "audio/wav");
 
     companion object {
@@ -549,6 +551,7 @@ data class PlaybackUiState(
     val status: PlaybackStatus = PlaybackStatus.IDLE,
     val nowPlayingTitle: String = "",
     val nowPlayingArtist: String = "",
+    val isMetadataUnavailable: Boolean = false,
     val errorMessage: String? = null,
     val sleepTimerSelectedMinutes: Int = 0,
     val sleepTimerRemainingSec: Int = 0,
@@ -779,6 +782,9 @@ data class AppSettings(
     val recordingFormat: RecordingFormat = RecordingFormat.AUTO,
     val recordingQuality: RecordingQuality = RecordingQuality.ORIGINAL,
     val recordingFolderUri: String = "",
+    val recordingWishlistKeywords: String = "",
+    val recordingExcludeKeywords: String = "Reklame, Commercial, Jingle, Promo",
+    val recordingAutoGenerateM3u: Boolean = false,
     val autoUpdateCheckEnabled: Boolean = true,
     val autoCatalogUpdateEnabled: Boolean = true,
     val showSongMetadata: Boolean = true,

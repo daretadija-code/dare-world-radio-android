@@ -397,6 +397,8 @@ fun RecordingHubSection(
             RecordingFormat.MP3 to stringResource(R.string.recording_format_mp3),
             RecordingFormat.AAC to stringResource(R.string.recording_format_aac),
             RecordingFormat.OGG to stringResource(R.string.recording_format_ogg),
+            RecordingFormat.OPUS to stringResource(R.string.recording_format_opus),
+            RecordingFormat.FLAC to stringResource(R.string.recording_format_flac),
             RecordingFormat.WAV to stringResource(R.string.recording_format_wav),
             RecordingFormat.AUTO to stringResource(R.string.recording_format_auto),
         ).forEach { (fmt, label) ->

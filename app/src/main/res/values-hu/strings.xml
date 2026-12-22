@@ -965,4 +965,7 @@
     <string name="license_dialog_summary">A Dare World Radio Darko Tadić – Dare szabad, nyílt forráskódú szoftvere GNU GPL v3.0 licenc alatt. Az Elfogadom gombra koppintva elfogadja a licencfeltételeket.</string>
     <string name="license_btn_i_agree">Elfogadom</string>
 
+    <string name="now_playing_metadata_unavailable">Station does not send song metadata</string>
+    <string name="recording_format_opus">OPUS (.opus)</string>
+    <string name="recording_format_flac">FLAC (.flac)</string>
 </resources>

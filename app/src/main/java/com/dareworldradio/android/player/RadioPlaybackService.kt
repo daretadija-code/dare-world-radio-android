@@ -42,9 +42,17 @@ import com.dareworldradio.android.MainActivity
 import com.dareworldradio.android.domain.model.AppExitBehavior
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Background Media3 playback service supporting:
@@ -62,6 +70,7 @@ class RadioPlaybackService : MediaSessionService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private var icyPollerJob: Job? = null
     private var mediaSession: MediaSession? = null
     private var exoPlayer: ExoPlayer? = null
     private var bluetoothAudioMonitor: BluetoothAudioMonitor? = null
@@ -169,11 +178,17 @@ class RadioPlaybackService : MediaSessionService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
                 exoPlayer?.let { startSoftFadeIn(it) }
+                startLiveIcyPollerForCurrentMedia()
+            } else {
+                icyPollerJob?.cancel()
             }
             notifyMonitorPlaybackState()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
+                icyPollerJob?.cancel()
+            }
             notifyMonitorPlaybackState()
         }
 
@@ -185,12 +200,19 @@ class RadioPlaybackService : MediaSessionService() {
             exoPlayer?.let { p ->
                 if (!isDucked) p.volume = (targetPlaybackVolume * 0.15f).coerceAtLeast(0.02f)
             }
+            icyPollerJob?.cancel()
             liveParsedMetadata = ParsedNowPlaying.EMPTY
+            emitLiveMetadata(
+                stationUuid = mediaItem?.mediaId.orEmpty(),
+                parsed = ParsedNowPlaying.EMPTY,
+                unavailable = false,
+            )
         }
 
         override fun onMetadata(metadata: Metadata) {
             if (!showSongMetadata) {
                 liveParsedMetadata = ParsedNowPlaying.EMPTY
+                emitLiveMetadata(currentStationUuid(), ParsedNowPlaying.EMPTY, unavailable = false)
                 return
             }
             val stationName = exoPlayer?.currentMediaItem?.mediaMetadata?.station?.toString()
@@ -219,14 +241,21 @@ class RadioPlaybackService : MediaSessionService() {
                 rawTitle = id3Title,
                 stationName = stationName,
             )
-            if (parsed.hasTrackInfo || icyTitle != null || id3Title != null) {
+            // 4.0.5: Never wipe valid live track metadata with a station-name echo or noisy ICY title
+            if (parsed.hasTrackInfo || !liveParsedMetadata.hasTrackInfo) {
                 liveParsedMetadata = parsed
+                emitLiveMetadata(
+                    stationUuid = currentStationUuid(),
+                    parsed = parsed,
+                    unavailable = false,
+                )
             }
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             if (!showSongMetadata) {
                 liveParsedMetadata = ParsedNowPlaying.EMPTY
+                emitLiveMetadata(currentStationUuid(), ParsedNowPlaying.EMPTY, unavailable = false)
                 return
             }
             val stationName = exoPlayer?.currentMediaItem?.mediaMetadata?.station?.toString()
@@ -238,9 +267,16 @@ class RadioPlaybackService : MediaSessionService() {
                 rawTitle = mediaMetadata.title?.toString(),
                 stationName = stationName,
             )
-            // 4.0.4: Do NOT wipe valid ICY/ID3 artist+song metadata when Media3 emits a follow-up station-only or empty MediaMetadata update.
+            // 4.0.4/4.0.5: Do NOT wipe valid ICY/ID3 artist+song metadata when Media3 emits a follow-up station-only or empty MediaMetadata update.
             if (parsed.hasTrackInfo || !liveParsedMetadata.hasTrackInfo) {
                 liveParsedMetadata = parsed
+                if (parsed.hasTrackInfo) {
+                    emitLiveMetadata(
+                        stationUuid = currentStationUuid(),
+                        parsed = parsed,
+                        unavailable = false,
+                    )
+                }
             }
         }
 
@@ -561,7 +597,66 @@ class RadioPlaybackService : MediaSessionService() {
         }
     }
 
+    private fun currentStationUuid(): String =
+        exoPlayer?.currentMediaItem?.mediaId.orEmpty()
+
+    private fun emitLiveMetadata(stationUuid: String, parsed: ParsedNowPlaying, unavailable: Boolean) {
+        _liveMetadataFlow.value = LiveMetadataEvent(
+            stationUuid = stationUuid,
+            parsed = parsed,
+            isMetadataUnavailable = unavailable,
+        )
+    }
+
+    /**
+     * 4.0.5: Lightweight background ICY metadata poller for normal playback (without requiring recording).
+     * Complements ExoPlayer's IcyInfo extractor for HTTP/HTTPS streams and detects stations that
+     * do not advertise icy-metaint so the UI can show a clear "Station does not send song metadata" note.
+     */
+    private fun startLiveIcyPollerForCurrentMedia() {
+        icyPollerJob?.cancel()
+        if (!showSongMetadata) return
+        val item = exoPlayer?.currentMediaItem ?: return
+        val streamUrl = item.localConfiguration?.uri?.toString().orEmpty()
+        if (streamUrl.isBlank() ||
+            (!streamUrl.startsWith("http://", ignoreCase = true) && !streamUrl.startsWith("https://", ignoreCase = true)) ||
+            streamUrl.contains(".m3u8", ignoreCase = true)
+        ) {
+            return
+        }
+        val stationUuid = item.mediaId
+        val stationName = (item.mediaMetadata.station ?: item.mediaMetadata.title)?.toString().orEmpty()
+
+        icyPollerJob = serviceScope.launch(Dispatchers.IO) {
+            delay(1500L)
+            while (isActive && showSongMetadata) {
+                if (currentStationUuid() != stationUuid) break
+                val probe = runCatching { probeSingleIcyMetadata(streamUrl) }.getOrNull()
+                if (probe == null || !probe.first) {
+                    if (!liveParsedMetadata.hasTrackInfo) {
+                        emitLiveMetadata(stationUuid, ParsedNowPlaying.EMPTY, unavailable = true)
+                    }
+                    break
+                }
+                val rawTitle = probe.second
+                if (rawTitle.isNotBlank()) {
+                    val parsed = NowPlayingMetadataParser.parse(rawNowPlaying = rawTitle, stationName = stationName)
+                    if (parsed.hasTrackInfo) {
+                        liveParsedMetadata = parsed
+                        emitLiveMetadata(stationUuid, parsed, unavailable = false)
+                    } else if (!liveParsedMetadata.hasTrackInfo) {
+                        emitLiveMetadata(stationUuid, ParsedNowPlaying.EMPTY, unavailable = true)
+                    }
+                } else if (!liveParsedMetadata.hasTrackInfo) {
+                    emitLiveMetadata(stationUuid, ParsedNowPlaying.EMPTY, unavailable = true)
+                }
+                delay(12_000L)
+            }
+        }
+    }
+
     override fun onDestroy() {
+        icyPollerJob?.cancel()
         abandonAudioFocus()
         audioEffectsController.release()
         bluetoothAudioMonitor?.stop()
@@ -662,8 +757,70 @@ class RadioPlaybackService : MediaSessionService() {
         stopSelf()
     }
 
+    data class LiveMetadataEvent(
+        val stationUuid: String = "",
+        val parsed: ParsedNowPlaying = ParsedNowPlaying.EMPTY,
+        val isMetadataUnavailable: Boolean = false,
+    )
+
     companion object {
         const val ACTION_STOP_AND_EXIT = "com.dareworldradio.android.action.STOP_AND_EXIT"
         const val DEFAULT_SAFE_PLAYBACK_VOLUME = 0.75f
+
+        private val _liveMetadataFlow = MutableStateFlow(LiveMetadataEvent())
+        val liveMetadataFlow: StateFlow<LiveMetadataEvent> = _liveMetadataFlow.asStateFlow()
+
+        /**
+         * Probes a single ICY metadata block (~16 KB) from an HTTP/HTTPS stream without keeping
+         * a permanent duplicate audio stream open. Returns (hasIcyMetaInt, streamTitle).
+         */
+        fun probeSingleIcyMetadata(streamUrl: String): Pair<Boolean, String> {
+            val conn = (URL(streamUrl).openConnection() as? HttpURLConnection) ?: return false to ""
+            return try {
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 6_000
+                conn.readTimeout = 6_000
+                conn.instanceFollowRedirects = true
+                conn.setRequestProperty("Icy-MetaData", "1")
+                conn.setRequestProperty("User-Agent", "DareWorldRadio/${BuildConfig.VERSION_NAME}")
+                val code = conn.responseCode
+                if (code !in 200..299) return false to ""
+                val metaInt = conn.getHeaderField("icy-metaint")?.trim()?.toIntOrNull() ?: 0
+                if (metaInt <= 0 || metaInt > 1024 * 1024) return false to ""
+
+                conn.inputStream.use { input ->
+                    val skipBuf = ByteArray(minOf(16384, metaInt))
+                    var remaining = metaInt
+                    while (remaining > 0) {
+                        val n = input.read(skipBuf, 0, minOf(skipBuf.size, remaining))
+                        if (n <= 0) return true to ""
+                        remaining -= n
+                    }
+                    val lenByte = input.read()
+                    if (lenByte <= 0) return true to ""
+                    val metaLen = lenByte * 16
+                    val metaBuf = ByteArray(metaLen)
+                    var offset = 0
+                    while (offset < metaLen) {
+                        val n = input.read(metaBuf, offset, metaLen - offset)
+                        if (n <= 0) break
+                        offset += n
+                    }
+                    val payload = String(metaBuf, 0, offset, Charsets.UTF_8).trimEnd('\u0000')
+                    val marker = "StreamTitle='"
+                    val start = payload.indexOf(marker, ignoreCase = true)
+                    if (start < 0) return true to ""
+                    val end = payload.indexOf("';", start + marker.length)
+                    val title = if (end > start) {
+                        payload.substring(start + marker.length, end).trim()
+                    } else {
+                        payload.substring(start + marker.length).trimEnd('\'', ';', ' ')
+                    }
+                    true to title
+                }
+            } finally {
+                runCatching { conn.disconnect() }
+            }
+        }
     }
 }

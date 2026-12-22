@@ -593,6 +593,12 @@ fun NowPlayingDialog(
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                } else if (playbackState.status == PlaybackStatus.PLAYING && playbackState.isMetadataUnavailable) {
+                    Text(
+                        text = stringResource(R.string.now_playing_metadata_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 if (!isTalkBackActive) {
@@ -827,6 +833,8 @@ private fun resolvePlaybackStatusText(
     PlaybackStatus.PLAYING -> {
         if (playbackState.nowPlayingDisplay.isNotBlank()) {
             playbackState.nowPlayingDisplay
+        } else if (playbackState.isMetadataUnavailable) {
+            "${stringResource(R.string.state_playing, stationName)} • ${stringResource(R.string.now_playing_metadata_unavailable)}"
         } else {
             stringResource(R.string.state_playing, stationName)
         }

@@ -28,6 +28,13 @@ object XyuCountryOrganizer {
     val ORDERED_XYU_CODES: List<String> = listOf("RS", "ME", "BA", "SI", "MK", "HR")
     private val XYU_CODE_SET: Set<String> = ORDERED_XYU_CODES.toSet()
 
+    /**
+     * All Balkan countries for the restored XY / Balkan card:
+     * 6 Ex-YU countries in exact order + Albania, Bulgaria, Greece, Romania.
+     */
+    val ORDERED_BALKAN_CODES: List<String> = listOf("RS", "ME", "BA", "SI", "MK", "HR", "AL", "BG", "GR", "RO")
+    private val BALKAN_CODE_SET: Set<String> = ORDERED_BALKAN_CODES.toSet()
+
     private val COUNTRY_NAME_TO_XYU_CODE: Map<String, String> = mapOf(
         "serbia" to "RS",
         "srbija" to "RS",
@@ -44,6 +51,21 @@ object XyuCountryOrganizer {
         "croatia" to "HR",
         "hrvatska" to "HR",
     )
+
+    private val COUNTRY_NAME_TO_BALKAN_CODE: Map<String, String> = COUNTRY_NAME_TO_XYU_CODE + mapOf(
+        "albania" to "AL",
+        "albanija" to "AL",
+        "bulgaria" to "BG",
+        "bugarska" to "BG",
+        "greece" to "GR",
+        "grčka" to "GR",
+        "grcka" to "GR",
+        "romania" to "RO",
+        "rumunija" to "RO",
+    )
+
+    fun isBalkanCountryCode(code: String?): Boolean =
+        !code.isNullOrBlank() && BALKAN_CODE_SET.contains(code.trim().uppercase(Locale.ROOT))
 
     fun resolveCountryCode(facet: FacetItem): String {
         val code = facet.countryCode.trim().uppercase(Locale.ROOT)
@@ -110,7 +132,36 @@ object XyuCountryOrganizer {
         "ru" to listOf("Сербия", "Черногория", "Босния и Герцеговина", "Словения", "Северная Македония", "Хорватия"),
         "pl" to listOf("Serbia", "Czarnogóra", "Bośnia i Hercegowina", "Słowenia", "Macedonia Północna", "Chorwacja"),
         "tr" to listOf("Sırbistan", "Karadağ", "Bosna-Hersek", "Slovenya", "Kuzey Makedonya", "Hırvatistan"),
+        "sv" to listOf("Serbien", "Montenegro", "Bosnien och Hercegovina", "Slovenien", "Nordmakedonien", "Kroatien"),
+        "nl" to listOf("Servië", "Montenegro", "Bosnië en Herzegovina", "Slovenië", "Noord-Macedonië", "Kroatië"),
+        "cs" to listOf("Srbsko", "Černá Hora", "Bosna a Hercegovina", "Slovinsko", "Severní Makedonie", "Chorvatsko"),
+        "hu" to listOf("Szerbia", "Montenegró", "Bosznia-Hercegovina", "Szlovénia", "Észak-Macedónia", "Horvátország"),
+        "uk" to listOf("Сербія", "Чорногорія", "Боснія і Герцеговина", "Словенія", "Північна Македонія", "Хорватія"),
+        "ar" to listOf("صربيا", "الجبل الأسود", "البوسنة والهرسك", "سلوفينيا", "مقدونيا الشمالية", "كرواتيا"),
+        "zh" to listOf("塞尔维亚", "黑山", "波斯尼亚和黑塞哥维那", "斯洛文尼亚", "北马其顿", "克罗地亚"),
+        "ja" to listOf("セルビア", "モンテネグロ", "ボスニア・ヘルツェゴビナ", "スロベニア", "北マケドニア", "クロアチア"),
     )
+
+    private val EXTRA_BALKAN_NAMES: Map<String, Map<String, String>> = mapOf(
+        "sr-latn" to mapOf("AL" to "Albanija", "BG" to "Bugarska", "GR" to "Grčka", "RO" to "Rumunija"),
+        "sr-cyrl" to mapOf("AL" to "Албанија", "BG" to "Бугарска", "GR" to "Грчка", "RO" to "Румунија"),
+        "hr" to mapOf("AL" to "Albanija", "BG" to "Bugarska", "GR" to "Grčka", "RO" to "Rumunjska"),
+        "bs" to mapOf("AL" to "Albanija", "BG" to "Bugarska", "GR" to "Grčka", "RO" to "Rumunija"),
+        "en" to mapOf("AL" to "Albania", "BG" to "Bulgaria", "GR" to "Greece", "RO" to "Romania"),
+    )
+
+    fun localizedBalkanDisplayName(code: String, languageTag: String = "sr-Latn"): String {
+        val upper = code.trim().uppercase(Locale.ROOT)
+        if (isXyuCountryCode(upper)) return localizedXyuDisplayName(upper, languageTag)
+        val tag = languageTag.trim().lowercase(Locale.ROOT).replace('_', '-')
+        val table = EXTRA_BALKAN_NAMES[tag]
+            ?: when {
+                tag.startsWith("sr") && tag.contains("cyrl") -> EXTRA_BALKAN_NAMES.getValue("sr-cyrl")
+                tag.startsWith("sr") -> EXTRA_BALKAN_NAMES.getValue("sr-latn")
+                else -> EXTRA_BALKAN_NAMES[tag.substringBefore('-')] ?: EXTRA_BALKAN_NAMES.getValue("en")
+            }
+        return table[upper] ?: upper
+    }
 
     private fun xyuNamesFor(languageTag: String): List<String> {
         val tag = languageTag.trim().lowercase(Locale.ROOT).replace('_', '-')
@@ -157,5 +208,35 @@ object XyuCountryOrganizer {
         }
 
         return ORDERED_XYU_CODES.mapNotNull { code -> byCode[code] }
+    }
+
+    /**
+     * Builds all 10 Balkan countries (6 Ex-YU first in exact order, followed by AL, BG, GR, RO)
+     * for the restored XY / Balkan card.
+     */
+    fun buildBalkanSubCountries(
+        allCountries: List<FacetItem>,
+        languageTag: String = "sr-Latn",
+    ): List<FacetItem> {
+        val byCode = LinkedHashMap<String, FacetItem>(10)
+        for (item in allCountries) {
+            val rawCode = item.countryCode.trim().uppercase(Locale.ROOT)
+            val code = if (rawCode.length == 2) {
+                rawCode
+            } else {
+                COUNTRY_NAME_TO_BALKAN_CODE[item.key.trim().lowercase(Locale.ROOT)]
+                    ?: COUNTRY_NAME_TO_BALKAN_CODE[item.label.trim().lowercase(Locale.ROOT)]
+                    ?: ""
+            }
+            if (!isBalkanCountryCode(code)) continue
+            val displayLabel = localizedBalkanDisplayName(code, languageTag).ifBlank { item.label }
+            val existing = byCode[code]
+            if (existing != null) {
+                byCode[code] = existing.copy(count = existing.count + item.count, label = displayLabel)
+            } else {
+                byCode[code] = item.copy(label = displayLabel, countryCode = code)
+            }
+        }
+        return ORDERED_BALKAN_CODES.mapNotNull { code -> byCode[code] }
     }
 }

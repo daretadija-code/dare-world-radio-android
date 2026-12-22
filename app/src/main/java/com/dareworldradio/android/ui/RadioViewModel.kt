@@ -386,8 +386,8 @@ class RadioViewModel(
 
     private suspend fun loadMinimalStartupCatalog(rootFilter: BrowseFilter) {
         val stats = catalogRepository.getCatalogStats()
-        val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.effectiveTag())
+        val allCountriesForBalkan = catalogRepository.getCountries(continent = null, exYuOnly = false, worldOnly = false)
+        val xyuCountries = XyuCountryOrganizer.buildBalkanSubCountries(allCountriesForBalkan, settings.value.language.effectiveTag())
         val continents = catalogRepository.getContinents()
         val firstPage = catalogRepository.getStationsPage(
             filter = rootFilter,
@@ -421,8 +421,8 @@ class RadioViewModel(
     private suspend fun reloadActiveFolder() {
         val state = _uiState.value
         val stats = catalogRepository.getCatalogStats()
-        val rawExYu = catalogRepository.getCountries(continent = null, exYuOnly = true, worldOnly = false)
-        val xyuCountries = XyuCountryOrganizer.buildXyuSubCountries(rawExYu, settings.value.language.effectiveTag())
+        val allCountriesForBalkan = catalogRepository.getCountries(continent = null, exYuOnly = false, worldOnly = false)
+        val xyuCountries = XyuCountryOrganizer.buildBalkanSubCountries(allCountriesForBalkan, settings.value.language.effectiveTag())
         val continents = catalogRepository.getContinents()
         _uiState.update {
             it.copy(
