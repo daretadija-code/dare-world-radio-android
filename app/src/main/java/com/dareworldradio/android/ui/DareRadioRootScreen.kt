@@ -298,7 +298,7 @@ private fun DareRadioScaffoldContent(
             val stationName = playbackState.currentStation?.name.orEmpty()
             val reason = playbackState.errorMessage.orEmpty()
             val errorAnnouncement = context.getString(
-                R.string.player_status_error,
+                R.string.state_error,
                 reason.ifBlank { stationName.ifBlank { "Stream unavailable" } },
             )
             @Suppress("DEPRECATION")
