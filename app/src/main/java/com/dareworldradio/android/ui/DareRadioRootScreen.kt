@@ -293,6 +293,19 @@ private fun DareRadioScaffoldContent(
         }
     }
 
+    LaunchedEffect(playbackState.status, playbackState.errorMessage, playbackState.currentStation?.stationUuid) {
+        if (playbackState.status == PlaybackStatus.ERROR) {
+            val stationName = playbackState.currentStation?.name.orEmpty()
+            val reason = playbackState.errorMessage.orEmpty()
+            val errorAnnouncement = context.getString(
+                R.string.player_status_error,
+                reason.ifBlank { stationName.ifBlank { "Stream unavailable" } },
+            )
+            @Suppress("DEPRECATION")
+            hostView.announceForAccessibility(errorAnnouncement)
+        }
+    }
+
     LaunchedEffect(uiState.scrollToTopTick) {
         if (uiState.scrollToTopTick > 0L) {
             when (uiState.currentDestination) {
@@ -1287,6 +1300,19 @@ private fun DareRadioScaffoldContent(
                     scheduledRecordings = scheduledRecordings,
                     canScheduleExactAlarms = viewModel.canScheduleExactAlarms(),
                     favoriteStations = favoriteStations,
+                    favoriteCategories = favoriteCategories,
+                    onCreateFavoriteCategory = { name ->
+                        viewModel.createFavoriteCategory(name) { created ->
+                            viewModel.postAnnouncement("Kolekcija ${created.name} je kreirana.")
+                        }
+                    },
+                    onSelectFavoriteSortMode = { mode ->
+                        viewModel.setFavoriteSortMode(mode, "Sortiranje omiljenih ažurirano.")
+                    },
+                    onSelectStartupScreen = { screen ->
+                        viewModel.setStartupScreen(screen, "Početni ekran je sačuvan.")
+                    },
+                    onClearHistory = { viewModel.requestClearHistoryDialog() },
                     recentStations = recentStations,
                     alarmConfig = alarmConfig,
                     activeStation = activeStationForTools,

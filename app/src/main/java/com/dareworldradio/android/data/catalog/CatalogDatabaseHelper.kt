@@ -44,7 +44,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
-        db.enableWriteAheadLogging()
+        runCatching { db.enableWriteAheadLogging() }
     }
 
     override fun onOpen(db: SQLiteDatabase) {
@@ -133,19 +133,24 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     private fun createStandardIndexes(db: SQLiteDatabase) {
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_votes ON stations(votes DESC, name_lower ASC);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_continent_country ON stations(continent, country);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_country_city ON stations(country, city);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_country_code ON stations(country_code);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_added ON stations(added_at_utc DESC);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_name_norm ON stations(name_norm);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_country_norm ON stations(country_norm);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_city_norm ON stations(city_norm);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_tags_norm ON stations(tags_norm);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_country_votes ON stations(country, votes DESC, name_lower ASC);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_country_city_votes ON stations(country, city, votes DESC, name_lower ASC);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_continent_votes ON stations(continent, votes DESC, name_lower ASC);")
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_stations_cc_votes ON stations(country_code, votes DESC, name_lower ASC);")
+        val statements = listOf(
+            "CREATE INDEX IF NOT EXISTS idx_stations_votes ON stations(votes DESC, name_lower ASC);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_continent_country ON stations(continent, country);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_country_city ON stations(country, city);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_country_code ON stations(country_code);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_added ON stations(added_at_utc DESC);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_name_norm ON stations(name_norm);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_country_norm ON stations(country_norm);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_city_norm ON stations(city_norm);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_tags_norm ON stations(tags_norm);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_country_votes ON stations(country, votes DESC, name_lower ASC);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_country_city_votes ON stations(country, city, votes DESC, name_lower ASC);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_continent_votes ON stations(continent, votes DESC, name_lower ASC);",
+            "CREATE INDEX IF NOT EXISTS idx_stations_cc_votes ON stations(country_code, votes DESC, name_lower ASC);",
+        )
+        for (sql in statements) {
+            runCatching { db.execSQL(sql) }
+        }
     }
 
     /**

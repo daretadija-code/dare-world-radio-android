@@ -310,6 +310,13 @@ class RadioViewModel(
             try {
                 // 1. Load user favorites, custom stations, and history immediately
                 userDataRepository.loadAll()
+                // 1a. Apply user's persisted startup screen (Personalization Category 23)
+                val initialStartup = runCatching { settingsRepository.settingsFlow.first().startupScreen }.getOrDefault("HOME")
+                val initialDest = AppDestination.entries.firstOrNull { it.name.equals(initialStartup, ignoreCase = true) }
+                    ?: AppDestination.HOME
+                if (initialDest != AppDestination.HOME && initialDest != AppDestination.SETTINGS) {
+                    _uiState.update { it.copy(currentDestination = initialDest) }
+                }
                 // 1b. Auto-play last listened station if user enabled that option
                 tryAutoPlayLastStationOnStartup()
                 // 2. Ensure bundled catalog DB is extracted (0 ms when already installed)
@@ -1838,6 +1845,15 @@ class RadioViewModel(
         viewModelScope.launch {
             settingsRepository.setFavoriteSortMode(mode)
             postAnnouncement(announcement)
+        }
+    }
+
+    fun setStartupScreen(screen: String, announcement: String = "") {
+        viewModelScope.launch {
+            settingsRepository.setStartupScreen(screen)
+            if (announcement.isNotBlank()) {
+                postAnnouncement(announcement)
+            }
         }
     }
 

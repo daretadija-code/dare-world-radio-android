@@ -1,9 +1,9 @@
 {
-  "version": "4.0.5",
-  "assemblyVersion": "4.0.5.0",
-  "androidVersionCode": 40005,
+  "version": "4.1.5",
+  "assemblyVersion": "4.1.5.0",
+  "androidVersionCode": 40105,
   "releaseDate": "2026-12-22",
-  "releaseTag": "v4.0.5",
+  "releaseTag": "v4.1.5",
   "unifiedReleaseRepo": "daretadija-code/dare-world-radio",
   "androidRepo": "daretadija-code/dare-world-radio-android",
   "minAndroidSdk": 26,

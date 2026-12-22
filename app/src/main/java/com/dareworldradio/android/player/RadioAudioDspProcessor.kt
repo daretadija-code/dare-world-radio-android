@@ -409,6 +409,7 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
         }
 
         fun softLimit(sample: Float): Float {
+            if (!sample.isFinite()) return 0f
             val absVal = abs(sample)
             if (absVal <= 0.92f) return sample
             val excess = (absVal - 0.92f) / 0.08f

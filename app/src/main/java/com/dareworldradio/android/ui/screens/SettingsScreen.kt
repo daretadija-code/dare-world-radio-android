@@ -14,6 +14,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -128,6 +130,8 @@ import com.dareworldradio.android.domain.model.CatalogScope
 import com.dareworldradio.android.domain.model.CatalogStats
 import com.dareworldradio.android.domain.model.CustomEqualizerProfile
 import com.dareworldradio.android.domain.model.EqualizerPreset
+import com.dareworldradio.android.domain.model.FavoriteCategory
+import com.dareworldradio.android.domain.model.FavoriteSortMode
 import com.dareworldradio.android.domain.model.RadioStation
 import com.dareworldradio.android.domain.model.RecordingFormat
 import com.dareworldradio.android.domain.model.RecordingMode
@@ -173,6 +177,12 @@ enum class SettingsCategory {
     COMMUNITY,
     ABOUT_APP,
     ABOUT_AUTHOR,
+    PRIVACY_HISTORY,
+    KEYBOARD_SHORTCUTS,
+    IMPORT_EXPORT,
+    FAVORITES_COLLECTIONS,
+    AUDIO_DEVICES_SOUND,
+    PERSONALIZATION,
 }
 
 @Composable
@@ -292,6 +302,11 @@ fun SettingsScreen(
     onLocalCatalogChanged: (RadioStation?, String?) -> Unit = { _, _ -> },
     onPreviewStream: ((String, String) -> Unit)? = null,
     onStopPreview: (() -> Unit)? = null,
+    favoriteCategories: List<FavoriteCategory> = emptyList(),
+    onCreateFavoriteCategory: (String) -> Unit = {},
+    onSelectFavoriteSortMode: (FavoriteSortMode) -> Unit = {},
+    onSelectStartupScreen: (String) -> Unit = {},
+    onClearHistory: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var activeCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1559,6 +1574,344 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_cat_community))
                 }
             }
+
+            SettingsCategory.PRIVACY_HISTORY -> {
+                SectionHeading("Privatnost i istorija slušanja")
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_save_history),
+                    description = stringResource(R.string.setting_save_history_desc),
+                    checked = settings.saveListeningHistory,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleSaveHistory,
+                )
+                HorizontalDivider()
+                Text(
+                    text = "Svi favoriti, kolekcije, istorija i podešavanja čuvaju se isključivo lokalno na vašem uređaju bez praćenja i bez reklama.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = onClearHistory,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text("Obriši istoriju slušanja")
+                }
+            }
+
+            SettingsCategory.KEYBOARD_SHORTCUTS -> {
+                SectionHeading("Tastaturne prečice (Bluetooth / USB tastatura)")
+                val shortcuts = listOf(
+                    "F2 / Ctrl+P" to "Pokreni / zaustavi reprodukciju",
+                    "Ctrl+S" to "Zaustavi reprodukciju",
+                    "Ctrl+Up / Ctrl+Down" to "Pojačaj / smanji jačinu zvuka",
+                    "Ctrl+M" to "Utišaj / uključi zvuk (Mute)",
+                    "Ctrl+Right / Ctrl+Left" to "Sledeća / prethodna stanica",
+                    "F3" to "Pokreni / zaustavi snimanje",
+                    "F4" to "Snimi pojedinačnu pesmu",
+                    "Shift+F5" to "Brzo dodaj u omiljene",
+                    "F11" to "Pročitaj trenutnu stanicu i pesmu (TalkBack)",
+                    "Ctrl+F" to "Fokusiraj pretragu",
+                    "Ctrl+L" to "Pokreni nasumičnu stanicu",
+                )
+                shortcuts.forEach { (keys, desc) ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(keys, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(desc, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            }
+
+            SettingsCategory.IMPORT_EXPORT -> {
+                SectionHeading("Uvoz i izvoz stanica i plejlista")
+                Text(
+                    text = "Podržani formati: JSON, CSV, M3U, PLS, TXT i TapinRadio XML. Postojeći favoriti se čuvaju bez brisanja.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onExportFavorites,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.favorites_export_json))
+                }
+                OutlinedButton(
+                    onClick = onExportFavoritesCsv,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.favorites_export_csv))
+                }
+                OutlinedButton(
+                    onClick = onImportFavorites,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.favorites_import))
+                }
+                OutlinedButton(
+                    onClick = onImportLocalStations,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text("Uvezi lokalne fajlove stanica (M3U / PLS / TXT)")
+                }
+            }
+
+            SettingsCategory.FAVORITES_COLLECTIONS -> {
+                SectionHeading("Omiljene stanice i kolekcije")
+                Text(
+                    text = "Kreirajte sopstvene kolekcije za organizaciju omiljenih stanica. Svi postojeći favoriti ostaju u potpunosti sačuvani.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                var newCollectionInput by rememberSaveable { mutableStateOf("") }
+                var collectionFeedback by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    value = newCollectionInput,
+                    onValueChange = { newCollectionInput = it },
+                    label = { Text("Naziv nove kolekcije") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        val clean = newCollectionInput.trim()
+                        if (clean.isNotEmpty()) {
+                            onCreateFavoriteCategory(clean)
+                            newCollectionInput = ""
+                            collectionFeedback = "Kolekcija \"$clean\" je kreirana."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text("Kreiraj kolekciju")
+                }
+                if (collectionFeedback.isNotBlank()) {
+                    Text(
+                        text = collectionFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
+                HorizontalDivider()
+                SectionHeading("Postojeće kolekcije (${favoriteCategories.size})")
+                favoriteCategories.forEach { cat ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(cat.name, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                }
+                HorizontalDivider()
+                SectionHeading("Sortiranje omiljenih stanica")
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        FavoriteSortMode.ADDED_NEWEST_FIRST to "Najnovije dodate",
+                        FavoriteSortMode.ADDED_OLDEST_FIRST to "Najstarije dodate",
+                        FavoriteSortMode.NAME_ASC to "Po nazivu (A–Ž)",
+                        FavoriteSortMode.NAME_DESC to "Po nazivu (Ž–A)",
+                        FavoriteSortMode.MANUAL to "Ručni redosled",
+                    ).forEach { (mode, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.favoriteSortMode == mode,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectFavoriteSortMode(mode) },
+                        )
+                    }
+                }
+            }
+
+            SettingsCategory.AUDIO_DEVICES_SOUND -> {
+                SectionHeading("Audio uređaji i zvuk (Android)")
+                var refreshTick by remember { mutableIntStateOf(0) }
+                val outputDevices = remember(refreshTick, context) {
+                    runCatching {
+                        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                        am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                            ?.map { dev ->
+                                val typeName = when (dev.type) {
+                                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Zvučnik telefona"
+                                    AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Žične slušalice"
+                                    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth audio"
+                                    AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB audio"
+                                    AudioDeviceInfo.TYPE_HDMI -> "HDMI izlaz"
+                                    else -> "Audio izlaz"
+                                }
+                                val label = dev.productName?.toString()?.takeIf { it.isNotBlank() } ?: typeName
+                                "$typeName — $label"
+                            }
+                            ?.distinct()
+                            .orEmpty()
+                    }.getOrDefault(emptyList())
+                }
+                Text(
+                    text = "Trenutno dostupni Android audio izlazi:",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (outputDevices.isEmpty()) {
+                    Text(
+                        text = "Podrazumevani sistemski audio izlaz",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    outputDevices.forEach { devLabel ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = devLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { refreshTick++ },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text("Osveži listu audio izlaza")
+                }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text("Otvori Android sistemska podešavanja zvuka")
+                }
+                HorizontalDivider()
+                SectionHeading("Režim audio izlaza")
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        AudioOutputMode.STEREO to "Stereo",
+                        AudioOutputMode.MONO to "Mono",
+                    ).forEach { (mode, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.audioOutputMode == mode,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectAudioOutputMode(mode) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+                Text(
+                    text = "Balans zvuka (levo / desno): ${settings.audioBalance}%",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Slider(
+                    value = settings.audioBalance.toFloat(),
+                    onValueChange = { onChangeAudioBalance(it.roundToInt()) },
+                    valueRange = -100f..100f,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Balans zvuka ${settings.audioBalance} procenata" },
+                )
+                AccessibleSwitchRow(
+                    title = "Normalizacija jačine zvuka (ALC)",
+                    description = "Ujednačava jačinu zvuka između tiših i glasnijih radio-stanica.",
+                    checked = settings.alcEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAlc,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_bluetooth_auto_stop),
+                    description = stringResource(R.string.setting_bluetooth_auto_stop_desc),
+                    checked = settings.stopOnBluetoothDisconnect,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleStopOnBluetoothDisconnect,
+                )
+            }
+
+            SettingsCategory.PERSONALIZATION -> {
+                SectionHeading("Personalizacija i početni ekran")
+                Text(
+                    text = "Izaberite ekran koji se otvara pri pokretanju aplikacije. Sve promene ostaju sačuvane nakon ponovnog pokretanja.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        "HOME" to "Početna (Katalog stanica)",
+                        "FAVORITES" to "Omiljene stanice",
+                        "SEARCH" to "Pretraga stanica",
+                        "RECENT" to "Nedavno slušane",
+                    ).forEach { (key, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.startupScreen.equals(key, ignoreCase = true),
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectStartupScreen(key) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.settings_theme_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        AppThemeMode.SYSTEM to stringResource(R.string.theme_system),
+                        AppThemeMode.LIGHT to stringResource(R.string.theme_light),
+                        AppThemeMode.DARK to stringResource(R.string.theme_dark),
+                        AppThemeMode.HIGH_CONTRAST to stringResource(R.string.theme_high_contrast),
+                    ).forEach { (mode, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.themeMode == mode,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectTheme(mode) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.settings_text_size_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        TextScaleOption.NORMAL to stringResource(R.string.text_scale_normal),
+                        TextScaleOption.LARGE to stringResource(R.string.text_scale_large),
+                        TextScaleOption.EXTRA_LARGE to stringResource(R.string.text_scale_extra_large),
+                        TextScaleOption.HUGE to stringResource(R.string.text_scale_huge),
+                    ).forEach { (scale, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.textScale == scale,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectTextScale(scale) },
+                        )
+                    }
+                }
+                HorizontalDivider()
+                AccessibleSwitchRow(
+                    title = "Vizuelne animacije interfejsa",
+                    description = "Isključite radi mirnijeg prikaza i bržeg rada na starijim uređajima.",
+                    checked = settings.enableVisualAnimations,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleVisualAnimations,
+                )
+            }
         }
         Spacer(modifier = Modifier.height(16.dp))
         }
@@ -1622,6 +1975,12 @@ private fun SettingsHubScreen(
             ),
             Triple(SettingsCategory.ABOUT_APP, Icons.Rounded.Info, stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)),
             Triple(SettingsCategory.ABOUT_AUTHOR, Icons.Rounded.Person, stringResource(R.string.app_author)),
+            Triple(SettingsCategory.PRIVACY_HISTORY, Icons.Rounded.Info, "Istorija slušanja i lokalna privatnost"),
+            Triple(SettingsCategory.KEYBOARD_SHORTCUTS, Icons.Rounded.AccessibilityNew, "Bluetooth i USB tastaturne prečice"),
+            Triple(SettingsCategory.IMPORT_EXPORT, Icons.Rounded.Sync, "JSON, CSV, M3U, PLS i TXT uvoz/izvoz"),
+            Triple(SettingsCategory.FAVORITES_COLLECTIONS, Icons.Rounded.AddCircleOutline, "Korisničke kolekcije i sortiranje favorita"),
+            Triple(SettingsCategory.AUDIO_DEVICES_SOUND, Icons.Rounded.GraphicEq, "Audio izlazi, stereo/mono, balans i ALC"),
+            Triple(SettingsCategory.PERSONALIZATION, Icons.Rounded.Tune, "Izbor početnog ekrana, tema i prikaz"),
         )
 
         entries.forEach { (cat, icon, subtitle) ->
@@ -2437,6 +2796,12 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.COMMUNITY -> stringResource(R.string.settings_cat_community)
     SettingsCategory.ABOUT_APP -> stringResource(R.string.settings_cat_about_app)
     SettingsCategory.ABOUT_AUTHOR -> stringResource(R.string.settings_cat_about_author)
+    SettingsCategory.PRIVACY_HISTORY -> "Privatnost i istorija"
+    SettingsCategory.KEYBOARD_SHORTCUTS -> "Tastaturne prečice"
+    SettingsCategory.IMPORT_EXPORT -> "Uvoz i izvoz"
+    SettingsCategory.FAVORITES_COLLECTIONS -> "Omiljene stanice i kolekcije"
+    SettingsCategory.AUDIO_DEVICES_SOUND -> "Audio uređaji i zvuk"
+    SettingsCategory.PERSONALIZATION -> "Personalizacija"
 }
 
 private fun parseHourMinute(input: String, defaultHour: Int, defaultMinute: Int): Pair<Int, Int> {

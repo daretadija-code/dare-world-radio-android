@@ -41,7 +41,8 @@ class MainActivity : ComponentActivity() {
     private val incomingImportFlow = MutableStateFlow<IncomingImportRequest?>(null)
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocaleResolver.wrap(newBase))
+        val wrapped = runCatching { AppLocaleResolver.wrap(newBase) }.getOrDefault(newBase)
+        super.attachBaseContext(wrapped)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

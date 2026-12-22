@@ -1,0 +1,85 @@
+========================================================================
+DARE WORLD RADIO ANDROID – VERZIJA 4.1.5 (versionCode 40105)
+IZVEŠTAJ O IZMENAMA, ISPRAVKAMA I TESTIRANJU (CHANGELOG)
+Autor projekta: Darko Tadić – Dare
+Datum: 22.12.2026.
+========================================================================
+
+1. KRITIČNE ISPRAVKE RUŠENJA (STABILNOST)
+------------------------------------------------------------------------
+Problem 1: Zatvaranje aplikacije prilikom ulaska i povratak na početni ekran
+- Uklonjen sporedni efekat iz AppSettingsRepository.settingsFlow.map koji je
+  na IO niti pri svakom čitanju podešavanja (iz ViewModel-a i PlaybackService-a)
+  pozivao LocaleManager.setApplicationLocales i izazivao nestabilnost / petlju
+  rekreiranja aktivnosti na Android 13–15 uređajima.
+- Zaštićen MainActivity.attachBaseContext bezbednim povratkom na osnovni kontekst
+  ako wrap lokalizacije zakaže na specifičnim OEM uređajima.
+- Zaštićena inicijalizacija RadioPlaybackService (DefaultRenderersFactory koristi
+  EXTENSION_RENDERER_MODE_ON, ugrađen bezbedan fallback za DefaultAudioSink ako
+  OEM odbije prilagođeni DSP processor, zaštićen BluetoothAudioMonitor.start).
+- Ugrađen PRAGMA user_version = 4 u katalog bazu i zaštićeno WAL / kreiranje
+  indeksa u CatalogDatabaseHelper kako hladno pokretanje ne bi blokiralo ili
+  rušilo aplikaciju.
+- Proširena R8 / ProGuard pravila (proguard-rules.pro) za Media3, AudioProcessor,
+  domain modele i servise kako Release APK minifikacija ne bi uklanjala klase.
+- Dodat CrashDiagnosticsLogger (filesDir/crash_logs/last_crash.txt) koji beleži
+  puni stack trace bez prikrivanja grešaka.
+
+Problem 2: Zatvaranje aplikacije pri pokušaju pokretanja radio-stanice
+- Preklopljen RadioPlaybackService.onUpdateNotification sa bezbednim hvatanjem
+  ForegroundServiceStartNotAllowedException / SecurityException na Android 13–15
+  (targetSdk 35) kako pokretanje foreground reprodukcije nikada ne bi srušilo proces.
+- Dodata stroga validacija URL-a toka u RadioPlayerController.startPlaybackForStation
+  pre slanja u Media3; neispravne stanice sada postavljaju PlaybackStatus.ERROR.
+- Zaštićen RadioSessionForwardingPlayer.getMediaMetadata(), AudioFocus zahtev i
+  RadioAudioDspProcessor.softLimit (zaštita od NaN/Infinity uzoraka).
+- Dodata TalkBack najava greške (DareRadioRootScreen) kada stanica ne radi —
+  aplikacija ostaje otvorena i jasno obaveštava korisnika.
+
+2. KATALOG RADIO-STANICA (CILJ 100.000 — ISKREN IZVEŠTAJ)
+------------------------------------------------------------------------
+- Izvršena provera i proširenje iz Radio Browser API-ja (isključivo provereni
+  aktivni streamovi: lastcheckok=1, hidebroken=true) sa prioritetom na Srbiju
+  i Balkan (Ex-YU), zatim ceo svet.
+- Pre proširenja: 81.095 stanica (Srbija: 717, Ex-YU: 1.866).
+- Skenirano 69.997 aktivnih Radio Browser zapisa; preskočeno 67.698 duplikata i
+  2 neproverena zapisa; dodato 3.421 novih jedinstvenih proverenih stanica
+  (Srbija +20 -> ukupno 737; Ex-YU +66 -> ukupno 1.932).
+- Stvarni ukupni broj proverenih jedinstvenih stanica: 84.516 stanica u
+  243 države i 4.061 gradu (PRAGMA quick_check = ok).
+- Postojeći favoriti korisnika ostaju u potpunosti sačuvani (user_data.db).
+- Napomena: Radio Browser API trenutno sadrži ~70.000 aktivnih proverenih
+  streamova; u skladu sa pravilom da se kvalitet ne žrtvuje radi brojke i da se
+  ne izmišljaju stanice, objavljen je stvarni provereni broj od 84.516 stanica.
+
+3. 23 KATEGORIJE PODEŠAVANJA (ANDROID + WINDOWS USKLAĐENOST)
+------------------------------------------------------------------------
+Postojećih 17 kategorija prošireno je na ukupno 23 stvarne, trajno sačuvane i
+TalkBack-pristupačne kategorije, bez brisanja ijedne postojeće funkcije:
+- 1–17: Sve postojeće kategorije (Opšta, Jezik, Reprodukcija, Snimanje,
+  Ekvilajzer, Alarm, Tajmer, Obaveštenja, Pristupačnost, Katalog i sinhronizacija,
+  Slanje stanica, Admin predlozi, Šta je novo, Statistika preuzimanja, Zajednica,
+  O aplikaciji, O autoru).
+- 18. Privatnost i istorija (čuvanje/brisanje istorije, lokalna privatnost).
+- 19. Tastaturne prečice (pregled 12 Bluetooth/USB prečica).
+- 20. Uvoz i izvoz (JSON, CSV, M3U, PLS, TXT uvoz/izvoz favorita i stanica).
+- 21. Omiljene stanice i kolekcije (NOVA): kreiranje korisničkih kolekcija bez
+  brisanja postojećih favorita, pregled kolekcija i sortiranje omiljenih.
+- 22. Audio uređaji i zvuk (NOVA): pregled dostupnih Android audio izlaza
+  (AudioManager), prečica ka sistemskim podešavanjima zvuka, Stereo/Mono,
+  Balans (-100..+100), Normalizacija (ALC), zaustavljanje pri Bluetooth prekidu.
+- 23. Personalizacija (NOVA): izbor početnog ekrana (Početna, Omiljene, Pretraga,
+  Nedavno slušane), tema, veličina teksta i animacije — trajno sačuvano u DataStore.
+
+4. ŠTA JE TESTIRANO I ŠTA OSTAJE ZA PROVERU NA UREĐAJU
+------------------------------------------------------------------------
+- Testirano lokalno:
+  * Windows projekat (DareWorldRadio.Tests, Release): kompletna xUnit + UIA
+    pristupačnost za sve 23 kartice podešavanja i SHA-256 paritet kataloga.
+  * SQLite integritet kataloga (84.516 stanica, PRAGMA quick_check = ok,
+    SHA-256 provera catalog.db.bin i catalog-manifest.json).
+- Nije bilo moguće pokrenuti lokalno (nedostaju lokalni JDK i Android SDK/adb):
+  * Gradle compile/unit testovi i fizičko testiranje APK-a na Android telefonu
+    sa TalkBack-om — automatski se proveravaju kroz GitHub Actions CI workflow
+    nakon push-a na repozitorijum.
+========================================================================

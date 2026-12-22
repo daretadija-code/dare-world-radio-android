@@ -94,6 +94,7 @@ class AppSettingsRepository(private val context: Context) {
         val LAST_AVAILABLE_RELEASE_JSON = stringPreferencesKey("last_available_release_json")
         val SNOOZED_UPDATE_VERSION = stringPreferencesKey("snoozed_update_version")
         val SNOOZED_UNTIL_EPOCH_MS = longPreferencesKey("snoozed_until_epoch_ms")
+        val STARTUP_SCREEN = stringPreferencesKey("startup_screen")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data
@@ -110,8 +111,9 @@ class AppSettingsRepository(private val context: Context) {
             val tenBands = parseTenBands(prefs[Keys.EQUALIZER_10_BANDS], prefs[Keys.EQUALIZER_CUSTOM_BANDS])
             val profiles = CustomEqualizerProfile.decodeListFromJson(prefs[Keys.CUSTOM_EQ_PROFILES_JSON])
             val language = AppLanguage.fromTag(prefs[Keys.LANGUAGE])
-            // Keep the synchronous mirror (used by services/notifications) aligned with DataStore.
-            AppLocaleResolver.rememberSelection(context, language)
+            // 4.1.5: Do NOT call LocaleManager.setApplicationLocales inside DataStore flow mapping
+            // (which runs on every read from ViewModel + PlaybackService and can cause launch loops
+            // or crashes on Android 13-15). LocaleManager is synced only in setLanguage().
             AppSettings(
                 language = language,
                 themeMode = prefs[Keys.THEME_MODE]
@@ -162,6 +164,7 @@ class AppSettingsRepository(private val context: Context) {
                 lastAvailableReleaseJson = prefs[Keys.LAST_AVAILABLE_RELEASE_JSON] ?: "",
                 snoozedUpdateVersion = prefs[Keys.SNOOZED_UPDATE_VERSION] ?: "",
                 snoozedUntilEpochMs = prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] ?: 0L,
+                startupScreen = prefs[Keys.STARTUP_SCREEN]?.takeIf { it.isNotBlank() } ?: "HOME",
             )
         }
 
@@ -451,5 +454,10 @@ class AppSettingsRepository(private val context: Context) {
             prefs[Keys.SNOOZED_UPDATE_VERSION] = version
             prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] = untilEpochMs
         }
+    }
+
+    suspend fun setStartupScreen(screen: String) {
+        val clean = screen.trim().uppercase().ifBlank { "HOME" }
+        context.settingsDataStore.edit { it[Keys.STARTUP_SCREEN] = clean }
     }
 }

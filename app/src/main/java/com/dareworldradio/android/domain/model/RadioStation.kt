@@ -795,6 +795,7 @@ data class AppSettings(
     val lastAvailableReleaseJson: String = "",
     val snoozedUpdateVersion: String = "",
     val snoozedUntilEpochMs: Long = 0L,
+    val startupScreen: String = "HOME",
 ) {
     /**
      * Effective 10-band EQ gains combining active preset/custom bands, Bass/Mid/Treble tone

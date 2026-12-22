@@ -319,11 +319,13 @@ class RadioPlaybackService : MediaSessionService() {
     ) : ForwardingPlayer(wrapped) {
 
         override fun getMediaMetadata(): MediaMetadata {
-            val base = super.getMediaMetadata()
-            val stationName = (wrapped.currentMediaItem?.mediaMetadata?.station
-                ?: wrapped.currentMediaItem?.mediaMetadata?.title
-                ?: base.station
-                ?: base.title)?.toString().orEmpty()
+            val base = runCatching { super.getMediaMetadata() }.getOrElse { MediaMetadata.EMPTY }
+            val stationName = runCatching {
+                (wrapped.currentMediaItem?.mediaMetadata?.station
+                    ?: wrapped.currentMediaItem?.mediaMetadata?.title
+                    ?: base.station
+                    ?: base.title)?.toString().orEmpty()
+            }.getOrDefault("")
             if (!showMetadataProvider()) {
                 return base.buildUpon()
                     .setTitle(stationName.ifBlank { base.title })
@@ -448,19 +450,28 @@ class RadioPlaybackService : MediaSessionService() {
             .build()
 
         // Custom renderers factory injecting our real-time PCM Balance + Mono/Stereo processor
+        // 4.1.5: Use EXTENSION_RENDERER_MODE_ON and safe fallback to default sink if OEM AudioSink rejects DSP.
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink {
-                return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(radioAudioDspProcessor))
-                    .setEnableFloatOutput(enableFloatOutput)
-                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .build()
+                return runCatching {
+                    DefaultAudioSink.Builder(context)
+                        .setAudioProcessors(arrayOf(radioAudioDspProcessor))
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .build()
+                }.getOrElse { err ->
+                    android.util.Log.e("RadioPlaybackService", "Custom DSP AudioSink init failed, falling back", err)
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .build()
+                }
             }
-        }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+        }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
         // Resilient HTTP/ICY DataSource with cross-protocol (HTTP <-> HTTPS) redirect support,
         // non-browser User-Agent (avoids SHOUTcast/SonicPanel HTML status page traps), and generous timeouts.
@@ -554,24 +565,38 @@ class RadioPlaybackService : MediaSessionService() {
             .setCallback(sessionCallback)
             .build()
 
-        bluetoothAudioMonitor = BluetoothAudioMonitor(
-            context = this,
-            isPlaybackActive = { isPlayerActive() },
-            onResumeAfterTransientDrop = {
-                val p = exoPlayer
-                if (!pausedByTransientFocusLoss && p != null && p.mediaItemCount > 0 && !p.playWhenReady) {
-                    p.prepare()
-                    p.play()
-                }
-            },
-            onStopPlaybackAndService = {
-                if (!pausedByTransientFocusLoss) {
-                    stopPlaybackAndService(fromBluetoothDisconnect = true)
-                }
-            },
-        ).also { it.start() }
+        bluetoothAudioMonitor = runCatching {
+            BluetoothAudioMonitor(
+                context = this,
+                isPlaybackActive = { isPlayerActive() },
+                onResumeAfterTransientDrop = {
+                    val p = exoPlayer
+                    if (!pausedByTransientFocusLoss && p != null && p.mediaItemCount > 0 && !p.playWhenReady) {
+                        p.prepare()
+                        p.play()
+                    }
+                },
+                onStopPlaybackAndService = {
+                    if (!pausedByTransientFocusLoss) {
+                        stopPlaybackAndService(fromBluetoothDisconnect = true)
+                    }
+                },
+            ).also { it.start() }
+        }.onFailure { err ->
+            android.util.Log.e("RadioPlaybackService", "BluetoothAudioMonitor init failed", err)
+        }.getOrNull()
 
         observeSettings()
+    }
+
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        // 4.1.5: Guard Android 13-15 ForegroundServiceStartNotAllowedException / SecurityException
+        // so starting a station or updating media notification NEVER crashes the app process.
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired)
+        } catch (err: Throwable) {
+            android.util.Log.e("RadioPlaybackService", "Notification/foreground update failed safely", err)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -675,25 +700,29 @@ class RadioPlaybackService : MediaSessionService() {
     private fun requestAudioFocus(): Boolean {
         val am = audioManager ?: return true
         if (hasAudioFocus) return true
-        val platformAttrs = PlatformAudioAttributes.Builder()
-            .setUsage(PlatformAudioAttributes.USAGE_MEDIA)
-            .setContentType(PlatformAudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(platformAttrs)
-            .setAcceptsDelayedFocusGain(true)
-            .setWillPauseWhenDucked(false)
-            .setOnAudioFocusChangeListener(focusChangeListener)
-            .build()
-        audioFocusRequest = request
-        val result = am.requestAudioFocus(request)
-        if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
-            pausedByTransientFocusLoss = true
-            hasAudioFocus = false
-            return false
-        }
-        hasAudioFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
-        return hasAudioFocus
+        return runCatching {
+            val platformAttrs = PlatformAudioAttributes.Builder()
+                .setUsage(PlatformAudioAttributes.USAGE_MEDIA)
+                .setContentType(PlatformAudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(platformAttrs)
+                .setAcceptsDelayedFocusGain(true)
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(focusChangeListener)
+                .build()
+            audioFocusRequest = request
+            val result = am.requestAudioFocus(request)
+            if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
+                pausedByTransientFocusLoss = true
+                hasAudioFocus = false
+                return@runCatching false
+            }
+            hasAudioFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+            hasAudioFocus
+        }.onFailure { err ->
+            android.util.Log.w("RadioPlaybackService", "AudioFocus request failed, continuing safely", err)
+        }.getOrDefault(true)
     }
 
     private fun abandonAudioFocus() {

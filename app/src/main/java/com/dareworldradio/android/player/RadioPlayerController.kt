@@ -428,6 +428,17 @@ class RadioPlayerController(private val context: Context) {
         scheduleAdjacentPrefetch()
     }
 
+    private fun isSupportedStreamUrl(rawUrl: String): Boolean {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return false
+        val lower = trimmed.lowercase()
+        return lower.startsWith("http://") ||
+            lower.startsWith("https://") ||
+            lower.startsWith("rtsp://") ||
+            lower.startsWith("mms://") ||
+            lower.startsWith("mmsh://")
+    }
+
     private fun startPlaybackForStation(station: RadioStation) {
         onBeforePlayLiveStreamCallback?.invoke()
         userStopped = false
@@ -438,9 +449,17 @@ class RadioPlayerController(private val context: Context) {
         triedStreamUrls.clear()
         activeStreamSlot = 0
         activeStreamUrl = station.effectiveStreamUrl.trim()
-        if (activeStreamUrl.isNotEmpty()) {
-            triedStreamUrls.add(activeStreamUrl.lowercase())
+        if (!isSupportedStreamUrl(activeStreamUrl)) {
+            _playbackState.update {
+                it.copy(
+                    currentStation = station,
+                    status = PlaybackStatus.ERROR,
+                    errorMessage = "Invalid or unsupported stream URL",
+                )
+            }
+            return
         }
+        triedStreamUrls.add(activeStreamUrl.lowercase())
         playJob?.cancel()
 
         _playbackState.update {
