@@ -477,34 +477,49 @@ fun SettingsScreen(
                 SectionHeading(stringResource(R.string.settings_language_heading))
                 val systemLabel = stringResource(R.string.language_system)
                 val effectiveLabel = stringResource(appLanguageLabelRes(settings.language.effective()))
+                var langQuery by rememberSaveable { mutableStateOf("") }
                 Text(
                     text = stringResource(R.string.language_manual_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
+                OutlinedTextField(
+                    value = langQuery,
+                    onValueChange = { langQuery = it },
+                    label = { Text(stringResource(R.string.lang_search_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Column(modifier = Modifier.selectableGroup()) {
-                    AccessibleRadioRow(
-                        label = systemLabel,
-                        description = stringResource(R.string.language_system_desc) + " " +
-                            stringResource(R.string.language_system_current, effectiveLabel),
-                        selected = settings.language.isSystem,
-                        selectedState = selectedState,
-                        notSelectedState = notSelectedState,
-                        onSelect = { onSelectLanguage(AppLanguage.SYSTEM, systemLabel) },
-                        tag = "setting_language_system",
-                    )
-                    AppLanguage.manualLanguages.forEach { lang ->
-                        val label = stringResource(appLanguageLabelRes(lang))
+                    if (langQuery.isBlank() || systemLabel.contains(langQuery.trim(), ignoreCase = true)) {
                         AccessibleRadioRow(
-                            label = label,
-                            selected = settings.language == lang,
+                            label = systemLabel,
+                            description = stringResource(R.string.language_system_desc) + " " +
+                                stringResource(R.string.language_system_current, effectiveLabel),
+                            selected = settings.language.isSystem,
                             selectedState = selectedState,
                             notSelectedState = notSelectedState,
-                            onSelect = { onSelectLanguage(lang, label) },
-                            tag = "setting_language_${lang.name.lowercase(Locale.ROOT)}",
-                            labelLanguageTag = lang.tag,
+                            onSelect = { onSelectLanguage(AppLanguage.SYSTEM, systemLabel) },
+                            tag = "setting_language_system",
                         )
+                    }
+                    AppLanguage.manualLanguages.forEach { lang ->
+                        val label = stringResource(appLanguageLabelRes(lang))
+                        if (langQuery.isBlank() ||
+                            label.contains(langQuery.trim(), ignoreCase = true) ||
+                            lang.tag.contains(langQuery.trim(), ignoreCase = true)
+                        ) {
+                            AccessibleRadioRow(
+                                label = label,
+                                selected = settings.language == lang,
+                                selectedState = selectedState,
+                                notSelectedState = notSelectedState,
+                                onSelect = { onSelectLanguage(lang, label) },
+                                tag = "setting_language_${lang.name.lowercase(Locale.ROOT)}",
+                                labelLanguageTag = lang.tag,
+                            )
+                        }
                     }
                 }
             }
@@ -849,7 +864,7 @@ fun SettingsScreen(
                     )
                 }
                 Column(modifier = Modifier.selectableGroup()) {
-                    listOf(0, 15, 30, 45, 60).forEach { mins ->
+                    listOf(0, 15, 30, 45, 60, 90, 120).forEach { mins ->
                         val label = if (mins == 0) {
                             stringResource(R.string.sleep_timer_off)
                         } else {
@@ -964,6 +979,28 @@ fun SettingsScreen(
                     stateOff = stateOff,
                     onCheckedChange = onToggleShowSongMetadata,
                 )
+                var notifFeedback by remember { mutableStateOf("") }
+                val notifTestMsg = stringResource(R.string.notif_test_msg)
+                OutlinedButton(
+                    onClick = {
+                        notifFeedback = notifTestMsg
+                        Toast.makeText(context, notifTestMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.notif_test_btn))
+                }
+                if (notifFeedback.isNotBlank()) {
+                    Text(
+                        text = notifFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
                 OutlinedButton(
                     onClick = {
                         runCatching {
@@ -1018,6 +1055,26 @@ fun SettingsScreen(
                             onSelect = { onSelectTextScale(scale) },
                         )
                     }
+                }
+                HorizontalDivider()
+                var a11yTestFeedback by remember { mutableStateOf("") }
+                val a11yTestMsg = stringResource(R.string.a11y_test_talkback_msg)
+                Button(
+                    onClick = { a11yTestFeedback = a11yTestMsg },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.a11y_test_talkback_btn))
+                }
+                if (a11yTestFeedback.isNotBlank()) {
+                    Text(
+                        text = a11yTestFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
                 }
                 HorizontalDivider()
                 SectionHeading(stringResource(R.string.settings_keyboard_heading))
@@ -1517,6 +1574,37 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.about_open_android_repo))
                 }
+                val diagCopiedMsg = stringResource(R.string.about_app_diagnostics_copied)
+                var diagFeedback by remember { mutableStateOf("") }
+                OutlinedButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val diag = buildString {
+                            appendLine("Dare World Radio ${BuildConfig.VERSION_NAME} (Android)")
+                            appendLine("Version Code: ${BuildConfig.VERSION_CODE}")
+                            appendLine("Android SDK: ${android.os.Build.VERSION.SDK_INT}")
+                            appendLine("Language: ${settings.language.effectiveTag()}")
+                            appendLine("Stations: ${catalogStats.totalStations}")
+                            appendLine("GitHub: https://github.com/daretadija-code/dare-world-radio-android")
+                        }
+                        cm?.setPrimaryClip(ClipData.newPlainText("Dare World Radio Diagnostics", diag))
+                        diagFeedback = diagCopiedMsg
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_app_copy_diagnostics))
+                }
+                if (diagFeedback.isNotBlank()) {
+                    Text(
+                        text = diagFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
             }
 
             SettingsCategory.WHATS_NEW -> {
@@ -1536,6 +1624,35 @@ fun SettingsScreen(
 
             SettingsCategory.COMMUNITY -> {
                 CommunityCategoryContent()
+                val shareText = stringResource(R.string.community_share_text)
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(
+                                Intent.createChooser(sendIntent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.community_share_app))
+                }
+                OutlinedButton(
+                    onClick = { activeCategoryName = SettingsCategory.SUBMIT_STATIONS.name },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.settings_cat_submit))
+                }
             }
 
             SettingsCategory.ABOUT_AUTHOR -> {
@@ -1544,10 +1661,16 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.accessibleHeading(),
                 )
-                Text(
-                    text = stringResource(R.string.about_author_bio),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Text(
+                        text = stringResource(R.string.about_author_bio),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
                 Button(
                     onClick = {
                         runCatching {
@@ -1565,6 +1688,46 @@ fun SettingsScreen(
                     Text(stringResource(R.string.about_author_telegram))
                 }
                 OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:dare.tadija@gmail.com"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_author_email))
+                }
+                val contactCopiedMsg = stringResource(R.string.about_author_contact_copied)
+                var authorCopyFeedback by remember { mutableStateOf("") }
+                OutlinedButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val contact = "Darko Tadić – Dare\nEmail: dare.tadija@gmail.com\nTelegram: https://t.me/Dare988\nGitHub: https://github.com/daretadija-code/dare-world-radio"
+                        cm?.setPrimaryClip(ClipData.newPlainText("Author Contact", contact))
+                        authorCopyFeedback = contactCopiedMsg
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.about_author_copy_contact))
+                }
+                if (authorCopyFeedback.isNotBlank()) {
+                    Text(
+                        text = authorCopyFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
+                OutlinedButton(
                     onClick = { activeCategoryName = SettingsCategory.COMMUNITY.name },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1576,7 +1739,7 @@ fun SettingsScreen(
             }
 
             SettingsCategory.PRIVACY_HISTORY -> {
-                SectionHeading("Privatnost i istorija slušanja")
+                SectionHeading(stringResource(R.string.settings_cat_privacy_history))
                 AccessibleSwitchRow(
                     title = stringResource(R.string.setting_save_history),
                     description = stringResource(R.string.setting_save_history_desc),
@@ -1587,7 +1750,7 @@ fun SettingsScreen(
                 )
                 HorizontalDivider()
                 Text(
-                    text = "Svi favoriti, kolekcije, istorija i podešavanja čuvaju se isključivo lokalno na vašem uređaju bez praćenja i bez reklama.",
+                    text = stringResource(R.string.privacy_local_notice),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1598,26 +1761,59 @@ fun SettingsScreen(
                         .heightIn(min = 48.dp)
                         .accessibleFocusRing(),
                 ) {
-                    Text("Obriši istoriju slušanja")
+                    Text(stringResource(R.string.privacy_clear_history_btn))
                 }
             }
 
             SettingsCategory.KEYBOARD_SHORTCUTS -> {
-                SectionHeading("Tastaturne prečice (Bluetooth / USB tastatura)")
+                SectionHeading(stringResource(R.string.shortcuts_heading))
+                var shortcutQuery by rememberSaveable { mutableStateOf("") }
+                var shortcutCopyFeedback by remember { mutableStateOf("") }
+                val shortcutsCopiedMsg = stringResource(R.string.shortcuts_copied)
                 val shortcuts = listOf(
-                    "F2 / Ctrl+P" to "Pokreni / zaustavi reprodukciju",
-                    "Ctrl+S" to "Zaustavi reprodukciju",
-                    "Ctrl+Up / Ctrl+Down" to "Pojačaj / smanji jačinu zvuka",
-                    "Ctrl+M" to "Utišaj / uključi zvuk (Mute)",
-                    "Ctrl+Right / Ctrl+Left" to "Sledeća / prethodna stanica",
-                    "F3" to "Pokreni / zaustavi snimanje",
-                    "F4" to "Snimi pojedinačnu pesmu",
-                    "Shift+F5" to "Brzo dodaj u omiljene",
-                    "F11" to "Pročitaj trenutnu stanicu i pesmu (TalkBack)",
-                    "Ctrl+F" to "Fokusiraj pretragu",
-                    "Ctrl+L" to "Pokreni nasumičnu stanicu",
+                    "F2 / Ctrl+P" to stringResource(R.string.shortcut_play_pause),
+                    "Ctrl+S" to stringResource(R.string.shortcut_stop),
+                    "Ctrl+Up / Ctrl+Down" to stringResource(R.string.shortcut_volume),
+                    "Ctrl+M" to stringResource(R.string.shortcut_mute),
+                    "Ctrl+Right / Ctrl+Left" to stringResource(R.string.shortcut_next_prev),
+                    "F3" to stringResource(R.string.shortcut_record),
+                    "F4" to stringResource(R.string.shortcut_record_song),
+                    "Shift+F5" to stringResource(R.string.shortcut_quick_fav),
+                    "F11" to stringResource(R.string.shortcut_announce),
+                    "Ctrl+F" to stringResource(R.string.shortcut_search),
+                    "Ctrl+L" to stringResource(R.string.shortcut_random),
                 )
-                shortcuts.forEach { (keys, desc) ->
+                OutlinedTextField(
+                    value = shortcutQuery,
+                    onValueChange = { shortcutQuery = it },
+                    label = { Text(stringResource(R.string.shortcuts_search_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val text = shortcuts.joinToString("\n") { (k, d) -> "$k: $d" }
+                        cm?.setPrimaryClip(ClipData.newPlainText("Dare World Radio Shortcuts", text))
+                        shortcutCopyFeedback = shortcutsCopiedMsg
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.shortcuts_copy_btn))
+                }
+                if (shortcutCopyFeedback.isNotBlank()) {
+                    Text(
+                        text = shortcutCopyFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
+                shortcuts.filter { (k, d) ->
+                    shortcutQuery.isBlank() ||
+                        k.contains(shortcutQuery.trim(), ignoreCase = true) ||
+                        d.contains(shortcutQuery.trim(), ignoreCase = true)
+                }.forEach { (keys, desc) ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
@@ -1634,9 +1830,9 @@ fun SettingsScreen(
             }
 
             SettingsCategory.IMPORT_EXPORT -> {
-                SectionHeading("Uvoz i izvoz stanica i plejlista")
+                SectionHeading(stringResource(R.string.import_export_heading))
                 Text(
-                    text = "Podržani formati: JSON, CSV, M3U, PLS, TXT i TapinRadio XML. Postojeći favoriti se čuvaju bez brisanja.",
+                    text = stringResource(R.string.import_export_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1644,32 +1840,32 @@ fun SettingsScreen(
                     onClick = onExportFavorites,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Izvezi omiljene (JSON)")
+                    Text(stringResource(R.string.import_export_json_btn))
                 }
                 OutlinedButton(
                     onClick = onExportFavoritesCsv,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Izvezi omiljene (CSV)")
+                    Text(stringResource(R.string.import_export_csv_btn))
                 }
                 OutlinedButton(
                     onClick = onImportFavorites,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Uvezi omiljene (JSON / CSV / M3U / PLS / TXT / XML)")
+                    Text(stringResource(R.string.import_export_import_btn))
                 }
                 OutlinedButton(
                     onClick = onImportLocalStations,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Uvezi lokalne fajlove stanica (M3U / PLS / TXT)")
+                    Text(stringResource(R.string.import_export_local_btn))
                 }
             }
 
             SettingsCategory.FAVORITES_COLLECTIONS -> {
-                SectionHeading("Omiljene stanice i kolekcije")
+                SectionHeading(stringResource(R.string.settings_cat_favorites_collections))
                 Text(
-                    text = "Kreirajte sopstvene kolekcije za organizaciju omiljenih stanica. Svi postojeći favoriti ostaju u potpunosti sačuvani.",
+                    text = stringResource(R.string.collections_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1678,7 +1874,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = newCollectionInput,
                     onValueChange = { newCollectionInput = it },
-                    label = { Text("Naziv nove kolekcije") },
+                    label = { Text(stringResource(R.string.collections_new_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1688,12 +1884,12 @@ fun SettingsScreen(
                         if (clean.isNotEmpty()) {
                             onCreateFavoriteCategory(clean)
                             newCollectionInput = ""
-                            collectionFeedback = "Kolekcija \"$clean\" je kreirana."
+                            collectionFeedback = context.getString(R.string.collections_created_msg, clean)
                         }
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Kreiraj kolekciju")
+                    Text(stringResource(R.string.collections_create_btn))
                 }
                 if (collectionFeedback.isNotBlank()) {
                     Text(
@@ -1704,7 +1900,7 @@ fun SettingsScreen(
                     )
                 }
                 HorizontalDivider()
-                SectionHeading("Postojeće kolekcije (${favoriteCategories.size})")
+                SectionHeading(stringResource(R.string.collections_existing_heading, favoriteCategories.size))
                 favoriteCategories.forEach { cat ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -1716,14 +1912,14 @@ fun SettingsScreen(
                     }
                 }
                 HorizontalDivider()
-                SectionHeading("Sortiranje omiljenih stanica")
+                SectionHeading(stringResource(R.string.collections_sort_heading))
                 Column(modifier = Modifier.selectableGroup()) {
                     listOf(
-                        FavoriteSortMode.ADDED_NEWEST_FIRST to "Najnovije dodate",
-                        FavoriteSortMode.ADDED_OLDEST_FIRST to "Najstarije dodate",
-                        FavoriteSortMode.NAME_ASC to "Po nazivu (A–Ž)",
-                        FavoriteSortMode.NAME_DESC to "Po nazivu (Ž–A)",
-                        FavoriteSortMode.MANUAL to "Ručni redosled",
+                        FavoriteSortMode.ADDED_NEWEST_FIRST to stringResource(R.string.fav_sort_newest),
+                        FavoriteSortMode.ADDED_OLDEST_FIRST to stringResource(R.string.fav_sort_oldest),
+                        FavoriteSortMode.NAME_ASC to stringResource(R.string.fav_sort_name_asc),
+                        FavoriteSortMode.NAME_DESC to stringResource(R.string.fav_sort_name_desc),
+                        FavoriteSortMode.MANUAL to stringResource(R.string.fav_sort_manual),
                     ).forEach { (mode, label) ->
                         AccessibleRadioRow(
                             label = label,
@@ -1737,20 +1933,28 @@ fun SettingsScreen(
             }
 
             SettingsCategory.AUDIO_DEVICES_SOUND -> {
-                SectionHeading("Audio uređaji i zvuk (Android)")
+                SectionHeading(stringResource(R.string.audio_devices_heading))
                 var refreshTick by remember { mutableIntStateOf(0) }
-                val outputDevices = remember(refreshTick, context) {
+                var audioResetFeedback by remember { mutableStateOf("") }
+                val audioResetDoneMsg = stringResource(R.string.audio_reset_done)
+                val typeSpeaker = stringResource(R.string.audio_type_speaker)
+                val typeWired = stringResource(R.string.audio_type_wired)
+                val typeBluetooth = stringResource(R.string.audio_type_bluetooth)
+                val typeUsb = stringResource(R.string.audio_type_usb)
+                val typeHdmi = stringResource(R.string.audio_type_hdmi)
+                val typeGeneric = stringResource(R.string.audio_type_generic)
+                val outputDevices = remember(refreshTick, context, typeSpeaker, typeWired, typeBluetooth, typeUsb, typeHdmi, typeGeneric) {
                     runCatching {
                         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                         am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                             ?.map { dev ->
                                 val typeName = when (dev.type) {
-                                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Zvučnik telefona"
-                                    AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Žične slušalice"
-                                    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth audio"
-                                    AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB audio"
-                                    AudioDeviceInfo.TYPE_HDMI -> "HDMI izlaz"
-                                    else -> "Audio izlaz"
+                                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> typeSpeaker
+                                    AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> typeWired
+                                    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> typeBluetooth
+                                    AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> typeUsb
+                                    AudioDeviceInfo.TYPE_HDMI -> typeHdmi
+                                    else -> typeGeneric
                                 }
                                 val label = dev.productName?.toString()?.takeIf { it.isNotBlank() } ?: typeName
                                 "$typeName — $label"
@@ -1760,12 +1964,12 @@ fun SettingsScreen(
                     }.getOrDefault(emptyList())
                 }
                 Text(
-                    text = "Trenutno dostupni Android audio izlazi:",
+                    text = stringResource(R.string.audio_devices_available),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (outputDevices.isEmpty()) {
                     Text(
-                        text = "Podrazumevani sistemski audio izlaz",
+                        text = stringResource(R.string.audio_devices_default),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1784,7 +1988,7 @@ fun SettingsScreen(
                     onClick = { refreshTick++ },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Osveži listu audio izlaza")
+                    Text(stringResource(R.string.audio_refresh_btn))
                 }
                 OutlinedButton(
                     onClick = {
@@ -1794,14 +1998,14 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text("Otvori Android sistemska podešavanja zvuka")
+                    Text(stringResource(R.string.audio_system_settings_btn))
                 }
                 HorizontalDivider()
-                SectionHeading("Režim audio izlaza")
+                SectionHeading(stringResource(R.string.audio_output_mode_heading))
                 Column(modifier = Modifier.selectableGroup()) {
                     listOf(
-                        AudioOutputMode.STEREO to "Stereo",
-                        AudioOutputMode.MONO to "Mono",
+                        AudioOutputMode.STEREO to stringResource(R.string.audio_mode_stereo),
+                        AudioOutputMode.MONO to stringResource(R.string.audio_mode_mono),
                     ).forEach { (mode, label) ->
                         AccessibleRadioRow(
                             label = label,
@@ -1814,20 +2018,21 @@ fun SettingsScreen(
                 }
                 HorizontalDivider()
                 Text(
-                    text = "Balans zvuka (levo / desno): ${settings.audioBalance}%",
+                    text = stringResource(R.string.audio_balance_label, settings.audioBalance),
                     style = MaterialTheme.typography.titleSmall,
                 )
+                val balanceCd = stringResource(R.string.audio_balance_cd, settings.audioBalance)
                 Slider(
                     value = settings.audioBalance.toFloat(),
                     onValueChange = { onChangeAudioBalance(it.roundToInt()) },
                     valueRange = -100f..100f,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics { contentDescription = "Balans zvuka ${settings.audioBalance} procenata" },
+                        .semantics { contentDescription = balanceCd },
                 )
                 AccessibleSwitchRow(
-                    title = "Normalizacija jačine zvuka (ALC)",
-                    description = "Ujednačava jačinu zvuka između tiših i glasnijih radio-stanica.",
+                    title = stringResource(R.string.audio_alc_title),
+                    description = stringResource(R.string.audio_alc_desc),
                     checked = settings.alcEnabled,
                     stateOn = stateOn,
                     stateOff = stateOff,
@@ -1841,21 +2046,42 @@ fun SettingsScreen(
                     stateOff = stateOff,
                     onCheckedChange = onToggleStopOnBluetoothDisconnect,
                 )
+                OutlinedButton(
+                    onClick = {
+                        onSelectAudioOutputMode(AudioOutputMode.STEREO)
+                        onChangeAudioBalance(0)
+                        if (settings.alcEnabled) onToggleAlc(false)
+                        audioResetFeedback = audioResetDoneMsg
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.audio_reset_btn))
+                }
+                if (audioResetFeedback.isNotBlank()) {
+                    Text(
+                        text = audioResetFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
             }
 
             SettingsCategory.PERSONALIZATION -> {
-                SectionHeading("Personalizacija i početni ekran")
+                SectionHeading(stringResource(R.string.pers_heading))
+                var persResetFeedback by remember { mutableStateOf("") }
+                val persResetDoneMsg = stringResource(R.string.pers_reset_done)
                 Text(
-                    text = "Izaberite ekran koji se otvara pri pokretanju aplikacije. Sve promene ostaju sačuvane nakon ponovnog pokretanja.",
+                    text = stringResource(R.string.pers_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Column(modifier = Modifier.selectableGroup()) {
                     listOf(
-                        "HOME" to "Početna (Katalog stanica)",
-                        "FAVORITES" to "Omiljene stanice",
-                        "SEARCH" to "Pretraga stanica",
-                        "RECENT" to "Nedavno slušane",
+                        "HOME" to stringResource(R.string.pers_startup_home),
+                        "FAVORITES" to stringResource(R.string.pers_startup_favorites),
+                        "SEARCH" to stringResource(R.string.pers_startup_search),
+                        "RECENT" to stringResource(R.string.pers_startup_recent),
                     ).forEach { (key, label) ->
                         AccessibleRadioRow(
                             label = label,
@@ -1904,13 +2130,33 @@ fun SettingsScreen(
                 }
                 HorizontalDivider()
                 AccessibleSwitchRow(
-                    title = "Vizuelne animacije interfejsa",
-                    description = "Isključite radi mirnijeg prikaza i bržeg rada na starijim uređajima.",
+                    title = stringResource(R.string.pers_animations_title),
+                    description = stringResource(R.string.pers_animations_desc),
                     checked = settings.enableVisualAnimations,
                     stateOn = stateOn,
                     stateOff = stateOff,
                     onCheckedChange = onToggleVisualAnimations,
                 )
+                OutlinedButton(
+                    onClick = {
+                        onSelectStartupScreen("HOME")
+                        onSelectTheme(AppThemeMode.SYSTEM)
+                        onSelectTextScale(TextScaleOption.NORMAL)
+                        if (!settings.enableVisualAnimations) onToggleVisualAnimations(true)
+                        persResetFeedback = persResetDoneMsg
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.pers_reset_btn))
+                }
+                if (persResetFeedback.isNotBlank()) {
+                    Text(
+                        text = persResetFeedback,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -1975,12 +2221,12 @@ private fun SettingsHubScreen(
             ),
             Triple(SettingsCategory.ABOUT_APP, Icons.Rounded.Info, stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME)),
             Triple(SettingsCategory.ABOUT_AUTHOR, Icons.Rounded.Person, stringResource(R.string.app_author)),
-            Triple(SettingsCategory.PRIVACY_HISTORY, Icons.Rounded.Info, "Istorija slušanja i lokalna privatnost"),
-            Triple(SettingsCategory.KEYBOARD_SHORTCUTS, Icons.Rounded.AccessibilityNew, "Bluetooth i USB tastaturne prečice"),
-            Triple(SettingsCategory.IMPORT_EXPORT, Icons.Rounded.Sync, "JSON, CSV, M3U, PLS i TXT uvoz/izvoz"),
-            Triple(SettingsCategory.FAVORITES_COLLECTIONS, Icons.Rounded.AddCircleOutline, "Korisničke kolekcije i sortiranje favorita"),
-            Triple(SettingsCategory.AUDIO_DEVICES_SOUND, Icons.Rounded.GraphicEq, "Audio izlazi, stereo/mono, balans i ALC"),
-            Triple(SettingsCategory.PERSONALIZATION, Icons.Rounded.Tune, "Izbor početnog ekrana, tema i prikaz"),
+            Triple(SettingsCategory.PRIVACY_HISTORY, Icons.Rounded.Info, stringResource(R.string.settings_cat_privacy_history_sub)),
+            Triple(SettingsCategory.KEYBOARD_SHORTCUTS, Icons.Rounded.AccessibilityNew, stringResource(R.string.settings_cat_keyboard_shortcuts_sub)),
+            Triple(SettingsCategory.IMPORT_EXPORT, Icons.Rounded.Sync, stringResource(R.string.settings_cat_import_export_sub)),
+            Triple(SettingsCategory.FAVORITES_COLLECTIONS, Icons.Rounded.AddCircleOutline, stringResource(R.string.settings_cat_favorites_collections_sub)),
+            Triple(SettingsCategory.AUDIO_DEVICES_SOUND, Icons.Rounded.GraphicEq, stringResource(R.string.settings_cat_audio_devices_sub)),
+            Triple(SettingsCategory.PERSONALIZATION, Icons.Rounded.Tune, stringResource(R.string.settings_cat_personalization_sub)),
         )
 
         entries.forEach { (cat, icon, subtitle) ->
@@ -2796,12 +3042,12 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.COMMUNITY -> stringResource(R.string.settings_cat_community)
     SettingsCategory.ABOUT_APP -> stringResource(R.string.settings_cat_about_app)
     SettingsCategory.ABOUT_AUTHOR -> stringResource(R.string.settings_cat_about_author)
-    SettingsCategory.PRIVACY_HISTORY -> "Privatnost i istorija"
-    SettingsCategory.KEYBOARD_SHORTCUTS -> "Tastaturne prečice"
-    SettingsCategory.IMPORT_EXPORT -> "Uvoz i izvoz"
-    SettingsCategory.FAVORITES_COLLECTIONS -> "Omiljene stanice i kolekcije"
-    SettingsCategory.AUDIO_DEVICES_SOUND -> "Audio uređaji i zvuk"
-    SettingsCategory.PERSONALIZATION -> "Personalizacija"
+    SettingsCategory.PRIVACY_HISTORY -> stringResource(R.string.settings_cat_privacy_history)
+    SettingsCategory.KEYBOARD_SHORTCUTS -> stringResource(R.string.settings_cat_keyboard_shortcuts)
+    SettingsCategory.IMPORT_EXPORT -> stringResource(R.string.settings_cat_import_export)
+    SettingsCategory.FAVORITES_COLLECTIONS -> stringResource(R.string.settings_cat_favorites_collections)
+    SettingsCategory.AUDIO_DEVICES_SOUND -> stringResource(R.string.settings_cat_audio_devices)
+    SettingsCategory.PERSONALIZATION -> stringResource(R.string.settings_cat_personalization)
 }
 
 private fun parseHourMinute(input: String, defaultHour: Int, defaultMinute: Int): Pair<Int, Int> {

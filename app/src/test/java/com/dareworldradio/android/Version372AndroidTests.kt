@@ -36,16 +36,16 @@ class Version372AndroidTests {
     @Test
     fun version372Metadata_catalogManifest_andHistoryAreAligned() {
         val versionJson = resolveRepoFile("../version.json", "version.json").readText(Charsets.UTF_8)
-        assertTrue(versionJson.contains("\"version\": \"4.1.5\""))
-        assertTrue(versionJson.contains("\"androidVersionCode\": 40105"))
-        assertTrue(versionJson.contains("\"releaseTag\": \"v4.1.5\""))
+        assertTrue(versionJson.contains("\"version\": \"4.2.5\""))
+        assertTrue(versionJson.contains("\"androidVersionCode\": 40205"))
+        assertTrue(versionJson.contains("\"releaseTag\": \"v4.2.5\""))
 
         val manifestFile = resolveRepoFile(
             "src/main/assets/catalog/catalog-manifest.json",
             "app/src/main/assets/catalog/catalog-manifest.json",
         )
         val manifest = JSONObject(manifestFile.readText(Charsets.UTF_8))
-        assertEquals("4.1.5", manifest.getString("catalog_version"))
+        assertEquals("4.2.5", manifest.getString("catalog_version"))
         assertEquals(84516, manifest.getInt("station_count"))
 
         val binFile = resolveRepoFile(
@@ -62,15 +62,16 @@ class Version372AndroidTests {
             "app/src/main/assets/catalog/version-history.json",
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
-        assertEquals("4.1.5", releases[0].version)
-        assertEquals("4.0.5", releases[1].version)
-        assertEquals("4.0.4", releases[2].version)
-        assertEquals("4.0.3", releases[3].version)
-        assertEquals("4.0.2", releases[4].version)
-        assertEquals("4.0.1", releases[5].version)
-        assertEquals("4.0.0", releases[6].version)
-        assertEquals("3.8.8", releases[7].version)
-        assertEquals("3.8.7", releases[8].version)
+        assertEquals("4.2.5", releases[0].version)
+        assertEquals("4.1.5", releases[1].version)
+        assertEquals("4.0.5", releases[2].version)
+        assertEquals("4.0.4", releases[3].version)
+        assertEquals("4.0.3", releases[4].version)
+        assertEquals("4.0.2", releases[5].version)
+        assertEquals("4.0.1", releases[6].version)
+        assertEquals("4.0.0", releases[7].version)
+        assertEquals("3.8.8", releases[8].version)
+        assertEquals("3.8.7", releases[9].version)
     }
 
     @Test

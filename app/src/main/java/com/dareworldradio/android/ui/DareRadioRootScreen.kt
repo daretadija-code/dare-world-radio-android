@@ -1303,14 +1303,14 @@ private fun DareRadioScaffoldContent(
                     favoriteCategories = favoriteCategories,
                     onCreateFavoriteCategory = { name ->
                         viewModel.createFavoriteCategory(name) { created ->
-                            viewModel.postAnnouncement("Kolekcija ${created.name} je kreirana.")
+                            viewModel.postAnnouncement(context.getString(R.string.collections_created_msg, created.name))
                         }
                     },
                     onSelectFavoriteSortMode = { mode ->
-                        viewModel.setFavoriteSortMode(mode, "Sortiranje omiljenih ažurirano.")
+                        viewModel.setFavoriteSortMode(mode, context.getString(R.string.fav_sort_updated_msg))
                     },
                     onSelectStartupScreen = { screen ->
-                        viewModel.setStartupScreen(screen, "Početni ekran je sačuvan.")
+                        viewModel.setStartupScreen(screen, context.getString(R.string.pers_startup_saved_msg))
                     },
                     onClearHistory = { viewModel.requestClearHistoryDialog() },
                     recentStations = recentStations,

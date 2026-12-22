@@ -1,0 +1,18 @@
+Dare World Radio Android 4.2.5 (versionCode 40205) — 2026-12-22
+================================================================
+
+1. Zajednica, o aplikaciji i autoru (Darko Tadić)
+- Dodat opširan, inspirativan i profesionalan tekst o autoru Darku Tadiću na svim podržanim jezicima (20 jezika), uz direktne akcije za e-poštu autora, Telegram, kopiranje kontakta i prelazak u Zajednicu.
+- Unapređena kartica O aplikaciji sa dugmetom za kopiranje verzije i dijagnostike za podršku.
+- Unapređena kartica Zajednica sa opcijom za deljenje aplikacije (Android Share) i direktnom prečicom za predlaganje novih stanica.
+
+2. Potpuna lokalizacija svih 23 kategorije podešavanja
+- Uklonjeni svi preostali neprevedeni srpski tekstovi iz kategorija 18–23 (Privatnost i istorija, Tastaturne prečice, Uvoz i izvoz, Omiljene stanice i kolekcije, Audio uređaji i zvuk, Personalizacija), njihovih naslova/podnaslova i TalkBack najava u DareRadioRootScreen.
+- Svi resursi u svih 20 jezičkih fascikli (values*/strings.xml) su ažurirani i XML-validirani.
+
+3. Praktična unapređenja u podešavanjima i pristupačnost (TalkBack)
+- Jezik: dodata brza pretraga/filtriranje liste jezika.
+- Tajmer za spavanje: dodate opcije od 90 i 120 minuta.
+- Obaveštenja i Pristupačnost: dodata dugmad za testiranje TalkBack najave i najave obaveštenja.
+- Tastaturne prečice: dodato filtriranje prečica i kopiranje spiska prečica.
+- Audio uređaji i zvuk / Personalizacija: dodata dugmad za vraćanje podrazumevanih podešavanja sa TalkBack najavom uživo.
