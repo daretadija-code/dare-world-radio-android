@@ -69,13 +69,13 @@ class Version382AndroidTests {
     fun bundledAssets_areUnifiedVersion382WithVersionCode30803AndValidCatalogSha256() {
         val repoRoot = findRepoRoot()
         val versionJson = File(repoRoot, "version.json").readText()
-        assertTrue(versionJson.contains("\"version\": \"4.0.5\""))
-        assertTrue(versionJson.contains("\"androidVersionCode\": 40005"))
-        assertTrue(versionJson.contains("\"releaseTag\": \"v4.0.5\""))
+        assertTrue(versionJson.contains("\"version\": \"4.1.5\""))
+        assertTrue(versionJson.contains("\"androidVersionCode\": 40105"))
+        assertTrue(versionJson.contains("\"releaseTag\": \"v4.1.5\""))
 
         val manifestFile = File(repoRoot, "app/src/main/assets/catalog/catalog-manifest.json")
         val manifest = JSONObject(manifestFile.readText())
-        assertEquals("4.0.5", manifest.getString("catalog_version"))
+        assertEquals("4.1.5", manifest.getString("catalog_version"))
         assertTrue(manifest.getInt("station_count") >= 63_090)
 
         val binFile = File(repoRoot, "app/src/main/assets/catalog/catalog.db.bin")
@@ -86,7 +86,7 @@ class Version382AndroidTests {
 
         val historyFile = File(repoRoot, "app/src/main/assets/catalog/version-history.json")
         val history = JSONObject(historyFile.readText())
-        assertEquals("4.0.5", history.getString("latestVersion"))
+        assertEquals("4.1.5", history.getString("latestVersion"))
         assertFalse(history.getJSONArray("releases").length() == 0)
     }
 

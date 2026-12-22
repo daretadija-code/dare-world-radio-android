@@ -115,15 +115,15 @@ class Version371AndroidTests {
 
         // Version 3.8.5 in version.json and version-history.json
         val versionJson = resolveRepoFile("../version.json", "version.json").readText(Charsets.UTF_8)
-        assertTrue(versionJson.contains("\"version\": \"4.0.5\""))
-        assertTrue(versionJson.contains("\"androidVersionCode\": 40005"))
+        assertTrue(versionJson.contains("\"version\": \"4.1.5\""))
+        assertTrue(versionJson.contains("\"androidVersionCode\": 40105"))
 
         val historyFile = resolveRepoFile(
             "src/main/assets/catalog/version-history.json",
             "app/src/main/assets/catalog/version-history.json",
         )
         val releases = VersionHistoryRepository.parseJson(historyFile.readText(Charsets.UTF_8))
-        assertEquals("4.0.5", releases[0].version)
+        assertEquals("4.1.5", releases[0].version)
         assertEquals("4.0.4", releases[1].version)
         assertEquals("4.0.3", releases[2].version)
         assertEquals("4.0.2", releases[3].version)

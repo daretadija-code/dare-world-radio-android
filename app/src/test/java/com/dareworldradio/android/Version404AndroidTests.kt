@@ -22,17 +22,17 @@ class Version404AndroidTests {
     fun version404_metadata_and_68555_catalog_integrity_match() {
         val root = findRepoRoot()
         val vJson = JSONObject(File(root, "version.json").readText())
-        assertEquals("4.0.5", vJson.getString("version"))
-        assertEquals("4.0.5.0", vJson.getString("assemblyVersion"))
-        assertEquals(40005, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.0.5", vJson.getString("releaseTag"))
+        assertEquals("4.1.5", vJson.getString("version"))
+        assertEquals("4.1.5.0", vJson.getString("assemblyVersion"))
+        assertEquals(40105, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.1.5", vJson.getString("releaseTag"))
 
         val catDir = File(root, "app/src/main/assets/catalog")
         val manifest = JSONObject(File(catDir, "catalog-manifest.json").readText())
-        assertEquals("4.0.5", manifest.getString("catalog_version"))
-        assertEquals(81095, manifest.getInt("station_count"))
+        assertEquals("4.1.5", manifest.getString("catalog_version"))
+        assertEquals(84516, manifest.getInt("station_count"))
         assertEquals(243, manifest.getInt("country_count"))
-        assertEquals(3832, manifest.getInt("city_count"))
+        assertEquals(4061, manifest.getInt("city_count"))
 
         val binBytes = File(catDir, "catalog.db.bin").readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(binBytes)
@@ -40,8 +40,8 @@ class Version404AndroidTests {
         assertEquals(manifest.getString("gzip_sha256"), sha)
 
         val history = JSONObject(File(catDir, "version-history.json").readText())
-        assertEquals("4.0.5", history.getString("latestVersion"))
-        assertEquals("4.0.5", history.getJSONArray("releases").getJSONObject(0).getString("version"))
+        assertEquals("4.1.5", history.getString("latestVersion"))
+        assertEquals("4.1.5", history.getJSONArray("releases").getJSONObject(0).getString("version"))
     }
 
     @Test
