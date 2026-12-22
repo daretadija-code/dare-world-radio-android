@@ -3,13 +3,13 @@
   "catalog_version": "4.0.5",
   "generated_at_utc": "2026-12-22T04:20:53Z",
   "station_count": 81095,
-  "country_count": 245,
+  "country_count": 243,
   "city_count": 3832,
-  "db_size_bytes": 81416192,
-  "gzip_size_bytes": 23699291,
-  "db_sha256": "a15525b4d8fd2be0b8050c4647b600e01dd6eb230f655a6f3bad457ea678445f",
-  "gzip_sha256": "b230448b5674156f4ce8ce78e8ae2d5ee502d609c52cde7ac942767af41f62fd",
+  "db_size_bytes": 81539072,
+  "gzip_size_bytes": 23750996,
+  "db_sha256": "74ae84f404ae31fb6eb2cda5aef04d83290a4a4ee3de114bfe4813abf41af9ad",
+  "gzip_sha256": "c376210a0884cc3d9a59a976a9fe82c7e485ee721c32cd1239235a6fd72ad5cd",
   "download_url": "https://github.com/daretadija-code/dare-world-radio/releases/latest/download/catalog.db.gz",
   "app_version": "4.0.5",
-  "updated_at_utc": "2026-12-22T04:20:53Z"
+  "updated_at_utc": "2026-12-22T05:18:20Z"
 }

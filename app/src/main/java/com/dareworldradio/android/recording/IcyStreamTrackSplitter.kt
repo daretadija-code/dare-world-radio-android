@@ -83,13 +83,15 @@ object IcyStreamTrackSplitter {
             RecordingFormat.MP3 -> if (!isExplicitStreamCodec || detected == ".mp3") ".mp3" else detected
             RecordingFormat.AAC -> if (!isExplicitStreamCodec || detected == ".aac") ".aac" else detected
             RecordingFormat.OGG -> if (!isExplicitStreamCodec || detected == ".ogg") ".ogg" else detected
+            RecordingFormat.OPUS -> if (!isExplicitStreamCodec || detected == ".opus") ".opus" else detected
+            RecordingFormat.FLAC -> if (!isExplicitStreamCodec || detected == ".flac") ".flac" else detected
             RecordingFormat.WAV -> if (!isExplicitStreamCodec || detected == ".wav") ".wav" else detected
         }
     }
 
     fun mimeTypeForExtension(ext: String): String = when (ext.lowercase(Locale.ROOT)) {
         ".aac", ".m4a" -> "audio/aac"
-        ".ogg" -> "audio/ogg"
+        ".ogg", ".opus" -> "audio/ogg"
         ".flac" -> "audio/flac"
         ".wav" -> "audio/wav"
         else -> "audio/mpeg"
