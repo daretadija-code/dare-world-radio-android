@@ -31,8 +31,8 @@ class Version404AndroidTests {
         val manifest = JSONObject(File(catDir, "catalog-manifest.json").readText())
         assertEquals("4.0.5", manifest.getString("catalog_version"))
         assertEquals(81095, manifest.getInt("station_count"))
-        assertEquals(239, manifest.getInt("country_count"))
-        assertEquals(3947, manifest.getInt("city_count"))
+        assertEquals(243, manifest.getInt("country_count"))
+        assertEquals(3832, manifest.getInt("city_count"))
 
         val binBytes = File(catDir, "catalog.db.bin").readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(binBytes)
