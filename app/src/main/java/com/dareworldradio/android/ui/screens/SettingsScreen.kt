@@ -1644,19 +1644,19 @@ fun SettingsScreen(
                     onClick = onExportFavorites,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text(stringResource(R.string.favorites_export_json))
+                    Text("Izvezi omiljene (JSON)")
                 }
                 OutlinedButton(
                     onClick = onExportFavoritesCsv,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text(stringResource(R.string.favorites_export_csv))
+                    Text("Izvezi omiljene (CSV)")
                 }
                 OutlinedButton(
                     onClick = onImportFavorites,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
-                    Text(stringResource(R.string.favorites_import))
+                    Text("Uvezi omiljene (JSON / CSV / M3U / PLS / TXT / XML)")
                 }
                 OutlinedButton(
                     onClick = onImportLocalStations,
