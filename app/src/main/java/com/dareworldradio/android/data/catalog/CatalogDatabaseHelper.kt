@@ -33,6 +33,11 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     DATABASE_VERSION,
 ) {
 
+    private val writeLock = Any()
+
+    @Volatile
+    private var availableStationColumns: Set<String> = emptySet()
+
     @Volatile
     private var fts5Ready: Boolean = false
 
@@ -50,12 +55,14 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
         runCatching {
+            db.rawQuery("PRAGMA busy_timeout = 5000", null).close()
             db.rawQuery("PRAGMA temp_store = MEMORY", null).close()
             db.rawQuery("PRAGMA cache_size = -4000", null).close()
             db.rawQuery("PRAGMA synchronous = NORMAL", null).close()
         }
+        availableStationColumns = loadStationColumns(db)
         fts5Ready = checkFts5Populated(db)
-        extendedAudioColumnsAvailable = checkExtendedAudioColumns(db)
+        extendedAudioColumnsAvailable = "backup_url_1" in availableStationColumns
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -185,20 +192,22 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
         fts5Ready = false
         performanceIndexesEnsured = false
         extendedAudioColumnsAvailable = false
+        availableStationColumns = emptySet()
     }
 
-    private fun checkExtendedAudioColumns(db: SQLiteDatabase): Boolean = runCatching {
+    private fun loadStationColumns(db: SQLiteDatabase): Set<String> = runCatching {
+        val cols = HashSet<String>(48)
         db.rawQuery("PRAGMA table_info(stations)", null).use { c ->
-            var foundBackup = false
             while (c.moveToNext()) {
-                if (c.getString(1).equals("backup_url_1", ignoreCase = true)) {
-                    foundBackup = true
-                    break
-                }
+                val name = c.getString(1)
+                if (!name.isNullOrBlank()) cols.add(name.lowercase())
             }
-            foundBackup
         }
-    }.getOrDefault(false)
+        cols
+    }.getOrDefault(emptySet())
+
+    private fun checkExtendedAudioColumns(db: SQLiteDatabase): Boolean =
+        "backup_url_1" in loadStationColumns(db)
 
     private fun selectProjection(aliased: Boolean = false): String = when {
         extendedAudioColumnsAvailable && aliased -> LIST_PROJECTION_V381_ALIASED
@@ -285,98 +294,106 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
     fun upsertStations(stations: List<RadioStation>) {
         if (stations.isEmpty()) return
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            stations.forEach { station ->
-                val nameNorm = TextNormalizer.normalize(station.name)
-                val countryNorm = TextNormalizer.normalize(station.country)
-                val cityNorm = TextNormalizer.normalize(station.city)
-                val tagsNorm = TextNormalizer.normalize(station.tags)
-                val langNorm = TextNormalizer.normalize(station.language)
+        synchronized(writeLock) {
+            val db = writableDatabase
+            val cols = availableStationColumns.ifEmpty { loadStationColumns(db).also { availableStationColumns = it } }
+            val hasCol: (String) -> Boolean = { cols.isEmpty() || it in cols }
 
-                val values = ContentValues().apply {
-                    put("station_uuid", station.stationUuid)
-                    put("name", station.name)
-                    put("name_lower", station.name.lowercase())
-                    put("url", station.streamUrl)
-                    put("url_resolved", station.resolvedUrl)
-                    put("homepage", station.homepage)
-                    put("favicon", station.favicon)
-                    put("country", station.country)
-                    put("country_code", station.countryCode)
-                    put("continent", station.continent.ifBlank { "Other" })
-                    put("state", station.state)
-                    put("city", station.city)
-                    put("tags", station.tags)
-                    put("language", station.language)
-                    put("codec", station.codec)
-                    put("bitrate", station.bitrate)
-                    put("votes", station.votes)
-                    put("click_count", station.clickCount)
-                    put("is_hls", if (station.isHls) 1 else 0)
-                    put("is_custom", if (station.isCustom) 1 else 0)
-                    put("categories", station.categories)
-                    put("source", station.source)
-                    put("added_at_utc", station.addedAtUtc)
-                    put("name_norm", nameNorm)
-                    put("country_norm", countryNorm)
-                    put("city_norm", cityNorm)
-                    put("tags_norm", tagsNorm)
-                    put("language_norm", langNorm)
-                    if (extendedAudioColumnsAvailable) {
-                        put("backup_url_1", station.backupUrl1)
-                        put("backup_url_2", station.backupUrl2)
-                        put("sample_rate", station.sampleRate)
-                        put("channels", station.channels)
-                        put("stream_health_category", station.streamHealthCategory)
-                    }
-                }
-                db.insertWithOnConflict("stations", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            // Chunk into 150-row transactions so Android 11 WAL never bloats or starves UI readers
+            stations.chunked(150).forEach { batch ->
+                db.beginTransactionNonExclusive()
+                try {
+                    batch.forEach { station ->
+                        val nameNorm = TextNormalizer.normalize(station.name)
+                        val countryNorm = TextNormalizer.normalize(station.country)
+                        val cityNorm = TextNormalizer.normalize(station.city)
+                        val tagsNorm = TextNormalizer.normalize(station.tags)
+                        val langNorm = TextNormalizer.normalize(station.language)
 
-                if (fts5Ready) {
-                    runCatching {
-                        db.delete("stations_fts", "station_uuid = ?", arrayOf(station.stationUuid))
-                        val ftsValues = ContentValues().apply {
+                        val values = ContentValues().apply {
                             put("station_uuid", station.stationUuid)
-                            put("name_norm", nameNorm)
-                            put("country_norm", countryNorm)
-                            put("city_norm", cityNorm)
-                            put("tags_norm", tagsNorm)
-                            put("language_norm", langNorm)
+                            put("name", station.name)
+                            put("name_lower", station.name.lowercase())
+                            put("url", station.streamUrl)
+                            if (hasCol("url_resolved")) put("url_resolved", station.resolvedUrl)
+                            if (hasCol("homepage")) put("homepage", station.homepage)
+                            if (hasCol("favicon")) put("favicon", station.favicon)
+                            if (hasCol("country")) put("country", station.country)
+                            if (hasCol("country_code")) put("country_code", station.countryCode)
+                            if (hasCol("continent")) put("continent", station.continent.ifBlank { "Other" })
+                            if (hasCol("state")) put("state", station.state)
+                            if (hasCol("city")) put("city", station.city)
+                            if (hasCol("tags")) put("tags", station.tags)
+                            if (hasCol("language")) put("language", station.language)
+                            if (hasCol("codec")) put("codec", station.codec)
+                            if (hasCol("bitrate")) put("bitrate", station.bitrate)
+                            if (hasCol("votes")) put("votes", station.votes)
+                            if (hasCol("click_count")) put("click_count", station.clickCount)
+                            if (hasCol("is_hls")) put("is_hls", if (station.isHls) 1 else 0)
+                            if (hasCol("is_custom")) put("is_custom", if (station.isCustom) 1 else 0)
+                            if (hasCol("categories")) put("categories", station.categories)
+                            if (hasCol("source")) put("source", station.source)
+                            if (hasCol("added_at_utc")) put("added_at_utc", station.addedAtUtc)
+                            if (hasCol("name_norm")) put("name_norm", nameNorm)
+                            if (hasCol("country_norm")) put("country_norm", countryNorm)
+                            if (hasCol("city_norm")) put("city_norm", cityNorm)
+                            if (hasCol("tags_norm")) put("tags_norm", tagsNorm)
+                            if (hasCol("language_norm")) put("language_norm", langNorm)
+                            if (hasCol("backup_url_1")) put("backup_url_1", station.backupUrl1)
+                            if (hasCol("backup_url_2")) put("backup_url_2", station.backupUrl2)
+                            if (hasCol("sample_rate")) put("sample_rate", station.sampleRate)
+                            if (hasCol("channels")) put("channels", station.channels)
+                            if (hasCol("stream_health_category")) put("stream_health_category", station.streamHealthCategory)
                         }
-                        db.insert("stations_fts", null, ftsValues)
+                        db.insertWithOnConflict("stations", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+
+                        if (fts5Ready) {
+                            runCatching {
+                                db.delete("stations_fts", "station_uuid = ?", arrayOf(station.stationUuid))
+                                val ftsValues = ContentValues().apply {
+                                    put("station_uuid", station.stationUuid)
+                                    put("name_norm", nameNorm)
+                                    put("country_norm", countryNorm)
+                                    put("city_norm", cityNorm)
+                                    put("tags_norm", tagsNorm)
+                                    put("language_norm", langNorm)
+                                }
+                                db.insert("stations_fts", null, ftsValues)
+                            }
+                        }
                     }
+                    db.setTransactionSuccessful()
+                } finally {
+                    runCatching { db.endTransaction() }
                 }
             }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
     fun removeStationUuids(uuids: List<String>): Int {
         if (uuids.isEmpty()) return 0
-        val db = writableDatabase
-        var removed = 0
-        db.beginTransaction()
-        try {
-            uuids.forEach { raw ->
-                val uuid = raw.trim()
-                if (uuid.isNotEmpty()) {
-                    removed += db.delete("stations", "station_uuid = ? AND is_custom = 0", arrayOf(uuid))
-                    if (fts5Ready) {
-                        runCatching {
-                            db.delete("stations_fts", "station_uuid = ?", arrayOf(uuid))
+        synchronized(writeLock) {
+            val db = writableDatabase
+            var removed = 0
+            db.beginTransactionNonExclusive()
+            try {
+                uuids.forEach { raw ->
+                    val uuid = raw.trim()
+                    if (uuid.isNotEmpty()) {
+                        removed += db.delete("stations", "station_uuid = ? AND is_custom = 0", arrayOf(uuid))
+                        if (fts5Ready) {
+                            runCatching {
+                                db.delete("stations_fts", "station_uuid = ?", arrayOf(uuid))
+                            }
                         }
                     }
                 }
+                db.setTransactionSuccessful()
+            } finally {
+                runCatching { db.endTransaction() }
             }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+            return removed
         }
-        return removed
     }
 
     fun getContinents(): List<FacetItem> {

@@ -1,8 +1,38 @@
 {
   "schemaVersion": 1,
-  "updatedAtUtc": "2026-12-25T09:45:00Z",
-  "latestVersion": "4.6.0",
+  "updatedAtUtc": "2026-12-25T20:15:00Z",
+  "latestVersion": "4.6.1",
   "releases": [
+    {
+      "version": "4.6.1",
+      "releaseDate": "2026-12-25",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "title": {
+        "en": "Dare World Radio 4.6.1 (Windows & Android): Android 11 Station Download Crash Fix & All 30 Settings Cards Upgraded",
+        "sr": "Dare World Radio 4.6.1 (Windows i Android): Trajna ispravka rušenja na Androidu 11 pri preuzimanju stanica i unapređenje svih 30 kartica podešavanja"
+      },
+      "summary": {
+        "en": "Permanently fixes Android 11 crashes during online station downloads/OTA catalog updates (streaming JsonReader, SQLite busy_timeout, chunked WAL transactions, synchronized atomic OTA swap) and upgrades all 30 settings cards on Windows and Android.",
+        "sr": "Trajno ispravlja rušenje aplikacije na Androidu 11 pri preuzimanju novih stanica (strimovanje JSON-a sa malom potrošnjom RAM-a, SQLite busy_timeout, bezbedne paketne transakcije, sinhronizovana atomska zamena baze) i donosi funkcionalna unapređenja svih 30 kartica podešavanja na Windowsu i Androidu."
+      },
+      "entries": [
+        {
+          "category": "fixed",
+          "platform": "android",
+          "en": "Fixed crash on Android 11 when downloading new stations or updating catalog: replaced full-heap JSON parsing with streaming JsonReader, added SQLite busy_timeout=5000 and 150-row non-exclusive WAL batches, synchronized OTA DB swap with O(1) rename backup, and protected all repository/ViewModel paths.",
+          "sr": "Trajno ispravljeno rušenje na Androidu 11 prilikom preuzimanja novih stanica i ažuriranja kataloga: uveden streaming JsonReader za minimalnu potrošnju memorije, SQLite busy_timeout=5000, paketne transakcije od 150 stanica, sinhronizovana atomska OTA zamena baze bez duplog zauzeća prostora i potpuna zaštita u ViewModel-u."
+        },
+        {
+          "category": "improved",
+          "platform": "both",
+          "en": "Upgraded all 30 Settings cards across Windows and Android: live search/filter & numbered cards in Android Settings Hub, live HTTPS connection test on Card 24, active audio output detection & device refresh on Card 25, Android 11+ battery optimization status on Card 26, storage refresh on Card 27, direct Export/Import actions on Card 28, permission status & clear history on Card 29, and live API/RAM/catalog diagnostics on Card 30.",
+          "sr": "Unapređeno svih 30 kartica podešavanja na Windowsu i Androidu: brza pretraga i numerisanje svih 30 kartica na Androidu, živi test internet veze u kartici 24, detekcija i osvežavanje audio izlaza u kartici 25, status baterije u kartici 26, osvežavanje memorije u kartici 27, direktne akcije izvoza/uvoza u kartici 28, status dozvola i brisanje istorije u kartici 29 i detaljna dijagnostika memorije i API nivoa u kartici 30."
+        }
+      ]
+    },
     {
       "version": "4.6.0",
       "releaseDate": "2026-12-25",

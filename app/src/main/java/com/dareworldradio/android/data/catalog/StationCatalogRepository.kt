@@ -280,48 +280,51 @@ class SqliteStationCatalogRepository(
     }
 
     override suspend fun refreshFromRadioBrowser(): Result<Int> = withContext(Dispatchers.IO) {
-        val topWorldResult = apiClient.fetchTopStations(limit = 500)
-        val topStations = topWorldResult.getOrElse { err ->
-            return@withContext Result.failure(err)
+        runCatching {
+            val topWorldResult = apiClient.fetchTopStations(limit = 350)
+            val topStations = topWorldResult.getOrElse { err ->
+                throw err
+            }
+
+            val fetched = ArrayList<RadioStation>(topStations.size + 600)
+            fetched.addAll(topStations)
+
+            val regionalCodes = listOf("RS", "BA", "HR", "ME", "SI", "MK")
+            for (code in regionalCodes) {
+                apiClient.fetchStationsByCountryCode(code, limit = 120).onSuccess { fetched.addAll(it) }
+            }
+
+            val deduplicated = fetched.distinctBy { it.stationUuid }
+            dbHelper.upsertStations(deduplicated)
+            runCatching {
+                remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true)
+            }
+            invalidateCaches()
+            deduplicated.size
         }
-
-        val fetched = ArrayList<RadioStation>(topStations.size + 600)
-        fetched.addAll(topStations)
-
-        val regionalCodes = listOf("RS", "BA", "HR", "ME", "SI", "MK")
-        for (code in regionalCodes) {
-            apiClient.fetchStationsByCountryCode(code, limit = 150).onSuccess { fetched.addAll(it) }
-        }
-
-        val deduplicated = fetched.distinctBy { it.stationUuid }
-        dbHelper.upsertStations(deduplicated)
-        remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true)
-        invalidateCaches()
-        Result.success(deduplicated.size)
     }
 
     override suspend fun updateCatalogFromGitHub(): Result<CatalogManifest> =
         withContext(Dispatchers.IO) {
-            remoteUpdater.updateCatalogFromGitHub(dbHelper).also { result ->
-                if (result.isSuccess) {
-                    dbHelper.resetCachedFlags()
-                    dbHelper.ensurePerformanceIndexes()
-                    dbHelper.ensureFts5IndexBuilt()
-                    remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true)
-                    invalidateCaches()
-                }
+            runCatching {
+                val manifest = remoteUpdater.updateCatalogFromGitHub(dbHelper).getOrThrow()
+                dbHelper.resetCachedFlags()
+                runCatching { dbHelper.ensurePerformanceIndexes() }
+                runCatching { dbHelper.ensureFts5IndexBuilt() }
+                runCatching { remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true) }
+                invalidateCaches()
+                manifest
             }
         }
 
     override suspend fun syncCentralCuratedCatalog(forceApply: Boolean): Result<CuratedCatalogSyncOutcome> =
         withContext(Dispatchers.IO) {
-            remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = forceApply).also { res ->
-                val outcome = res.getOrNull()
-                if (outcome != null && outcome.appliedUpdate &&
-                    (outcome.upsertedCount > 0 || outcome.removedCount > 0)
-                ) {
+            runCatching {
+                val outcome = remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = forceApply).getOrThrow()
+                if (outcome.appliedUpdate && (outcome.upsertedCount > 0 || outcome.removedCount > 0)) {
                     invalidateCaches()
                 }
+                outcome
             }
         }
 

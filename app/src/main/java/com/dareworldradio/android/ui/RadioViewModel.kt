@@ -724,56 +724,75 @@ class RadioViewModel(
     }
 
     fun refreshCatalogOnline(onResult: (Result<Int>) -> Unit) {
-        if (_uiState.value.isRefreshingCatalog) return
+        if (_uiState.value.isRefreshingCatalog || _uiState.value.isUpdatingCatalogOta) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshingCatalog = true) }
-            val result = catalogRepository.refreshFromRadioBrowser()
-            if (result.isSuccess) {
-                reloadActiveFolder()
-                if (_uiState.value.searchQuery.isNotBlank()) {
-                    executeSearch(_uiState.value.searchQuery, _uiState.value.searchScope)
+            val result = try {
+                val res = catalogRepository.refreshFromRadioBrowser()
+                if (res.isSuccess) {
+                    runCatching { settingsRepository.recordCatalogSyncUtc(Instant.now().toString()) }
+                    runCatching { reloadActiveFolder() }
+                    if (_uiState.value.searchQuery.isNotBlank()) {
+                        runCatching { executeSearch(_uiState.value.searchQuery, _uiState.value.searchScope) }
+                    }
                 }
+                res
+            } catch (t: Throwable) {
+                Result.failure(t)
+            } finally {
+                _uiState.update { it.copy(isRefreshingCatalog = false) }
             }
-            _uiState.update { it.copy(isRefreshingCatalog = false) }
-            onResult(result)
+            runCatching { onResult(result) }
         }
     }
 
     fun updateCatalogOta(onResult: (Result<CatalogManifest>) -> Unit) {
-        if (_uiState.value.isUpdatingCatalogOta) return
+        if (_uiState.value.isUpdatingCatalogOta || _uiState.value.isRefreshingCatalog) return
         viewModelScope.launch {
             _uiState.update { it.copy(isUpdatingCatalogOta = true) }
-            val result = catalogRepository.updateCatalogFromGitHub()
-            if (result.isSuccess) {
-                settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
-                runCatching {
-                    userDataRepository.reconcileFavoritesWithCatalog { uuids ->
-                        catalogRepository.getStationsByUuids(uuids)
+            val result = try {
+                val res = catalogRepository.updateCatalogFromGitHub()
+                if (res.isSuccess) {
+                    runCatching { settingsRepository.recordCatalogSyncUtc(Instant.now().toString()) }
+                    runCatching {
+                        userDataRepository.reconcileFavoritesWithCatalog { uuids ->
+                            catalogRepository.getStationsByUuids(uuids)
+                        }
                     }
+                    runCatching { reloadActiveFolder() }
                 }
-                reloadActiveFolder()
+                res
+            } catch (t: Throwable) {
+                Result.failure(t)
+            } finally {
+                _uiState.update { it.copy(isUpdatingCatalogOta = false) }
             }
-            _uiState.update { it.copy(isUpdatingCatalogOta = false) }
-            onResult(result)
+            runCatching { onResult(result) }
         }
     }
 
     fun syncCentralCatalogNow(onResult: (Result<CuratedCatalogSyncOutcome>) -> Unit) {
-        if (_uiState.value.isRefreshingCatalog) return
+        if (_uiState.value.isRefreshingCatalog || _uiState.value.isUpdatingCatalogOta) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshingCatalog = true) }
-            val result = catalogRepository.syncCentralCuratedCatalog(forceApply = true)
-            if (result.isSuccess) {
-                settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
-                runCatching {
-                    userDataRepository.reconcileFavoritesWithCatalog { uuids ->
-                        catalogRepository.getStationsByUuids(uuids)
+            val result = try {
+                val res = catalogRepository.syncCentralCuratedCatalog(forceApply = true)
+                if (res.isSuccess) {
+                    runCatching { settingsRepository.recordCatalogSyncUtc(Instant.now().toString()) }
+                    runCatching {
+                        userDataRepository.reconcileFavoritesWithCatalog { uuids ->
+                            catalogRepository.getStationsByUuids(uuids)
+                        }
                     }
+                    runCatching { reloadActiveFolder() }
                 }
-                reloadActiveFolder()
+                res
+            } catch (t: Throwable) {
+                Result.failure(t)
+            } finally {
+                _uiState.update { it.copy(isRefreshingCatalog = false) }
             }
-            _uiState.update { it.copy(isRefreshingCatalog = false) }
-            onResult(result)
+            runCatching { onResult(result) }
         }
     }
 

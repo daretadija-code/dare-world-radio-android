@@ -145,87 +145,101 @@ class BundledCatalogInstaller(private val context: Context) {
         dbHelper: CatalogDatabaseHelper,
         gzipStream: InputStream,
         manifest: CatalogManifest,
-    ): Result<CatalogManifest> = runCatching {
-        val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
-        dbFile.parentFile?.mkdirs()
-        val tempDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.ota.tmp")
-        val backupDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.bak")
-
+    ): Result<CatalogManifest> = synchronized(installLock) {
+        isInstalling = true
         try {
-            val gzDigest = MessageDigest.getInstance("SHA-256")
-            val dbDigest = MessageDigest.getInstance("SHA-256")
+            runCatching {
+                val dbFile = context.getDatabasePath(CatalogDatabaseHelper.DATABASE_NAME)
+                dbFile.parentFile?.mkdirs()
+                val tempDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.ota.tmp")
+                val backupDb = File(dbFile.parentFile, "${CatalogDatabaseHelper.DATABASE_NAME}.bak")
 
-            DigestInputStream(gzipStream, gzDigest).use { gzChecked ->
-                val buffer = ByteArray(32_768)
-                GZIPInputStream(gzChecked, 32_768).use { gunzip ->
-                    tempDb.outputStream().buffered(32_768).use { out ->
-                        var n = gunzip.read(buffer)
-                        while (n != -1) {
-                            if (n > 0) {
-                                dbDigest.update(buffer, 0, n)
-                                out.write(buffer, 0, n)
+                try {
+                    val gzDigest = MessageDigest.getInstance("SHA-256")
+                    val dbDigest = MessageDigest.getInstance("SHA-256")
+
+                    DigestInputStream(gzipStream, gzDigest).use { gzChecked ->
+                        val buffer = ByteArray(32_768)
+                        GZIPInputStream(gzChecked, 32_768).use { gunzip ->
+                            tempDb.outputStream().buffered(32_768).use { out ->
+                                var n = gunzip.read(buffer)
+                                while (n != -1) {
+                                    if (n > 0) {
+                                        dbDigest.update(buffer, 0, n)
+                                        out.write(buffer, 0, n)
+                                    }
+                                    n = gunzip.read(buffer)
+                                }
                             }
-                            n = gunzip.read(buffer)
+                            while (gzChecked.read(buffer) != -1) {
+                                // Keep gzDigest covering 100% of raw gzip bytes
+                            }
                         }
                     }
-                    while (gzChecked.read(buffer) != -1) {
-                        // Keep gzDigest covering 100% of raw gzip bytes
+
+                    val actualGzSha = gzDigest.digest().joinToString("") { "%02x".format(it) }
+                    val actualDbSha = dbDigest.digest().joinToString("") { "%02x".format(it) }
+
+                    check(CatalogIntegrityVerifier.matchesSha256(actualGzSha, manifest.gzipSha256)) {
+                        "Downloaded catalog.db.gz SHA-256 verification failed"
                     }
+                    check(CatalogIntegrityVerifier.matchesSha256(actualDbSha, manifest.dbSha256)) {
+                        "Extracted catalog.db SHA-256 verification failed"
+                    }
+
+                    // Pre-swap SQLite structural verification before touching the active catalog
+                    verifyExtractedSqliteDatabase(tempDb)
+
+                    dbHelper.close()
+                    File("${dbFile.absolutePath}-wal").delete()
+                    File("${dbFile.absolutePath}-shm").delete()
+
+                    // O(1) atomic rename backup (zero extra disk space required on Android 11)
+                    val hadPrevious = dbFile.exists() && dbFile.length() > 0L
+                    if (hadPrevious) {
+                        if (backupDb.exists()) backupDb.delete()
+                        if (!dbFile.renameTo(backupDb)) {
+                            dbFile.copyTo(backupDb, overwrite = true)
+                            dbFile.delete()
+                        }
+                    }
+
+                    try {
+                        check(tempDb.renameTo(dbFile)) { "Failed to replace catalog.db" }
+                        dbHelper.resetCachedFlags()
+                        // Post-swap sanity open via helper
+                        check(dbHelper.getStationCount() >= MIN_VALID_STATION_COUNT) {
+                            "Post-swap catalog station count check failed"
+                        }
+                        if (backupDb.exists()) backupDb.delete()
+                    } catch (swapError: Throwable) {
+                        // Atomic rollback to previous working catalog
+                        dbHelper.close()
+                        File("${dbFile.absolutePath}-wal").delete()
+                        File("${dbFile.absolutePath}-shm").delete()
+                        if (hadPrevious && backupDb.exists()) {
+                            if (dbFile.exists()) dbFile.delete()
+                            if (!backupDb.renameTo(dbFile)) {
+                                backupDb.copyTo(dbFile, overwrite = true)
+                                backupDb.delete()
+                            }
+                            dbHelper.resetCachedFlags()
+                        }
+                        throw swapError
+                    }
+
+                    prefs.edit()
+                        .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
+                        .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
+                        .apply()
+
+                    manifest
+                } finally {
+                    if (tempDb.exists()) tempDb.delete()
                 }
             }
-
-            val actualGzSha = gzDigest.digest().joinToString("") { "%02x".format(it) }
-            val actualDbSha = dbDigest.digest().joinToString("") { "%02x".format(it) }
-
-            check(CatalogIntegrityVerifier.matchesSha256(actualGzSha, manifest.gzipSha256)) {
-                "Downloaded catalog.db.gz SHA-256 verification failed"
-            }
-            check(CatalogIntegrityVerifier.matchesSha256(actualDbSha, manifest.dbSha256)) {
-                "Extracted catalog.db SHA-256 verification failed"
-            }
-
-            // Pre-swap SQLite structural verification before touching the active catalog
-            verifyExtractedSqliteDatabase(tempDb)
-
-            dbHelper.close()
-            File("${dbFile.absolutePath}-wal").delete()
-            File("${dbFile.absolutePath}-shm").delete()
-
-            val hadPrevious = dbFile.exists() && dbFile.length() > 0L
-            if (hadPrevious) {
-                if (backupDb.exists()) backupDb.delete()
-                dbFile.copyTo(backupDb, overwrite = true)
-            }
-
-            try {
-                if (dbFile.exists()) dbFile.delete()
-                check(tempDb.renameTo(dbFile)) { "Failed to replace catalog.db" }
-                dbHelper.resetCachedFlags()
-                // Post-swap sanity open via helper
-                check(dbHelper.getStationCount() >= MIN_VALID_STATION_COUNT) {
-                    "Post-swap catalog station count check failed"
-                }
-            } catch (swapError: Throwable) {
-                // Atomic rollback to previous working catalog
-                dbHelper.close()
-                File("${dbFile.absolutePath}-wal").delete()
-                File("${dbFile.absolutePath}-shm").delete()
-                if (hadPrevious && backupDb.exists()) {
-                    if (dbFile.exists()) dbFile.delete()
-                    backupDb.copyTo(dbFile, overwrite = true)
-                    dbHelper.resetCachedFlags()
-                }
-                throw swapError
-            }
-
-            prefs.edit()
-                .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
-                .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
-                .apply()
-
-            manifest
         } finally {
-            if (tempDb.exists()) tempDb.delete()
+            isInstalling = false
         }
     }
 

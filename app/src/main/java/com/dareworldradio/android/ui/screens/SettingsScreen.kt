@@ -2266,6 +2266,11 @@ fun SettingsScreen(
             }
 
             SettingsCategory.NETWORK_QUALITY -> {
+                val netScope = rememberCoroutineScope()
+                val netHostView = LocalView.current
+                var isTestingNet by remember { mutableStateOf(false) }
+                var netTestResult by remember { mutableStateOf("") }
+
                 SectionHeading(stringResource(R.string.set460_net_title))
                 Text(
                     text = stringResource(R.string.set460_net_desc),
@@ -2301,15 +2306,81 @@ fun SettingsScreen(
                     stateOff = stateOff,
                     onCheckedChange = onToggleLowBandwidthMode,
                 )
+                Button(
+                    onClick = {
+                        if (isTestingNet) return@Button
+                        isTestingNet = true
+                        netTestResult = "..."
+                        netScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            val start = System.currentTimeMillis()
+                            val probe = runCatching {
+                                val conn = (java.net.URL("https://de1.api.radio-browser.info/json/stats").openConnection() as java.net.HttpURLConnection).apply {
+                                    requestMethod = "HEAD"
+                                    connectTimeout = settings.streamConnectTimeoutSeconds * 1000
+                                    readTimeout = 8_000
+                                }
+                                try {
+                                    val code = conn.responseCode
+                                    val ms = System.currentTimeMillis() - start
+                                    "OK (HTTP $code, ${ms} ms)"
+                                } finally {
+                                    conn.disconnect()
+                                }
+                            }.getOrElse { err ->
+                                "Error: ${err.localizedMessage ?: "Offline"}"
+                            }
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                isTestingNet = false
+                                netTestResult = probe
+                                netHostView.announceForAccessibility(probe)
+                            }
+                        }
+                    },
+                    enabled = !isTestingNet,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(if (isTestingNet) "..." else stringResource(R.string.admin_check_stream_dup_btn))
+                }
+                if (netTestResult.isNotBlank()) {
+                    Text(
+                        text = netTestResult,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.politeLiveRegion(),
+                    )
+                }
             }
 
             SettingsCategory.AUDIO_OUTPUT_ROUTING -> {
+                var outputDevicesSummary by remember { mutableStateOf("") }
+                fun detectOutputs(): String = runCatching {
+                    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    val devices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
+                    devices.map { d ->
+                        when (d.type) {
+                            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth: ${d.productName}"
+                            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headphones"
+                            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> "USB Audio"
+                            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
+                            else -> d.productName?.toString().orEmpty()
+                        }
+                    }.filter { it.isNotBlank() }.distinct().take(4).joinToString(" • ")
+                }.getOrDefault("Speaker")
+                LaunchedEffect(Unit) { outputDevicesSummary = detectOutputs() }
+
                 SectionHeading(stringResource(R.string.set460_out_title))
                 Text(
                     text = stringResource(R.string.set460_out_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "${outputDevicesSummary.ifBlank { "Speaker" }} • ${settings.audioOutputMode.name} • Balance ${settings.audioBalance}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
                 Text(
                     text = stringResource(R.string.set460_out_volume_label, settings.playerVolumePercent),
                     style = MaterialTheme.typography.bodyMedium,
@@ -2329,6 +2400,12 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.set460_out_btn_reset50))
                 }
+                OutlinedButton(
+                    onClick = { outputDevicesSummary = detectOutputs() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.admin_refresh_btn))
+                }
                 AccessibleSwitchRow(
                     title = stringResource(R.string.setting_bluetooth_auto_stop),
                     description = stringResource(R.string.setting_bluetooth_auto_stop_desc),
@@ -2340,12 +2417,25 @@ fun SettingsScreen(
             }
 
             SettingsCategory.BACKGROUND_POWER -> {
+                val powerManager = remember(context) {
+                    context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                }
+                val unrestrictedBattery = remember(powerManager) {
+                    runCatching { powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true }.getOrDefault(false)
+                }
                 SectionHeading(stringResource(R.string.set460_bg_title))
                 Text(
                     text = stringResource(R.string.set460_bg_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}) • Battery: ${if (unrestrictedBattery) "Unrestricted" else "Optimized"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
                 AccessibleSwitchRow(
                     title = stringResource(R.string.set460_bg_keep_awake_title),
                     description = stringResource(R.string.set460_bg_keep_awake_desc),
@@ -2408,6 +2498,12 @@ fun SettingsScreen(
                     )
                 }
                 OutlinedButton(
+                    onClick = { storageInfo = calcStorage() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.admin_refresh_btn))
+                }
+                OutlinedButton(
                     onClick = {
                         runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
                         storageInfo = calcStorage()
@@ -2427,6 +2523,30 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(
+                    onClick = onExportFavorites,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_export_favorites))
+                }
+                OutlinedButton(
+                    onClick = onExportFavoritesCsv,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_export_favorites_csv))
+                }
+                OutlinedButton(
+                    onClick = onImportFavorites,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_import_favorites))
+                }
+                OutlinedButton(
+                    onClick = onImportLocalStations,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_import_station_file))
+                }
+                OutlinedButton(
                     onClick = { activeCategoryName = SettingsCategory.IMPORT_EXPORT.name },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
                 ) {
@@ -2441,6 +2561,13 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}) • Exact alarms: ${if (canScheduleExactAlarms) "OK" else "Restricted"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
                 AccessibleSwitchRow(
                     title = stringResource(R.string.setting_save_history),
                     description = stringResource(R.string.setting_save_history_desc),
@@ -2449,6 +2576,14 @@ fun SettingsScreen(
                     stateOff = stateOff,
                     onCheckedChange = onToggleSaveHistory,
                 )
+                OutlinedButton(
+                    onClick = {
+                        onClearHistory()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.action_clear_history))
+                }
                 OutlinedButton(
                     onClick = {
                         runCatching {
@@ -2472,18 +2607,28 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val diagSummary = remember(catalogStats, settings, activeStation) {
-                    "Dare World Radio ${BuildConfig.VERSION_NAME} (Android ${android.os.Build.VERSION.RELEASE})\n" +
-                        "Catalog: ${catalogStats.totalStations} stations, ${catalogStats.countryCount} countries\n" +
-                        "Volume: ${settings.playerVolumePercent}% | Timeout: ${settings.streamConnectTimeoutSeconds}s | Buffer: ${settings.playbackBufferSeconds}s\n" +
+                var diagRefreshTick by remember { mutableIntStateOf(0) }
+                val diagSummary = remember(catalogStats, settings, activeStation, diagRefreshTick) {
+                    val rt = Runtime.getRuntime()
+                    val usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)
+                    val maxMb = rt.maxMemory() / (1024 * 1024)
+                    "Dare World Radio ${BuildConfig.VERSION_NAME} (Android ${android.os.Build.VERSION.RELEASE}, API ${android.os.Build.VERSION.SDK_INT})\n" +
+                        "Catalog: ${catalogStats.catalogVersion} • ${catalogStats.totalStations} stations, ${catalogStats.countryCount} countries, ${catalogStats.cityCount} cities\n" +
+                        "Heap: ${usedMb} MB / ${maxMb} MB | Volume: ${settings.playerVolumePercent}% | Timeout: ${settings.streamConnectTimeoutSeconds}s | Buffer: ${settings.playbackBufferSeconds}s\n" +
                         "Active: ${activeStation?.name ?: "-"}"
                 }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = diagSummary,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(14.dp).politeLiveRegion(),
                     )
+                }
+                OutlinedButton(
+                    onClick = { diagRefreshTick++ },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.admin_refresh_btn))
                 }
                 OutlinedButton(
                     onClick = {
@@ -2507,6 +2652,8 @@ private fun SettingsHubScreen(
     pendingProposalCount: Int,
     onOpenCategory: (SettingsCategory) -> Unit,
 ) {
+    var hubFilterQuery by rememberSaveable { mutableStateOf("") }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -2519,6 +2666,16 @@ private fun SettingsHubScreen(
             modifier = Modifier
                 .padding(bottom = 4.dp)
                 .accessibleHeading(),
+        )
+
+        OutlinedTextField(
+            value = hubFilterQuery,
+            onValueChange = { hubFilterQuery = it },
+            singleLine = true,
+            label = { Text(stringResource(R.string.nav_search)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_hub_search"),
         )
 
         val entries = listOf(
@@ -2574,8 +2731,15 @@ private fun SettingsHubScreen(
             Triple(SettingsCategory.DIAGNOSTICS_REPORTING, Icons.Rounded.BarChart, stringResource(R.string.settings_cat_diagnostics_reporting_sub)),
         )
 
-        entries.forEach { (cat, icon, subtitle) ->
+        val cleanHubQuery = hubFilterQuery.trim().lowercase()
+        entries.forEachIndexed { index, (cat, icon, subtitle) ->
             val title = categoryTitle(cat)
+            if (cleanHubQuery.isNotEmpty() &&
+                !title.lowercase().contains(cleanHubQuery) &&
+                !subtitle.lowercase().contains(cleanHubQuery)
+            ) {
+                return@forEachIndexed
+            }
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2598,7 +2762,7 @@ private fun SettingsHubScreen(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = title, style = MaterialTheme.typography.titleMedium)
+                        Text(text = "${index + 1}. $title", style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
