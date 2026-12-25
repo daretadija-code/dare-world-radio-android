@@ -75,13 +75,21 @@ class Version385AndroidTests {
         assertEquals(AppLanguage.SR_CYRL, r("sr-Cyrl-RS"))
         assertEquals(AppLanguage.SR_CYRL, r("sr-RS"))
         assertEquals(AppLanguage.SR_LATN, r("sr-ME"))
+        // 4.3.5: Newly added languages resolve natively
+        assertEquals(AppLanguage.JA, r("ja-JP"))
+        assertEquals(AppLanguage.AR, r("ar-EG"))
+        assertEquals(AppLanguage.ZH_CN, r("zh-Hans-CN"))
+        assertEquals(AppLanguage.BG, r("bg-BG"))
+        assertEquals(AppLanguage.RO, r("ro-RO"))
+        assertEquals(AppLanguage.EL, r("el-GR"))
+        assertEquals(AppLanguage.SQ, r("sq-AL"))
         // Unsupported phone languages fall back to English — never Serbian
-        assertEquals(AppLanguage.EN, r("ja-JP"))
-        assertEquals(AppLanguage.EN, r("ar-EG"))
-        assertEquals(AppLanguage.EN, r("zh-Hans-CN"))
+        assertEquals(AppLanguage.EN, r("ko-KR"))
+        assertEquals(AppLanguage.EN, r("fi-FI"))
+        assertEquals(AppLanguage.EN, r("vi-VN"))
         assertEquals(AppLanguage.EN, r())
         // First supported language in the phone's ordered list wins
-        assertEquals(AppLanguage.DE, r("ja-JP", "de-DE", "en-US"))
+        assertEquals(AppLanguage.DE, r("ko-KR", "de-DE", "en-US"))
         assertEquals(AppLanguage.NL, r("nl-NL", "en-US", "sr-Latn-RS"))
         assertEquals(AppLanguage.SV, r("sv-SE", "en-US"))
     }
