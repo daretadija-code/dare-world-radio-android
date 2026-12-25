@@ -36,9 +36,9 @@ class Version372AndroidTests {
     @Test
     fun version372Metadata_catalogManifest_andHistoryAreAligned() {
         val versionJson = resolveRepoFile("../version.json", "version.json").readText(Charsets.UTF_8)
-        assertTrue(versionJson.contains("\"version\": \"4.6.0\""))
+        assertTrue(versionJson.contains("\"version\": \"4.6.1\""))
         assertTrue(versionJson.contains("\"androidVersionCode\": 40601"))
-        assertTrue(versionJson.contains("\"releaseTag\": \"v4.6.0\""))
+        assertTrue(versionJson.contains("\"releaseTag\": \"v4.6.1\""))
 
         val manifestFile = resolveRepoFile(
             "src/main/assets/catalog/catalog-manifest.json",
