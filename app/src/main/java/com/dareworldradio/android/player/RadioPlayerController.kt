@@ -98,8 +98,6 @@ class RadioPlayerController(private val context: Context) {
                         }
                     }
                 }
-            }
-        }
     }
 
     private var mediaController: MediaController? = null
