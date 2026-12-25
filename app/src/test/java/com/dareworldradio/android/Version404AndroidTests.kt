@@ -30,7 +30,7 @@ class Version404AndroidTests {
         val catDir = File(root, "app/src/main/assets/catalog")
         val manifest = JSONObject(File(catDir, "catalog-manifest.json").readText())
         assertEquals("4.6.0", manifest.getString("catalog_version"))
-        assertEquals(84681, manifest.getInt("station_count"))
+        assertEquals(84672, manifest.getInt("station_count"))
         assertEquals(244, manifest.getInt("country_count"))
         assertEquals(4063, manifest.getInt("city_count"))
 

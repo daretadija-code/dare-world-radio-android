@@ -16,7 +16,7 @@ Završno veliko funkcionalno unapređenje za 2026. godinu i januar 2027.
 - Početna jačina zvuka plejera za nove instalacije promenjena sa 75% na 50% na obe platforme.
 - Postojećim korisnicima čuva se ranije sačuvana vrednost; na Androidu se koristi kontrola plejera bez menjanja sistemske jačine telefona.
 
-3. PROŠIRENI VIŠEIZVORNI KATALOG (84.681 STANICA, 244 DRŽAVE, 4.063 GRADA)
+3. PROŠIRENI VIŠEIZVORNI KATALOG (84.672 STANICA, 244 DRŽAVE, 4.063 GRADA)
 - Vraćen i trajno zaštićen Radio Klik FM Kula (Srbija – Kula, proveren aktivan strim).
 - Pronađen i dodat Soko Radio Ljubovija (Srbija – Ljubovija, https://srv.mediastriming.com/8002/stream).
 - Dodato +163 novih uživo proverenih stanica iz više nezavisnih izvora (SomaFM, Xiph Icecast Directory, Radio Browser, kurirani emiteri).

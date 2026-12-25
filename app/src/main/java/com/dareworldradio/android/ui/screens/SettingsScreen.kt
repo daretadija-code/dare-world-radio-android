@@ -2286,8 +2286,8 @@ fun SettingsScreen(
                     },
                 )
                 AccessibleSwitchRow(
-                    title = stringResource(R.string.settings_auto_reconnect_title),
-                    description = stringResource(R.string.settings_auto_reconnect_desc),
+                    title = stringResource(R.string.setting_auto_reconnect),
+                    description = stringResource(R.string.setting_auto_reconnect_desc),
                     checked = settings.autoReconnect,
                     stateOn = stateOn,
                     stateOff = stateOff,
@@ -2330,8 +2330,8 @@ fun SettingsScreen(
                     Text(stringResource(R.string.set460_out_btn_reset50))
                 }
                 AccessibleSwitchRow(
-                    title = stringResource(R.string.settings_bluetooth_auto_stop_title),
-                    description = stringResource(R.string.settings_bluetooth_auto_stop_desc),
+                    title = stringResource(R.string.setting_bluetooth_auto_stop),
+                    description = stringResource(R.string.setting_bluetooth_auto_stop_desc),
                     checked = settings.stopOnBluetoothDisconnect,
                     stateOn = stateOn,
                     stateOff = stateOff,
@@ -2355,8 +2355,8 @@ fun SettingsScreen(
                     onCheckedChange = onToggleKeepScreenAwakeWhilePlaying,
                 )
                 AccessibleSwitchRow(
-                    title = stringResource(R.string.settings_auto_resume_call_title),
-                    description = stringResource(R.string.settings_auto_resume_call_desc),
+                    title = stringResource(R.string.setting_auto_resume_call),
+                    description = stringResource(R.string.setting_auto_resume_call_desc),
                     checked = settings.autoResumeAfterCall,
                     stateOn = stateOn,
                     stateOff = stateOff,
@@ -2442,8 +2442,8 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 AccessibleSwitchRow(
-                    title = stringResource(R.string.settings_save_history_title),
-                    description = stringResource(R.string.settings_save_history_desc),
+                    title = stringResource(R.string.setting_save_history),
+                    description = stringResource(R.string.setting_save_history_desc),
                     checked = settings.saveListeningHistory,
                     stateOn = stateOn,
                     stateOff = stateOff,
@@ -2474,7 +2474,7 @@ fun SettingsScreen(
                 )
                 val diagSummary = remember(catalogStats, settings, activeStation) {
                     "Dare World Radio ${BuildConfig.VERSION_NAME} (Android ${android.os.Build.VERSION.RELEASE})\n" +
-                        "Catalog: ${catalogStats.totalStations} stations, ${catalogStats.totalCountries} countries\n" +
+                        "Catalog: ${catalogStats.totalStations} stations, ${catalogStats.countryCount} countries\n" +
                         "Volume: ${settings.playerVolumePercent}% | Timeout: ${settings.streamConnectTimeoutSeconds}s | Buffer: ${settings.playbackBufferSeconds}s\n" +
                         "Active: ${activeStation?.name ?: "-"}"
                 }
