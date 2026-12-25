@@ -793,6 +793,12 @@ class RadioPlaybackService : MediaSessionService() {
                 currentExitBehavior = settings.exitBehavior
                 autoResumeAfterCall = settings.autoResumeAfterCall
                 fadeOnPlayStopEnabled = settings.fadeOnPlayStopEnabled
+                // 4.6.0: Apply in-app player volume (default 50%) without touching system device volume
+                val newVol = (settings.playerVolumePercent / 100f).coerceIn(0.05f, 1.0f)
+                targetPlaybackVolume = newVol
+                if (!isDucked) {
+                    exoPlayer?.volume = newVol
+                }
                 val wasShowingMetadata = showSongMetadata
                 showSongMetadata = settings.showSongMetadata
                 if (!showSongMetadata) {
@@ -857,7 +863,7 @@ class RadioPlaybackService : MediaSessionService() {
 
     companion object {
         const val ACTION_STOP_AND_EXIT = "com.dareworldradio.android.action.STOP_AND_EXIT"
-        const val DEFAULT_SAFE_PLAYBACK_VOLUME = 0.75f
+        const val DEFAULT_SAFE_PLAYBACK_VOLUME = 0.50f
 
         private val _liveMetadataFlow = MutableStateFlow(LiveMetadataEvent())
         val liveMetadataFlow: StateFlow<LiveMetadataEvent> = _liveMetadataFlow.asStateFlow()

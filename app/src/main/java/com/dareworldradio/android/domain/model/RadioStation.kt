@@ -818,6 +818,11 @@ data class AppSettings(
     val notifyOnStreamError: Boolean = true,
     val announceSongChanges: Boolean = true,
     val maxHistoryItems: Int = 250,
+    // 4.6.0: Default player volume 50% (never alters system volume) + Network & Power controls
+    val playerVolumePercent: Int = 50,
+    val streamConnectTimeoutSeconds: Int = 15,
+    val lowBandwidthMode: Boolean = false,
+    val keepScreenAwakeWhilePlaying: Boolean = false,
 ) {
     /**
      * Effective 10-band EQ gains combining active preset/custom bands, Bass/Mid/Treble tone

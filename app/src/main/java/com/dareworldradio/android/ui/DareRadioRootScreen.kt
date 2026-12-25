@@ -1376,6 +1376,10 @@ private fun DareRadioScaffoldContent(
                     onToggleNotifyOnStreamError = viewModel::setNotifyOnStreamError,
                     onToggleAnnounceSongChanges = viewModel::setAnnounceSongChanges,
                     onSelectMaxHistoryItems = viewModel::setMaxHistoryItems,
+                    onChangePlayerVolumePercent = viewModel::setPlayerVolumePercent,
+                    onChangeStreamConnectTimeoutSeconds = viewModel::setStreamConnectTimeoutSeconds,
+                    onToggleLowBandwidthMode = viewModel::setLowBandwidthMode,
+                    onToggleKeepScreenAwakeWhilePlaying = viewModel::setKeepScreenAwakeWhilePlaying,
                     onToggleSaveHistory = viewModel::setSaveListeningHistory,
                     onToggleTalkBackVerbose = viewModel::setTalkBackVerbose,
                     onToggleStopOnBluetoothDisconnect = { enabled ->

@@ -183,6 +183,13 @@ enum class SettingsCategory {
     FAVORITES_COLLECTIONS,
     AUDIO_DEVICES_SOUND,
     PERSONALIZATION,
+    NETWORK_QUALITY,
+    AUDIO_OUTPUT_ROUTING,
+    BACKGROUND_POWER,
+    STORAGE_CACHE,
+    DATA_TRANSFER,
+    PRIVACY_PERMISSIONS,
+    DIAGNOSTICS_REPORTING,
 }
 
 @Composable
@@ -223,6 +230,10 @@ fun SettingsScreen(
     onToggleNotifyOnStreamError: (Boolean) -> Unit = {},
     onToggleAnnounceSongChanges: (Boolean) -> Unit = {},
     onSelectMaxHistoryItems: (Int) -> Unit = {},
+    onChangePlayerVolumePercent: (Int) -> Unit = {},
+    onChangeStreamConnectTimeoutSeconds: (Int) -> Unit = {},
+    onToggleLowBandwidthMode: (Boolean) -> Unit = {},
+    onToggleKeepScreenAwakeWhilePlaying: (Boolean) -> Unit = {},
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
     onToggleVisualAnimations: (Boolean) -> Unit = {},
@@ -2253,6 +2264,238 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            SettingsCategory.NETWORK_QUALITY -> {
+                SectionHeading(stringResource(R.string.set460_net_title))
+                Text(
+                    text = stringResource(R.string.set460_net_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.set460_net_timeout_label, settings.streamConnectTimeoutSeconds),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Slider(
+                    value = settings.streamConnectTimeoutSeconds.toFloat(),
+                    onValueChange = { onChangeStreamConnectTimeoutSeconds(it.roundToInt()) },
+                    valueRange = 5f..30f,
+                    steps = 24,
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = context.getString(R.string.set460_net_timeout_label, settings.streamConnectTimeoutSeconds)
+                    },
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.settings_auto_reconnect_title),
+                    description = stringResource(R.string.settings_auto_reconnect_desc),
+                    checked = settings.autoReconnect,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoReconnect,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.set460_net_low_bandwidth_title),
+                    description = stringResource(R.string.set460_net_low_bandwidth_desc),
+                    checked = settings.lowBandwidthMode,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleLowBandwidthMode,
+                )
+            }
+
+            SettingsCategory.AUDIO_OUTPUT_ROUTING -> {
+                SectionHeading(stringResource(R.string.set460_out_title))
+                Text(
+                    text = stringResource(R.string.set460_out_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.set460_out_volume_label, settings.playerVolumePercent),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Slider(
+                    value = settings.playerVolumePercent.toFloat(),
+                    onValueChange = { onChangePlayerVolumePercent(it.roundToInt()) },
+                    valueRange = 5f..100f,
+                    steps = 18,
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = context.getString(R.string.set460_out_volume_label, settings.playerVolumePercent)
+                    },
+                )
+                OutlinedButton(
+                    onClick = { onChangePlayerVolumePercent(50) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.set460_out_btn_reset50))
+                }
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.settings_bluetooth_auto_stop_title),
+                    description = stringResource(R.string.settings_bluetooth_auto_stop_desc),
+                    checked = settings.stopOnBluetoothDisconnect,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleStopOnBluetoothDisconnect,
+                )
+            }
+
+            SettingsCategory.BACKGROUND_POWER -> {
+                SectionHeading(stringResource(R.string.set460_bg_title))
+                Text(
+                    text = stringResource(R.string.set460_bg_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.set460_bg_keep_awake_title),
+                    description = stringResource(R.string.set460_bg_keep_awake_desc),
+                    checked = settings.keepScreenAwakeWhilePlaying,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleKeepScreenAwakeWhilePlaying,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.settings_auto_resume_call_title),
+                    description = stringResource(R.string.settings_auto_resume_call_desc),
+                    checked = settings.autoResumeAfterCall,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoResumeAfterCall,
+                )
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.set460_bg_btn_battery_settings))
+                }
+            }
+
+            SettingsCategory.STORAGE_CACHE -> {
+                SectionHeading(stringResource(R.string.set460_store_title))
+                var storageInfo by remember { mutableStateOf("") }
+                fun calcStorage(): String {
+                    fun dirBytes(f: java.io.File?): Long =
+                        f?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+                    val cacheMb = dirBytes(context.cacheDir) / (1024.0 * 1024.0)
+                    val filesMb = dirBytes(context.filesDir) / (1024.0 * 1024.0)
+                    val dbMb = dirBytes(context.getDatabasePath("catalog.db").parentFile) / (1024.0 * 1024.0)
+                    return context.getString(
+                        R.string.set460_store_summary_fmt,
+                        String.format(Locale.US, "%.1f", dbMb),
+                        String.format(Locale.US, "%.1f", filesMb),
+                        String.format(Locale.US, "%.2f", cacheMb),
+                    )
+                }
+                LaunchedEffect(Unit) { storageInfo = calcStorage() }
+                Text(
+                    text = stringResource(R.string.set460_store_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = storageInfo.ifBlank { calcStorage() },
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp).politeLiveRegion(),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+                        storageInfo = calcStorage()
+                        Toast.makeText(context, context.getString(R.string.set460_store_cleared), Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.set460_store_btn_clear_cache))
+                }
+            }
+
+            SettingsCategory.DATA_TRANSFER -> {
+                SectionHeading(stringResource(R.string.set460_transfer_title))
+                Text(
+                    text = stringResource(R.string.set460_transfer_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = { activeCategoryName = SettingsCategory.IMPORT_EXPORT.name },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.set460_transfer_btn_open_impexp))
+                }
+            }
+
+            SettingsCategory.PRIVACY_PERMISSIONS -> {
+                SectionHeading(stringResource(R.string.set460_priv_title))
+                Text(
+                    text = stringResource(R.string.set460_priv_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.settings_save_history_title),
+                    description = stringResource(R.string.settings_save_history_desc),
+                    checked = settings.saveListeningHistory,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleSaveHistory,
+                )
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.set460_priv_btn_permissions))
+                }
+            }
+
+            SettingsCategory.DIAGNOSTICS_REPORTING -> {
+                SectionHeading(stringResource(R.string.set460_diag_title))
+                Text(
+                    text = stringResource(R.string.set460_diag_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val diagSummary = remember(catalogStats, settings, activeStation) {
+                    "Dare World Radio ${BuildConfig.VERSION_NAME} (Android ${android.os.Build.VERSION.RELEASE})\n" +
+                        "Catalog: ${catalogStats.totalStations} stations, ${catalogStats.totalCountries} countries\n" +
+                        "Volume: ${settings.playerVolumePercent}% | Timeout: ${settings.streamConnectTimeoutSeconds}s | Buffer: ${settings.playbackBufferSeconds}s\n" +
+                        "Active: ${activeStation?.name ?: "-"}"
+                }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = diagSummary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("DareWorldRadioDiagnostics", diagSummary))
+                        Toast.makeText(context, context.getString(R.string.set460_diag_copied), Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.set460_diag_btn_copy))
+                }
+            }
         }
         Spacer(modifier = Modifier.height(16.dp))
         }
@@ -2322,6 +2565,13 @@ private fun SettingsHubScreen(
             Triple(SettingsCategory.FAVORITES_COLLECTIONS, Icons.Rounded.AddCircleOutline, stringResource(R.string.settings_cat_favorites_collections_sub)),
             Triple(SettingsCategory.AUDIO_DEVICES_SOUND, Icons.Rounded.GraphicEq, stringResource(R.string.settings_cat_audio_devices_sub)),
             Triple(SettingsCategory.PERSONALIZATION, Icons.Rounded.Tune, stringResource(R.string.settings_cat_personalization_sub)),
+            Triple(SettingsCategory.NETWORK_QUALITY, Icons.Rounded.Sync, stringResource(R.string.settings_cat_network_quality_sub)),
+            Triple(SettingsCategory.AUDIO_OUTPUT_ROUTING, Icons.Rounded.GraphicEq, stringResource(R.string.settings_cat_audio_output_routing_sub)),
+            Triple(SettingsCategory.BACKGROUND_POWER, Icons.Rounded.PlayCircleOutline, stringResource(R.string.settings_cat_background_power_sub)),
+            Triple(SettingsCategory.STORAGE_CACHE, Icons.Rounded.Info, stringResource(R.string.settings_cat_storage_cache_sub)),
+            Triple(SettingsCategory.DATA_TRANSFER, Icons.Rounded.Sync, stringResource(R.string.settings_cat_data_transfer_sub)),
+            Triple(SettingsCategory.PRIVACY_PERMISSIONS, Icons.Rounded.Info, stringResource(R.string.settings_cat_privacy_permissions_sub)),
+            Triple(SettingsCategory.DIAGNOSTICS_REPORTING, Icons.Rounded.BarChart, stringResource(R.string.settings_cat_diagnostics_reporting_sub)),
         )
 
         entries.forEach { (cat, icon, subtitle) ->
@@ -3143,6 +3393,13 @@ private fun categoryTitle(category: SettingsCategory): String = when (category) 
     SettingsCategory.FAVORITES_COLLECTIONS -> stringResource(R.string.settings_cat_favorites_collections)
     SettingsCategory.AUDIO_DEVICES_SOUND -> stringResource(R.string.settings_cat_audio_devices)
     SettingsCategory.PERSONALIZATION -> stringResource(R.string.settings_cat_personalization)
+    SettingsCategory.NETWORK_QUALITY -> stringResource(R.string.settings_cat_network_quality)
+    SettingsCategory.AUDIO_OUTPUT_ROUTING -> stringResource(R.string.settings_cat_audio_output_routing)
+    SettingsCategory.BACKGROUND_POWER -> stringResource(R.string.settings_cat_background_power)
+    SettingsCategory.STORAGE_CACHE -> stringResource(R.string.settings_cat_storage_cache)
+    SettingsCategory.DATA_TRANSFER -> stringResource(R.string.settings_cat_data_transfer)
+    SettingsCategory.PRIVACY_PERMISSIONS -> stringResource(R.string.settings_cat_privacy_permissions)
+    SettingsCategory.DIAGNOSTICS_REPORTING -> stringResource(R.string.settings_cat_diagnostics_reporting)
 }
 
 private fun parseHourMinute(input: String, defaultHour: Int, defaultMinute: Int): Pair<Int, Int> {

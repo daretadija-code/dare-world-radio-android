@@ -1047,6 +1047,30 @@ class RadioViewModel(
         }
     }
 
+    fun setPlayerVolumePercent(percent: Int) {
+        viewModelScope.launch {
+            settingsRepository.setPlayerVolumePercent(percent)
+        }
+    }
+
+    fun setStreamConnectTimeoutSeconds(seconds: Int) {
+        viewModelScope.launch {
+            settingsRepository.setStreamConnectTimeoutSeconds(seconds)
+        }
+    }
+
+    fun setLowBandwidthMode(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setLowBandwidthMode(enabled)
+        }
+    }
+
+    fun setKeepScreenAwakeWhilePlaying(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setKeepScreenAwakeWhilePlaying(enabled)
+        }
+    }
+
     fun onSearchQueryChanged(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
         executeSearch(query, _uiState.value.searchScope)

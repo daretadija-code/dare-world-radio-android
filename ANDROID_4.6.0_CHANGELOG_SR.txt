@@ -1,0 +1,25 @@
+Dare World Radio 4.6.0 (Android & Windows) — Istorija izmena (2026-12-25)
+==========================================================================
+Završno veliko funkcionalno unapređenje za 2026. godinu i januar 2027.
+
+1. 30 FUNKCIONALNIH KARTICA PODEŠAVANJA (23 UNAPREĐENE + 7 NOVIH)
+- Dodato 7 potpuno novih, funkcionalnih i TalkBack/NVDA pristupačnih kategorija:
+  24. Mreža i kvalitet veze
+  25. Audio izlaz i kontrola zvuka
+  26. Rad u pozadini i energija
+  27. Memorija, keš i prostor
+  28. Prenos podataka između uređaja
+  29. Privatnost i dozvole
+  30. Dijagnostika i izveštavanje
+
+2. PODRAZUMEVANA JAČINA ZVUKA 50% (WINDOWS I ANDROID)
+- Početna jačina zvuka plejera za nove instalacije promenjena sa 75% na 50% na obe platforme.
+- Postojećim korisnicima čuva se ranije sačuvana vrednost; na Androidu se koristi kontrola plejera bez menjanja sistemske jačine telefona.
+
+3. PROŠIRENI VIŠEIZVORNI KATALOG (84.681 STANICA, 244 DRŽAVE, 4.063 GRADA)
+- Vraćen i trajno zaštićen Radio Klik FM Kula (Srbija – Kula, proveren aktivan strim).
+- Pronađen i dodat Soko Radio Ljubovija (Srbija – Ljubovija, https://srv.mediastriming.com/8002/stream).
+- Dodato +163 novih uživo proverenih stanica iz više nezavisnih izvora (SomaFM, Xiph Icecast Directory, Radio Browser, kurirani emiteri).
+
+4. KONTEKSTUALNI MENI STANICA I PRISTUPAČNOST
+- Potvrđen i usklađen kontekstualni meni na Windowsu (Apps taster, Shift+F10, desni klik, NVDA/JAWS/Narrator) i na Androidu (dugi pritisak i meni sa tri tačke, TalkBack).

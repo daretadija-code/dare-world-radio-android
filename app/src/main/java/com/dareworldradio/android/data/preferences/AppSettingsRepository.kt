@@ -102,6 +102,10 @@ class AppSettingsRepository(private val context: Context) {
         val NOTIFY_ON_STREAM_ERROR = booleanPreferencesKey("notify_on_stream_error")
         val ANNOUNCE_SONG_CHANGES = booleanPreferencesKey("announce_song_changes")
         val MAX_HISTORY_ITEMS = intPreferencesKey("max_history_items")
+        val PLAYER_VOLUME_PERCENT = intPreferencesKey("player_volume_percent")
+        val STREAM_CONNECT_TIMEOUT_SECONDS = intPreferencesKey("stream_connect_timeout_seconds")
+        val LOW_BANDWIDTH_MODE = booleanPreferencesKey("low_bandwidth_mode")
+        val KEEP_SCREEN_AWAKE_WHILE_PLAYING = booleanPreferencesKey("keep_screen_awake_while_playing")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data
@@ -179,6 +183,10 @@ class AppSettingsRepository(private val context: Context) {
                 notifyOnStreamError = prefs[Keys.NOTIFY_ON_STREAM_ERROR] ?: true,
                 announceSongChanges = prefs[Keys.ANNOUNCE_SONG_CHANGES] ?: true,
                 maxHistoryItems = (prefs[Keys.MAX_HISTORY_ITEMS] ?: 250).coerceIn(50, 500),
+                playerVolumePercent = (prefs[Keys.PLAYER_VOLUME_PERCENT] ?: 50).coerceIn(5, 100),
+                streamConnectTimeoutSeconds = (prefs[Keys.STREAM_CONNECT_TIMEOUT_SECONDS] ?: 15).coerceIn(5, 30),
+                lowBandwidthMode = prefs[Keys.LOW_BANDWIDTH_MODE] ?: false,
+                keepScreenAwakeWhilePlaying = prefs[Keys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] ?: false,
             )
         }
 
@@ -501,5 +509,21 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setMaxHistoryItems(maxItems: Int) {
         context.settingsDataStore.edit { it[Keys.MAX_HISTORY_ITEMS] = maxItems.coerceIn(50, 500) }
+    }
+
+    suspend fun setPlayerVolumePercent(percent: Int) {
+        context.settingsDataStore.edit { it[Keys.PLAYER_VOLUME_PERCENT] = percent.coerceIn(5, 100) }
+    }
+
+    suspend fun setStreamConnectTimeoutSeconds(seconds: Int) {
+        context.settingsDataStore.edit { it[Keys.STREAM_CONNECT_TIMEOUT_SECONDS] = seconds.coerceIn(5, 30) }
+    }
+
+    suspend fun setLowBandwidthMode(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.LOW_BANDWIDTH_MODE] = enabled }
+    }
+
+    suspend fun setKeepScreenAwakeWhilePlaying(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] = enabled }
     }
 }
