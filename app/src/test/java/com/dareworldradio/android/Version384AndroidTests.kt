@@ -20,7 +20,7 @@ class Version384AndroidTests {
         val repoRoot = findRepoRoot()
         val versionJson = JSONObject(File(repoRoot, "version.json").readText())
         assertEquals("4.6.0", versionJson.getString("version"))
-        assertEquals("4.3.5.0", versionJson.getString("assemblyVersion"))
+        assertEquals("4.6.0.0", versionJson.getString("assemblyVersion"))
         assertEquals(40600, versionJson.getInt("androidVersionCode"))
         assertEquals("v4.6.0", versionJson.getString("releaseTag"))
         assertEquals("com.dareworldradio.android", versionJson.getString("androidApplicationId"))

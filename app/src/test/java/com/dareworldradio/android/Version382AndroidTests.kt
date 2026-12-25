@@ -69,9 +69,9 @@ class Version382AndroidTests {
     fun bundledAssets_areUnifiedVersion382WithVersionCode30803AndValidCatalogSha256() {
         val repoRoot = findRepoRoot()
         val versionJson = File(repoRoot, "version.json").readText()
-        assertTrue(versionJson.contains("\"version\": \"4.3.5\""))
+        assertTrue(versionJson.contains("\"version\": \"4.6.0\""))
         assertTrue(versionJson.contains("\"androidVersionCode\": 40600"))
-        assertTrue(versionJson.contains("\"releaseTag\": \"v4.3.5\""))
+        assertTrue(versionJson.contains("\"releaseTag\": \"v4.6.0\""))
 
         val manifestFile = File(repoRoot, "app/src/main/assets/catalog/catalog-manifest.json")
         val manifest = JSONObject(manifestFile.readText())
