@@ -294,7 +294,8 @@ private fun DareRadioScaffoldContent(
     }
 
     LaunchedEffect(playbackState.status, playbackState.errorMessage, playbackState.currentStation?.stationUuid) {
-        if (playbackState.status == PlaybackStatus.ERROR) {
+        // 4.3.5: "Notify on stream error" setting controls the spoken TalkBack error announcement.
+        if (playbackState.status == PlaybackStatus.ERROR && settings.notifyOnStreamError) {
             val stationName = playbackState.currentStation?.name.orEmpty()
             val reason = playbackState.errorMessage.orEmpty()
             val errorAnnouncement = context.getString(
@@ -1029,6 +1030,7 @@ private fun DareRadioScaffoldContent(
                     },
                     onNext = viewModel::playNextStation,
                     animationsEnabled = settings.enableVisualAnimations,
+                    announceSongChanges = settings.announceSongChanges && settings.showSongMetadata,
                 )
                 HorizontalDivider()
                 BottomNavBar(
@@ -1367,6 +1369,13 @@ private fun DareRadioScaffoldContent(
                         }
                         viewModel.setShowSongMetadata(enabled, context.getString(resId))
                     },
+                    onSelectPlaybackBufferSeconds = viewModel::setPlaybackBufferSeconds,
+                    onChangeMaxReconnectAttempts = viewModel::setMaxReconnectAttempts,
+                    onToggleAutoSkipBrokenStation = viewModel::setAutoSkipBrokenStation,
+                    onToggleFadeOnPlayStop = viewModel::setFadeOnPlayStopEnabled,
+                    onToggleNotifyOnStreamError = viewModel::setNotifyOnStreamError,
+                    onToggleAnnounceSongChanges = viewModel::setAnnounceSongChanges,
+                    onSelectMaxHistoryItems = viewModel::setMaxHistoryItems,
                     onToggleSaveHistory = viewModel::setSaveListeningHistory,
                     onToggleTalkBackVerbose = viewModel::setTalkBackVerbose,
                     onToggleStopOnBluetoothDisconnect = { enabled ->

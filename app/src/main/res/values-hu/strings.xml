@@ -1062,4 +1062,26 @@
     <string name="notif_test_msg">Test notification from Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Search releases</string>
     <string name="alarm_quick_presets">Quick alarm times</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Hibás állomás automatikus átugrása</string>
+    <string name="setting_auto_skip_broken_desc">Automatikusan a következő állomásra lép, ha az aktuális adatfolyam minden próbálkozás után sikertelen.</string>
+    <string name="setting_fade_on_play_stop">Lágy felhangosítás indításkor</string>
+    <string name="setting_fade_on_play_stop_desc">Fokozatosan növeli a hangerőt rádióállomás indításakor vagy folytatásakor.</string>
+    <string name="setting_playback_buffer_heading">Lejátszási puffer profil</string>
+    <string name="setting_playback_buffer_fast">Gyors indítás (5 mp puffer)</string>
+    <string name="setting_playback_buffer_balanced">Kiegyensúlyozott (15 mp puffer)</string>
+    <string name="setting_playback_buffer_stable">Stabil gyenge jelhez (30 mp puffer)</string>
+    <string name="setting_max_reconnect_label">Újracsatlakozási kísérletek maximuma: %1$d</string>
+    <string name="setting_notify_stream_error">Értesítés adatfolyam-hibáról</string>
+    <string name="setting_notify_stream_error_desc">Jelzi, ha egy rádióadás megszakad vagy nem tölthető be.</string>
+    <string name="setting_announce_song_changes">Dalváltások felolvasása</string>
+    <string name="setting_announce_song_changes_desc">Automatikusan felolvassa az új előadót és dalcímet a TalkBack segítségével.</string>
+    <string name="setting_max_history_heading">Hallgatási előzmények korlátja</string>
+    <string name="setting_max_history_option">Utolsó %1$d állomás megőrzése</string>
 </resources>

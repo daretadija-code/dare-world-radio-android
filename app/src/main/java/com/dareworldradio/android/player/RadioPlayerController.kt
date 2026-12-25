@@ -51,7 +51,12 @@ import kotlinx.coroutines.launch
  */
 class RadioPlayerController(private val context: Context) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+                android.util.Log.e("RadioPlayerController", "Unhandled player coroutine error caught safely", throwable)
+            },
+    )
 
     private val _playbackState = MutableStateFlow(PlaybackUiState())
     val playbackState: StateFlow<PlaybackUiState> = _playbackState.asStateFlow()
@@ -59,15 +64,22 @@ class RadioPlayerController(private val context: Context) {
     init {
         scope.launch {
             RadioPlaybackService.liveMetadataFlow.collect { event ->
+                runCatching { applyLiveMetadataEvent(event) }
+                    .onFailure { android.util.Log.w("RadioPlayerController", "Live metadata update failed safely", it) }
+            }
+        }
+    }
+
+    private fun applyLiveMetadataEvent(event: RadioPlaybackService.LiveMetadataEvent) {
                 val currentUuid = _playbackState.value.currentStation?.stationUuid.orEmpty()
                 if (event.stationUuid.isNotBlank() && currentUuid.isNotBlank() && event.stationUuid != currentUuid) {
-                    return@collect
+                    return
                 }
                 if (!showSongMetadataEnabled) {
                     _playbackState.update {
                         it.copy(nowPlayingTitle = "", nowPlayingArtist = "", isMetadataUnavailable = false)
                     }
-                    return@collect
+                    return
                 }
                 if (event.parsed.hasTrackInfo) {
                     _playbackState.update {
@@ -104,6 +116,9 @@ class RadioPlayerController(private val context: Context) {
     @Volatile
     private var isFavoritesQueueActive: Boolean = false
     private var autoReconnectEnabled: Boolean = true
+    private var maxReconnectAttempts: Int = MAX_RECONNECT_ATTEMPTS
+    private var autoSkipBrokenStationEnabled: Boolean = false
+    private var playbackBufferSeconds: Int = 15
     private var showSongMetadataEnabled: Boolean = true
     private var userStopped: Boolean = true
     private var reconnectAttempts: Int = 0
@@ -229,6 +244,18 @@ class RadioPlayerController(private val context: Context) {
         if (!enabled) {
             reconnectJob?.cancel()
         }
+    }
+
+    fun setMaxReconnectAttempts(attempts: Int) {
+        maxReconnectAttempts = attempts.coerceIn(1, 10)
+    }
+
+    fun setAutoSkipBrokenStation(enabled: Boolean) {
+        autoSkipBrokenStationEnabled = enabled
+    }
+
+    fun setPlaybackBufferSeconds(seconds: Int) {
+        playbackBufferSeconds = seconds.coerceIn(5, 30)
     }
 
     fun setShowSongMetadata(enabled: Boolean) {
@@ -744,8 +771,9 @@ class RadioPlayerController(private val context: Context) {
         bufferingWatchdogJob?.cancel()
         if (userStopped || !autoReconnectEnabled) return
         val stationUuid = _playbackState.value.currentStation?.stationUuid ?: return
+        val timeoutMs = maxOf(16_000L, playbackBufferSeconds * 1_500L)
         bufferingWatchdogJob = scope.launch {
-            delay(BUFFERING_STALL_TIMEOUT_MS)
+            delay(timeoutMs)
             val controller = mediaController ?: return@launch
             if (!userStopped &&
                 _playbackState.value.currentStation?.stationUuid == stationUuid &&
@@ -787,10 +815,22 @@ class RadioPlayerController(private val context: Context) {
     }
 
     private fun scheduleReconnectIfAllowed(immediate: Boolean = false) {
-        if (!autoReconnectEnabled || userStopped) return
+        if (userStopped) return
         val station = _playbackState.value.currentStation ?: return
+        if (!autoReconnectEnabled) {
+            if (autoSkipBrokenStationEnabled && hasMultipleInQueue()) {
+                playNextStationAsync()
+            }
+            return
+        }
         registerNetworkRecoveryCallback()
-        if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return
+        if (reconnectAttempts >= maxReconnectAttempts) {
+            if (autoSkipBrokenStationEnabled && hasMultipleInQueue()) {
+                reconnectAttempts = 0
+                playNextStationAsync()
+            }
+            return
+        }
 
         reconnectAttempts++
         val delayMs = if (immediate) {

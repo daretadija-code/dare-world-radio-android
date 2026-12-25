@@ -153,6 +153,17 @@
     <string name="language_system_current">Trenutno se koristi: %1$s</string>
     <string name="language_manual_hint">Ručno izabran jezik ima prednost nad jezikom telefona. Izaberite Automatski da bi aplikacija ponovo pratila jezik telefona.</string>
     <string name="language_list_heading">Dostupni jezici</string>
+    <string name="language_hr" translatable="false">Hrvatski</string>
+    <string name="language_bs" translatable="false">Bosanski</string>
+    <string name="language_mk" translatable="false">Македонски</string>
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pt" translatable="false">Português</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <string name="language_pl" translatable="false">Polski</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
 
     <string name="settings_theme_heading">Kontrast i tema boja</string>
     <string name="theme_system">Sistemska</string>
@@ -1051,4 +1062,26 @@
     <string name="notif_test_msg">Test obaveštenje iz aplikacije Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Pretraži verzije</string>
     <string name="alarm_quick_presets">Brzo vreme alarma</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Automatski preskoči neispravnu stanicu</string>
+    <string name="setting_auto_skip_broken_desc">Automatski prelazi na sledeću stanicu ako trenutni strim ne uspe posle svih pokušaja.</string>
+    <string name="setting_fade_on_play_stop">Blago pojačavanje pri pokretanju</string>
+    <string name="setting_fade_on_play_stop_desc">Postepeno pojačava jačinu zvuka pri pokretanju ili nastavku reprodukcije stanice.</string>
+    <string name="setting_playback_buffer_heading">Profil bafera reprodukcije</string>
+    <string name="setting_playback_buffer_fast">Brzo pokretanje (5 s bafer)</string>
+    <string name="setting_playback_buffer_balanced">Uravnoteženo (15 s bafer)</string>
+    <string name="setting_playback_buffer_stable">Stabilno za slab signal (30 s bafer)</string>
+    <string name="setting_max_reconnect_label">Maksimalan broj automatskih ponovnih povezivanja: %1$d</string>
+    <string name="setting_notify_stream_error">Obavesti pri grešci strima</string>
+    <string name="setting_notify_stream_error_desc">Obaveštava kada se radio strim prekine ili ne može da se učita.</string>
+    <string name="setting_announce_song_changes">Najavi promenu pesme</string>
+    <string name="setting_announce_song_changes_desc">Automatski čita novog izvođača i naziv pesme preko TalkBack-a pri promeni pesme.</string>
+    <string name="setting_max_history_heading">Ograničenje istorije slušanja</string>
+    <string name="setting_max_history_option">Sačuvaj poslednjih %1$d stanica</string>
 </resources>

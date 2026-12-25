@@ -643,7 +643,14 @@ enum class AppLanguage(val tag: String) {
     NL("nl"),
     CS("cs"),
     HU("hu"),
-    UK("uk");
+    UK("uk"),
+    BG("bg"),
+    RO("ro"),
+    EL("el"),
+    SQ("sq"),
+    AR("ar"),
+    JA("ja"),
+    ZH_CN("zh-CN");
 
     val isSystem: Boolean get() = this == SYSTEM
 
@@ -702,6 +709,13 @@ enum class AppLanguage(val tag: String) {
                 "cs" -> CS
                 "hu" -> HU
                 "uk" -> UK
+                "bg" -> BG
+                "ro", "mo" -> RO
+                "el" -> EL
+                "sq" -> SQ
+                "ar" -> AR
+                "ja" -> JA
+                "zh" -> ZH_CN
                 else -> null
             }
         }
@@ -796,6 +810,14 @@ data class AppSettings(
     val snoozedUpdateVersion: String = "",
     val snoozedUntilEpochMs: Long = 0L,
     val startupScreen: String = "HOME",
+    // 4.3.5 Playback, Notifications & Privacy enhancements (Windows + Android parity)
+    val playbackBufferSeconds: Int = 15,
+    val maxReconnectAttempts: Int = 5,
+    val autoSkipBrokenStation: Boolean = false,
+    val fadeOnPlayStopEnabled: Boolean = true,
+    val notifyOnStreamError: Boolean = true,
+    val announceSongChanges: Boolean = true,
+    val maxHistoryItems: Int = 250,
 ) {
     /**
      * Effective 10-band EQ gains combining active preset/custom bands, Bass/Mid/Treble tone

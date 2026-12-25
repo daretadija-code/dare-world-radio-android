@@ -216,6 +216,13 @@ fun SettingsScreen(
     onToggleAutoResumeAfterCall: (Boolean) -> Unit,
     onToggleAutoPlayLastStation: (Boolean) -> Unit = {},
     onToggleShowSongMetadata: (Boolean) -> Unit,
+    onSelectPlaybackBufferSeconds: (Int) -> Unit = {},
+    onChangeMaxReconnectAttempts: (Int) -> Unit = {},
+    onToggleAutoSkipBrokenStation: (Boolean) -> Unit = {},
+    onToggleFadeOnPlayStop: (Boolean) -> Unit = {},
+    onToggleNotifyOnStreamError: (Boolean) -> Unit = {},
+    onToggleAnnounceSongChanges: (Boolean) -> Unit = {},
+    onSelectMaxHistoryItems: (Int) -> Unit = {},
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
     onToggleVisualAnimations: (Boolean) -> Unit = {},
@@ -567,6 +574,56 @@ fun SettingsScreen(
                     stateOn = stateOn,
                     stateOff = stateOff,
                     onCheckedChange = onToggleSaveHistory,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_auto_skip_broken),
+                    description = stringResource(R.string.setting_auto_skip_broken_desc),
+                    checked = settings.autoSkipBrokenStation,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAutoSkipBrokenStation,
+                    tag = "setting_auto_skip_broken_switch",
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_fade_on_play_stop),
+                    description = stringResource(R.string.setting_fade_on_play_stop_desc),
+                    checked = settings.fadeOnPlayStopEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleFadeOnPlayStop,
+                    tag = "setting_fade_on_play_stop_switch",
+                )
+
+                HorizontalDivider()
+                SectionHeading(stringResource(R.string.setting_playback_buffer_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                        5 to stringResource(R.string.setting_playback_buffer_fast),
+                        15 to stringResource(R.string.setting_playback_buffer_balanced),
+                        30 to stringResource(R.string.setting_playback_buffer_stable),
+                    ).forEach { (sec, label) ->
+                        AccessibleRadioRow(
+                            label = label,
+                            selected = settings.playbackBufferSeconds == sec,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectPlaybackBufferSeconds(sec) },
+                        )
+                    }
+                }
+                val reconnectLabel = stringResource(R.string.setting_max_reconnect_label, settings.maxReconnectAttempts)
+                Text(
+                    text = reconnectLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Slider(
+                    value = settings.maxReconnectAttempts.toFloat(),
+                    onValueChange = { onChangeMaxReconnectAttempts(it.roundToInt().coerceIn(1, 10)) },
+                    valueRange = 1f..10f,
+                    steps = 8,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = reconnectLabel },
                 )
 
                 HorizontalDivider()
@@ -978,6 +1035,22 @@ fun SettingsScreen(
                     stateOn = stateOn,
                     stateOff = stateOff,
                     onCheckedChange = onToggleShowSongMetadata,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_notify_stream_error),
+                    description = stringResource(R.string.setting_notify_stream_error_desc),
+                    checked = settings.notifyOnStreamError,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleNotifyOnStreamError,
+                )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_announce_song_changes),
+                    description = stringResource(R.string.setting_announce_song_changes_desc),
+                    checked = settings.announceSongChanges,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleAnnounceSongChanges,
                 )
                 var notifFeedback by remember { mutableStateOf("") }
                 val notifTestMsg = stringResource(R.string.notif_test_msg)
@@ -1749,6 +1822,19 @@ fun SettingsScreen(
                     onCheckedChange = onToggleSaveHistory,
                 )
                 HorizontalDivider()
+                SectionHeading(stringResource(R.string.setting_max_history_heading))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(50, 100, 250, 500).forEach { limit ->
+                        AccessibleRadioRow(
+                            label = stringResource(R.string.setting_max_history_option, limit),
+                            selected = settings.maxHistoryItems == limit,
+                            selectedState = selectedState,
+                            notSelectedState = notSelectedState,
+                            onSelect = { onSelectMaxHistoryItems(limit) },
+                        )
+                    }
+                }
+                HorizontalDivider()
                 Text(
                     text = stringResource(R.string.privacy_local_notice),
                     style = MaterialTheme.typography.bodyMedium,
@@ -2046,11 +2132,20 @@ fun SettingsScreen(
                     stateOff = stateOff,
                     onCheckedChange = onToggleStopOnBluetoothDisconnect,
                 )
+                AccessibleSwitchRow(
+                    title = stringResource(R.string.setting_fade_on_play_stop),
+                    description = stringResource(R.string.setting_fade_on_play_stop_desc),
+                    checked = settings.fadeOnPlayStopEnabled,
+                    stateOn = stateOn,
+                    stateOff = stateOff,
+                    onCheckedChange = onToggleFadeOnPlayStop,
+                )
                 OutlinedButton(
                     onClick = {
                         onSelectAudioOutputMode(AudioOutputMode.STEREO)
                         onChangeAudioBalance(0)
                         if (settings.alcEnabled) onToggleAlc(false)
+                        if (!settings.fadeOnPlayStopEnabled) onToggleFadeOnPlayStop(true)
                         audioResetFeedback = audioResetDoneMsg
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).accessibleFocusRing(),
@@ -3089,6 +3184,13 @@ internal fun appLanguageLabelRes(language: AppLanguage): Int = when (language) {
     AppLanguage.CS -> R.string.language_cs
     AppLanguage.HU -> R.string.language_hu
     AppLanguage.UK -> R.string.language_uk
+    AppLanguage.BG -> R.string.language_bg
+    AppLanguage.RO -> R.string.language_ro
+    AppLanguage.EL -> R.string.language_el
+    AppLanguage.SQ -> R.string.language_sq
+    AppLanguage.AR -> R.string.language_ar
+    AppLanguage.JA -> R.string.language_ja
+    AppLanguage.ZH_CN -> R.string.language_zh_cn
 }
 
 @Composable

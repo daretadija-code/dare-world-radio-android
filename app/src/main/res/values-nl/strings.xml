@@ -1062,4 +1062,26 @@
     <string name="notif_test_msg">Test notification from Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Search releases</string>
     <string name="alarm_quick_presets">Quick alarm times</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Defecte zender automatisch overslaan</string>
+    <string name="setting_auto_skip_broken_desc">Gaat automatisch naar de volgende zender als de huidige stream na alle pogingen mislukt.</string>
+    <string name="setting_fade_on_play_stop">Zacht infaden bij afspeelstart</string>
+    <string name="setting_fade_on_play_stop_desc">Verhoogt het volume geleidelijk bij het starten of hervatten van een radiozender.</string>
+    <string name="setting_playback_buffer_heading">Afspeelbufferprofiel</string>
+    <string name="setting_playback_buffer_fast">Snelle start (5 s buffer)</string>
+    <string name="setting_playback_buffer_balanced">Gebalanceerd (15 s buffer)</string>
+    <string name="setting_playback_buffer_stable">Stabiel bij zwak signaal (30 s buffer)</string>
+    <string name="setting_max_reconnect_label">Maximaal aantal herverbindingspogingen: %1$d</string>
+    <string name="setting_notify_stream_error">Melden bij streamfout</string>
+    <string name="setting_notify_stream_error_desc">Meldt wanneer een radiostream wegvalt of niet kan worden geladen.</string>
+    <string name="setting_announce_song_changes">Nummerwisselingen voorlezen</string>
+    <string name="setting_announce_song_changes_desc">Leest nieuwe artiest en titel automatisch voor met TalkBack bij een nieuw nummer.</string>
+    <string name="setting_max_history_heading">Limiet voor luistergeschiedenis</string>
+    <string name="setting_max_history_option">Laatste %1$d zenders bewaren</string>
 </resources>

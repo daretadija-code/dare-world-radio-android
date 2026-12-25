@@ -239,6 +239,7 @@ fun MiniPlayerBar(
     onTogglePlayStop: () -> Unit,
     onNext: () -> Unit,
     animationsEnabled: Boolean = true,
+    announceSongChanges: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val isHighContrast = LocalIsHighContrast.current
@@ -352,10 +353,12 @@ fun MiniPlayerBar(
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = if (playbackState.status == PlaybackStatus.ERROR) {
-                        Modifier.assertiveLiveRegion()
-                    } else {
-                        Modifier.politeLiveRegion()
+                    // 4.3.5: "Announce song changes" setting controls whether TalkBack automatically
+                    // reads every new artist/song while playing. Errors are always announced assertively.
+                    modifier = when {
+                        playbackState.status == PlaybackStatus.ERROR -> Modifier.assertiveLiveRegion()
+                        playbackState.status == PlaybackStatus.PLAYING && !announceSongChanges -> Modifier
+                        else -> Modifier.politeLiveRegion()
                     },
                 )
             }

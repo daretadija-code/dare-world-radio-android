@@ -153,6 +153,17 @@
     <string name="language_system_current">En uso: %1$s</string>
     <string name="language_manual_hint">Un idioma elegido manualmente tiene prioridad sobre el idioma del teléfono. Elige Automático para volver a usar el idioma del teléfono.</string>
     <string name="language_list_heading">Idiomas disponibles</string>
+    <string name="language_hr" translatable="false">Hrvatski</string>
+    <string name="language_bs" translatable="false">Bosanski</string>
+    <string name="language_mk" translatable="false">Македонски</string>
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pt" translatable="false">Português</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <string name="language_pl" translatable="false">Polski</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
 
     <string name="settings_theme_heading">Contraste y tema de color</string>
     <string name="theme_system">Predeterminado del sistema</string>
@@ -1051,4 +1062,26 @@
     <string name="notif_test_msg">Test notification from Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Buscar versiones</string>
     <string name="alarm_quick_presets">Quick alarm times</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Omitir automáticamente emisora fallida</string>
+    <string name="setting_auto_skip_broken_desc">Pasa automáticamente a la siguiente emisora si el flujo actual falla tras todos los intentos.</string>
+    <string name="setting_fade_on_play_stop">Entrada suave al iniciar reproducción</string>
+    <string name="setting_fade_on_play_stop_desc">Aumenta el volumen gradualmente al iniciar o reanudar una emisora de radio.</string>
+    <string name="setting_playback_buffer_heading">Perfil de búfer de reproducción</string>
+    <string name="setting_playback_buffer_fast">Inicio rápido (búfer de 5 s)</string>
+    <string name="setting_playback_buffer_balanced">Equilibrado (búfer de 15 s)</string>
+    <string name="setting_playback_buffer_stable">Estable para señal débil (búfer de 30 s)</string>
+    <string name="setting_max_reconnect_label">Intentos máximos de reconexión: %1$d</string>
+    <string name="setting_notify_stream_error">Notificar error de transmisión</string>
+    <string name="setting_notify_stream_error_desc">Anuncia cuando una transmisión de radio se desconecta o falla al cargar.</string>
+    <string name="setting_announce_song_changes">Anunciar cambios de canción</string>
+    <string name="setting_announce_song_changes_desc">Lee automáticamente el nuevo artista y título con TalkBack al cambiar de canción.</string>
+    <string name="setting_max_history_heading">Límite del historial de escucha</string>
+    <string name="setting_max_history_option">Conservar las últimas %1$d emisoras</string>
 </resources>

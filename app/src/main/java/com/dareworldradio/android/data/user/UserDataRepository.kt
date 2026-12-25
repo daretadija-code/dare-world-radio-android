@@ -146,7 +146,7 @@ class UserDataRepository(
         _favorites.value = loadedFavs
         _favoriteUuids.value = loadedFavs.map { it.stationUuid }.toSet()
         _customStations.value = dbHelper.getCustomStations()
-        _recentHistory.value = dbHelper.getRecentHistory()
+        _recentHistory.value = dbHelper.getRecentHistory(limit = maxHistoryLimit)
         _deletedFavorites.value = dbHelper.getDeletedFavoritesHistory()
     }
 
@@ -488,7 +488,15 @@ class UserDataRepository(
         }
     }
 
-    suspend fun recordListening(station: RadioStation) = withContext(Dispatchers.IO) {
+    @Volatile
+    private var maxHistoryLimit: Int = 250
+
+    fun setMaxHistoryLimit(limit: Int) {
+        maxHistoryLimit = limit.coerceIn(50, 500)
+    }
+
+    suspend fun recordListening(station: RadioStation, maxEntries: Int = maxHistoryLimit) = withContext(Dispatchers.IO) {
+        val safeMax = maxEntries.coerceIn(50, 500)
         dbHelper.recordListening(
             RecentStationEntry(
                 stationUuid = station.stationUuid,
@@ -501,9 +509,10 @@ class UserDataRepository(
                 bitrate = station.bitrate,
                 favicon = station.favicon,
                 playedAtUtc = Instant.now().toString(),
-            )
+            ),
+            maxEntries = safeMax,
         )
-        _recentHistory.value = dbHelper.getRecentHistory()
+        _recentHistory.value = dbHelper.getRecentHistory(limit = safeMax)
     }
 
     suspend fun clearHistory() = withContext(Dispatchers.IO) {

@@ -98,7 +98,14 @@ adb exec-out screencap -p > release-out/android-screenshots/06-android-podesavan
 adb shell input tap 108 1815 || true
 sleep 2
 adb shell input tap 880 145 || true
-sleep 3
+sleep 5
+PID_PLAYBACK=$(adb shell pidof com.dareworldradio.android | tr -d '\r' || true)
+echo "Live playback PID (showSongMetadata=true): ${PID_PLAYBACK}"
+if [ -z "$PID_PLAYBACK" ] || adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; then
+  echo "ERROR: App crashed during live playback with showSongMetadata=true!"
+  adb logcat -d -s AndroidRuntime:E || true
+  exit 1
+fi
 adb exec-out screencap -p > release-out/android-screenshots/07-android-plejer-aktivna-stanica.png || true
 # Tap MiniPlayer info area (280, 1620) to open Now Playing dialog
 adb shell input tap 280 1620 || true

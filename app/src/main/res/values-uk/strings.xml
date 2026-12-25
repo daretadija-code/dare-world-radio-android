@@ -1062,4 +1062,26 @@
     <string name="notif_test_msg">Test notification from Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Search releases</string>
     <string name="alarm_quick_presets">Quick alarm times</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Автоматично пропускати несправну станцію</string>
+    <string name="setting_auto_skip_broken_desc">Автоматично переходить до наступної станції, якщо потік не відповідає після всіх спроб.</string>
+    <string name="setting_fade_on_play_stop">Плавне наростання звуку при запуску</string>
+    <string name="setting_fade_on_play_stop_desc">Поступово збільшує гучність під час запуску або відновлення радіостанції.</string>
+    <string name="setting_playback_buffer_heading">Профіль буфера відтворення</string>
+    <string name="setting_playback_buffer_fast">Швидкий старт (буфер 5 с)</string>
+    <string name="setting_playback_buffer_balanced">Збалансований (буфер 15 с)</string>
+    <string name="setting_playback_buffer_stable">Стабільний для слабкого сигналу (буфер 30 с)</string>
+    <string name="setting_max_reconnect_label">Максимум спроб перепідключення: %1$d</string>
+    <string name="setting_notify_stream_error">Сповіщати про помилку потоку</string>
+    <string name="setting_notify_stream_error_desc">Оголошує, коли радіопотік переривається або не завантажується.</string>
+    <string name="setting_announce_song_changes">Оголошувати зміну пісні</string>
+    <string name="setting_announce_song_changes_desc">Автоматично зачитує нового виконавця та назву пісні через TalkBack.</string>
+    <string name="setting_max_history_heading">Обмеження історії прослуховування</string>
+    <string name="setting_max_history_option">Зберігати останні %1$d станцій</string>
 </resources>

@@ -32,11 +32,11 @@ class Version385AndroidTests {
     fun version385_metadataIsAligned() {
         val root = findRepoRoot()
         val versionJson = JSONObject(File(root, "version.json").readText())
-        assertEquals("4.2.5", versionJson.getString("version"))
-        assertEquals(40205, versionJson.getInt("androidVersionCode"))
-        assertEquals("v4.2.5", versionJson.getString("releaseTag"))
+        assertEquals("4.3.5", versionJson.getString("version"))
+        assertEquals(40305, versionJson.getInt("androidVersionCode"))
+        assertEquals("v4.3.5", versionJson.getString("releaseTag"))
         val history = JSONObject(File(root, "app/src/main/assets/catalog/version-history.json").readText())
-        assertEquals("4.2.5", history.getString("latestVersion"))
+        assertEquals("4.3.5", history.getString("latestVersion"))
     }
 
     @Test
@@ -48,7 +48,7 @@ class Version385AndroidTests {
         assertEquals(AppLanguage.EN, AppLanguage.FALLBACK)
         // Manual choices are persisted and restored exactly
         AppLanguage.manualLanguages.forEach { lang -> assertEquals(lang, AppLanguage.fromTag(lang.tag)) }
-        assertEquals(20, AppLanguage.manualLanguages.size)
+        assertEquals(27, AppLanguage.manualLanguages.size)
         assertFalse(AppLanguage.manualLanguages.contains(AppLanguage.SYSTEM))
     }
 

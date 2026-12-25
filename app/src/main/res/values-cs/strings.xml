@@ -1062,4 +1062,26 @@
     <string name="notif_test_msg">Test notification from Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Search releases</string>
     <string name="alarm_quick_presets">Quick alarm times</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Automaticky přeskočit nefunkční stanici</string>
+    <string name="setting_auto_skip_broken_desc">Automaticky přejde na další stanici, pokud aktuální stream selže po všech pokusech.</string>
+    <string name="setting_fade_on_play_stop">Jemné zesílení při spuštění</string>
+    <string name="setting_fade_on_play_stop_desc">Postupně zvyšuje hlasitost při spuštění nebo obnovení rozhlasové stanice.</string>
+    <string name="setting_playback_buffer_heading">Profil vyrovnávací paměti</string>
+    <string name="setting_playback_buffer_fast">Rychlý start (5 s buffer)</string>
+    <string name="setting_playback_buffer_balanced">Vyvážený (15 s buffer)</string>
+    <string name="setting_playback_buffer_stable">Stabilní pro slabý signál (30 s buffer)</string>
+    <string name="setting_max_reconnect_label">Maximální počet pokusů o znovupřipojení: %1$d</string>
+    <string name="setting_notify_stream_error">Upozornit na chybu streamu</string>
+    <string name="setting_notify_stream_error_desc">Oznámí, když se rozhlasový stream odpojí nebo se nepodaří načíst.</string>
+    <string name="setting_announce_song_changes">Oznamovat změny skladeb</string>
+    <string name="setting_announce_song_changes_desc">Automaticky přečte nového interpreta a název skladby pomocí TalkBack.</string>
+    <string name="setting_max_history_heading">Limit historie poslechu</string>
+    <string name="setting_max_history_option">Uchovat posledních %1$d stanic</string>
 </resources>

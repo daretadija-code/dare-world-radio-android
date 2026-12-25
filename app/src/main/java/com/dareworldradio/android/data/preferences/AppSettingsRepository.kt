@@ -95,6 +95,13 @@ class AppSettingsRepository(private val context: Context) {
         val SNOOZED_UPDATE_VERSION = stringPreferencesKey("snoozed_update_version")
         val SNOOZED_UNTIL_EPOCH_MS = longPreferencesKey("snoozed_until_epoch_ms")
         val STARTUP_SCREEN = stringPreferencesKey("startup_screen")
+        val PLAYBACK_BUFFER_SECONDS = intPreferencesKey("playback_buffer_seconds")
+        val MAX_RECONNECT_ATTEMPTS = intPreferencesKey("max_reconnect_attempts")
+        val AUTO_SKIP_BROKEN_STATION = booleanPreferencesKey("auto_skip_broken_station")
+        val FADE_ON_PLAY_STOP = booleanPreferencesKey("fade_on_play_stop_enabled")
+        val NOTIFY_ON_STREAM_ERROR = booleanPreferencesKey("notify_on_stream_error")
+        val ANNOUNCE_SONG_CHANGES = booleanPreferencesKey("announce_song_changes")
+        val MAX_HISTORY_ITEMS = intPreferencesKey("max_history_items")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data
@@ -165,6 +172,13 @@ class AppSettingsRepository(private val context: Context) {
                 snoozedUpdateVersion = prefs[Keys.SNOOZED_UPDATE_VERSION] ?: "",
                 snoozedUntilEpochMs = prefs[Keys.SNOOZED_UNTIL_EPOCH_MS] ?: 0L,
                 startupScreen = prefs[Keys.STARTUP_SCREEN]?.takeIf { it.isNotBlank() } ?: "HOME",
+                playbackBufferSeconds = (prefs[Keys.PLAYBACK_BUFFER_SECONDS] ?: 15).coerceIn(5, 30),
+                maxReconnectAttempts = (prefs[Keys.MAX_RECONNECT_ATTEMPTS] ?: 5).coerceIn(1, 10),
+                autoSkipBrokenStation = prefs[Keys.AUTO_SKIP_BROKEN_STATION] ?: false,
+                fadeOnPlayStopEnabled = prefs[Keys.FADE_ON_PLAY_STOP] ?: true,
+                notifyOnStreamError = prefs[Keys.NOTIFY_ON_STREAM_ERROR] ?: true,
+                announceSongChanges = prefs[Keys.ANNOUNCE_SONG_CHANGES] ?: true,
+                maxHistoryItems = (prefs[Keys.MAX_HISTORY_ITEMS] ?: 250).coerceIn(50, 500),
             )
         }
 
@@ -459,5 +473,33 @@ class AppSettingsRepository(private val context: Context) {
     suspend fun setStartupScreen(screen: String) {
         val clean = screen.trim().uppercase().ifBlank { "HOME" }
         context.settingsDataStore.edit { it[Keys.STARTUP_SCREEN] = clean }
+    }
+
+    suspend fun setPlaybackBufferSeconds(seconds: Int) {
+        context.settingsDataStore.edit { it[Keys.PLAYBACK_BUFFER_SECONDS] = seconds.coerceIn(5, 30) }
+    }
+
+    suspend fun setMaxReconnectAttempts(attempts: Int) {
+        context.settingsDataStore.edit { it[Keys.MAX_RECONNECT_ATTEMPTS] = attempts.coerceIn(1, 10) }
+    }
+
+    suspend fun setAutoSkipBrokenStation(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_SKIP_BROKEN_STATION] = enabled }
+    }
+
+    suspend fun setFadeOnPlayStopEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.FADE_ON_PLAY_STOP] = enabled }
+    }
+
+    suspend fun setNotifyOnStreamError(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.NOTIFY_ON_STREAM_ERROR] = enabled }
+    }
+
+    suspend fun setAnnounceSongChanges(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.ANNOUNCE_SONG_CHANGES] = enabled }
+    }
+
+    suspend fun setMaxHistoryItems(maxItems: Int) {
+        context.settingsDataStore.edit { it[Keys.MAX_HISTORY_ITEMS] = maxItems.coerceIn(50, 500) }
     }
 }

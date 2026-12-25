@@ -1062,4 +1062,26 @@
     <string name="notif_test_msg">Test notification from Dare World Radio 4.2.5.</string>
     <string name="whats_new_search_label">Search releases</string>
     <string name="alarm_quick_presets">Quick alarm times</string>
+    <string name="language_bg" translatable="false">Български</string>
+    <string name="language_ro" translatable="false">Română</string>
+    <string name="language_el" translatable="false">Ελληνικά</string>
+    <string name="language_sq" translatable="false">Shqip</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="setting_auto_skip_broken">Auto-skip broken station</string>
+    <string name="setting_auto_skip_broken_desc">Automatically advance to the next station if the current stream fails after all retries.</string>
+    <string name="setting_fade_on_play_stop">Soft fade-in on playback start</string>
+    <string name="setting_fade_on_play_stop_desc">Gradually raise audio volume when starting or resuming a radio station.</string>
+    <string name="setting_playback_buffer_heading">Playback buffer profile</string>
+    <string name="setting_playback_buffer_fast">Fast start (5 s buffer)</string>
+    <string name="setting_playback_buffer_balanced">Balanced (15 s buffer)</string>
+    <string name="setting_playback_buffer_stable">Stable for weak signal (30 s buffer)</string>
+    <string name="setting_max_reconnect_label">Maximum auto-reconnect attempts: %1$d</string>
+    <string name="setting_notify_stream_error">Notify on stream error</string>
+    <string name="setting_notify_stream_error_desc">Announce when a radio stream disconnects or fails to load.</string>
+    <string name="setting_announce_song_changes">Announce song changes</string>
+    <string name="setting_announce_song_changes_desc">Read new artist and song title automatically with TalkBack when a track changes.</string>
+    <string name="setting_max_history_heading">Listening history limit</string>
+    <string name="setting_max_history_option">Keep last %1$d stations</string>
 </resources>

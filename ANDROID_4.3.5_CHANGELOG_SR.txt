@@ -1,0 +1,22 @@
+Dare World Radio 4.3.5 (Android & Windows) — Istorija izmena (2026-12-23)
+==========================================================================
+
+1. HITNA ISPRAVKA RUŠENJA ANDROID APLIKACIJE (IZVOĐAČ I NAZIV PESME)
+- Pronađen i potpuno uklonjen uzrok rušenja Android aplikacije tokom reprodukcije radio stanica kada je uključen prikaz izvođača i naziva pesme (`showSongMetadata = true`).
+- U `RadioPlaybackService.kt`, pozadinska korutina za ICY metapodatke (`icyPollerJob` na `Dispatchers.IO`) pristupala je `exoPlayer.currentMediaItem` sa pozadinske niti, što kod Media3 ExoPlayer-a baca `IllegalStateException: Player is accessed on the wrong thread` ~1.5 sekundu nakon početka reprodukcije.
+- Zamenjeno thread-safe `@Volatile activeStationUuid` stanjem ažuriranim na glavnoj niti, dodata potpuna zaštita od izuzetaka (`CoroutineExceptionHandler` + `runCatching`), i obezbeđeno momentalno pokretanje/gašenje ICY polera prilikom promene podešavanja — bez isključivanja same funkcije.
+
+2. UNAPREĐENJA SVIH 23 KARTICA PODEŠAVANJA (WINDOWS I ANDROID)
+- Reprodukcija (Android): dodati profili bafera (Brzo 5s / Uravnoteženo 15s / Stabilno 30s), podesiv maksimalan broj ponovnih povezivanja (1–10), automatsko preskakanje neispravne stanice i blago pojačavanje pri pokretanju.
+- Obaveštenja (Android): dodate opcije „Obavesti pri grešci strima” i „Najavi promenu pesme” (TalkBack).
+- Privatnost i istorija (Android): dodato ograničenje broja sačuvanih stanica u istoriji slušanja (50 / 100 / 250 / 500).
+- Reprodukcija, Tajmer i Omiljene (Windows): dodato vremensko ograničenje povezivanja strima (5–30 s), postepeno utišavanje pre isteka tajmera za spavanje i potvrda pre uklanjanja omiljene stanice.
+
+3. 27 POTPUNO PREVEDENIH JEZIKA NA OBE PLATFORME
+- Dodati bugarski (bg), rumunski (ro), grčki (el) i albanski (sq) na obe platforme, kao i arapski (ar), japanski (ja) i pojednostavljeni kineski (zh-CN) na Android-u.
+- Obe verzije sada podržavaju istih 27 potpuno lokalizovanih jezika.
+
+4. PROŠIRENJE ZAJEDNIČKOG CENTRALNOG KATALOGA (84.518 STANICA, 243 DRŽAVE, 4.062 GRADA)
+- Dodat Radio Banska Kosa (Beli Manastir, Hrvatska) sa proverenim aktivnim strimom.
+- Ažuriran Radio Republike Srpske (RTRS, Banja Luka) na aktivan HTTPS HLS strim (https://radio.rtrs.tv/radio/live/playlist.m3u8).
+- Proširena baza proverenih stanica iz Srbije i dijaspore (Nemačka, Austrija, Švedska, SAD/Čikago, Kanada, Australija), sinhronizovana identično (SHA-256) za Windows i Android.

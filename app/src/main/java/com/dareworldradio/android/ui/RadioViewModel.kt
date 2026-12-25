@@ -266,7 +266,11 @@ class RadioViewModel(
         viewModelScope.launch {
             settings.collect { currentSettings ->
                 playerController.setAutoReconnect(currentSettings.autoReconnect)
+                playerController.setMaxReconnectAttempts(currentSettings.maxReconnectAttempts)
+                playerController.setAutoSkipBrokenStation(currentSettings.autoSkipBrokenStation)
+                playerController.setPlaybackBufferSeconds(currentSettings.playbackBufferSeconds)
                 playerController.setShowSongMetadata(currentSettings.showSongMetadata)
+                userDataRepository.setMaxHistoryLimit(currentSettings.maxHistoryItems)
                 if (lastAppliedScope != null && lastAppliedScope != currentSettings.catalogScope) {
                     lastAppliedScope = currentSettings.catalogScope
                     resetCatalogToRootForScope(currentSettings.catalogScope)
@@ -998,6 +1002,48 @@ class RadioViewModel(
         viewModelScope.launch {
             settingsRepository.setShowSongMetadata(enabled)
             postAnnouncement(announcement)
+        }
+    }
+
+    fun setPlaybackBufferSeconds(seconds: Int) {
+        viewModelScope.launch {
+            settingsRepository.setPlaybackBufferSeconds(seconds)
+        }
+    }
+
+    fun setMaxReconnectAttempts(attempts: Int) {
+        viewModelScope.launch {
+            settingsRepository.setMaxReconnectAttempts(attempts)
+        }
+    }
+
+    fun setAutoSkipBrokenStation(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setAutoSkipBrokenStation(enabled)
+        }
+    }
+
+    fun setFadeOnPlayStopEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setFadeOnPlayStopEnabled(enabled)
+        }
+    }
+
+    fun setNotifyOnStreamError(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setNotifyOnStreamError(enabled)
+        }
+    }
+
+    fun setAnnounceSongChanges(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setAnnounceSongChanges(enabled)
+        }
+    }
+
+    fun setMaxHistoryItems(maxItems: Int) {
+        viewModelScope.launch {
+            settingsRepository.setMaxHistoryItems(maxItems)
         }
     }
 
