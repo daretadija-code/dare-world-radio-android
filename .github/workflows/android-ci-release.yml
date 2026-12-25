@@ -242,23 +242,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
-            set -euo pipefail
-            APK_PATH="release-out/${APK_NAME}"
-            adb uninstall com.dareworldradio.android >/dev/null 2>&1 || true
-            adb logcat -c
-            adb install "$APK_PATH"
-            adb shell am start -W -n com.dareworldradio.android/.MainActivity
-            sleep 10
-            PID=$(adb shell pidof com.dareworldradio.android | tr -d '\r' || true)
-            echo "Android 11 (API 30) launch PID: ${PID}"
-            test -n "$PID"
-            if adb logcat -d -s AndroidRuntime:E | grep -q "com.dareworldradio.android"; then
-              echo "FATAL EXCEPTION on Android 11!"
-              adb logcat -d -s AndroidRuntime:E || true
-              exit 1
-            fi
-            echo "OK: Android 11 (API 30) clean install & launch verified with 0 crashes!"
+          script: bash scripts/verify_android11.sh
 
       - name: Verify Release APK Launch, Upgrade, Logcat & Instrumented Tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
