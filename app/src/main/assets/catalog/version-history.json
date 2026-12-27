@@ -1,6 +1,6 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-27T14:58:28Z",
+    "updatedAtUtc":  "2026-12-27T16:15:00Z",
     "latestVersion":  "4.6.2",
     "releases":  [
                      {
@@ -11,19 +11,19 @@
                                            "android"
                                        ],
                          "title":  {
-                                       "sr":  "Jedinstveni zajednički JSON katalog za Windows i Android + 373 novih proverenih stanica",
-                                       "en":  "Unified Shared JSON Radio Catalog for Windows \u0026 Android + 373 Newly Verified Stations"
+                                       "sr":  "Jedinstveni zajednički JSON katalog (85.001 stanica) + 373 nove proverene radio-stanice",
+                                       "en":  "Unified Shared JSON Radio Catalog (85,001 Stations) + 373 Newly Verified Stations"
                                    },
                          "summary":  {
-                                         "sr":  "Rešava problem sinhronizacije kataloga između Windows i Android verzije uvođenjem jedinstvenog centralnog JSON kataloga (stations_catalog.json.gz, 85.001 stanice) bez oslanjanja na Radio Browser API, uz dodatak Sputnjik radija i 373 novih, uživo proverenih stanica iz Srbije, Slovenije i regiona.",
-                                         "en":  "Solves catalog synchronization between Windows and Android by introducing a single unified JSON radio catalog (stations_catalog.json.gz, 85,001 stations) without calling Radio Browser API, plus Sputnjik radio and 373 newly live-verified stations from Serbia, Slovenia, and the region."
+                                         "sr":  "Rešava problem sinhronizacije kataloga između Windows i Android verzije uvođenjem jedinstvenog centralnog JSON kataloga (stations_catalog.json.gz) sa ukupno 85.001 radio-stanicom (244 države, 3.968 gradova, 0 duplikata) bez korišćenja Radio Browser API-ja. Ovim prikupljanjem dodate su tačno 373 nove, uživo proverene radio-stanice sa dostavljenih izvora, ažuriran je Sputnjik radio i ujedinjeni su Windows i Android katalozi.",
+                                         "en":  "Solves catalog synchronization between Windows and Android by introducing a single unified JSON radio catalog (stations_catalog.json.gz) with 85,001 total stations (244 countries, 3,968 cities, 0 duplicates) without calling Radio Browser API. This collection adds exactly 373 newly live-verified stations from the provided sources, updates Sputnjik radio, and unifies Windows and Android catalogs."
                                      },
                          "entries":  [
                                          {
                                              "category":  "added",
                                              "platform":  "both",
-                                             "sr":  "Uveden jedinstveni zajednički centralni katalog radio-stanica u JSON formatu (Catalog/stations_catalog.json.gz, 85.001 stanice, 244 države, 3.968 gradova) sa dvostrukom SHA-256 verifikacijom koji identično koriste Windows i Android aplikacija.",
-                                             "en":  "Introduced a single unified central radio station catalog in JSON format (Catalog/stations_catalog.json.gz, 85,001 stations, 244 countries, 3,968 cities) with dual SHA-256 verification shared identically by Windows and Android."
+                                             "sr":  "Uveden jedinstveni zajednički centralni katalog radio-stanica u JSON formatu (Catalog/stations_catalog.json.gz) sa ukupno 85.001 radio-stanicom, 244 države i 3.968 gradova (0 duplikata) i dvostrukom SHA-256 verifikacijom — potpuno identičan na Windowsu i Androidu.",
+                                             "en":  "Introduced a single unified central radio station catalog in JSON format (Catalog/stations_catalog.json.gz) containing exactly 85,001 stations, 244 countries, and 3,968 cities (0 duplicates) with dual SHA-256 verification — identical across Windows and Android."
                                          },
                                          {
                                              "category":  "fixed",
@@ -34,8 +34,8 @@
                                          {
                                              "category":  "added",
                                              "platform":  "both",
-                                             "sr":  "Ujedinjeni postojeći Windows i Android katalozi (primenjene sve kuratorske izmene i uklonjeno 48 zastarelih duplikata), ažuriran Sputnjik radio (Beograd, 128 kbps MP3 sa rezervnim linkom) i dodato 373 novih uživo proverenih stanica sa domaćih i regionalnih portala (radiosrbije.com, radiostanice.org, radiostanica.com, lemon-radio.com za Sloveniju i region, exyuradio.net, radiotranzistor.net, uzivoradio.net, radiofm.rs).",
-                                             "en":  "Unified existing Windows and Android catalogs (applied all curated updates and removed 48 stale duplicates), updated Sputnjik radio (Belgrade, 128 kbps MP3 with backup URL), and added 373 newly live-verified stations collected from regional radio directories (radiosrbije.com, radiostanice.org, radiostanica.com, lemon-radio.com for Slovenia and region, exyuradio.net, radiotranzistor.net, uzivoradio.net, radiofm.rs)."
+                                             "sr":  "Ujedinjeni postojeći Windows i Android katalozi (usklađene 23 kuratorske stanice i uklonjeno 67 zastarelih/dupliranih unosa), ažuriran Sputnjik radio (Srbija, Beograd, news/talk, 128 kbps MP3 sa rezervnim linkom) i dodate tačno 373 nove, uživo proverene radio-stanice sa dostavljenih izvora (exyuradio.net: 109, radiosrbije.com: 95, uzivoradio.net: 62, radiotranzistor.net: 36, lemon-radio.com: 35, radiostanice.org: 23, radiofm.rs: 9, radiostanica.com: 4) — ukupno 85.001 stanica u zajedničkom katalogu.",
+                                             "en":  "Unified existing Windows and Android catalogs (synced 23 curated stations and removed 67 stale/duplicate entries), updated Sputnjik radio (Serbia, Belgrade, news/talk, 128 kbps MP3 with backup URL), and added exactly 373 newly live-verified stations collected from the provided directories (exyuradio.net: 109, radiosrbije.com: 95, uzivoradio.net: 62, radiotranzistor.net: 36, lemon-radio.com: 35, radiostanice.org: 23, radiofm.rs: 9, radiostanica.com: 4) — bringing the unified catalog to 85,001 stations."
                                          },
                                          {
                                              "category":  "improved",
