@@ -39,9 +39,9 @@ class Version462AndroidTests {
         val manifest = CatalogIntegrityVerifier.parseManifest(manifestRaw)
 
         assertEquals("4.6.2", manifest.catalogVersion)
-        assertEquals(84843, manifest.stationCount)
+        assertEquals(85001, manifest.stationCount)
         assertEquals(244, manifest.countryCount)
-        assertEquals(3938, manifest.cityCount)
+        assertEquals(3968, manifest.cityCount)
         assertTrue(manifest.jsonUrl.endsWith("stations_catalog.json.gz"))
         assertTrue(manifest.jsonFallbackUrl.endsWith("Catalog/stations_catalog.json.gz"))
         assertEquals(64, manifest.jsonSha256.length)

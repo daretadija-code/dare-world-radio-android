@@ -11,19 +11,19 @@
                                            "android"
                                        ],
                          "title":  {
-                                       "sr":  "Jedinstveni zajednički JSON katalog za Windows i Android + 215 novih proverenih stanica",
-                                       "en":  "Unified Shared JSON Radio Catalog for Windows \u0026 Android + 215 Newly Verified Stations"
+                                       "sr":  "Jedinstveni zajednički JSON katalog za Windows i Android + 373 novih proverenih stanica",
+                                       "en":  "Unified Shared JSON Radio Catalog for Windows \u0026 Android + 373 Newly Verified Stations"
                                    },
                          "summary":  {
-                                         "sr":  "Rešava problem sinhronizacije kataloga između Windows i Android verzije uvođenjem jedinstvenog centralnog JSON kataloga (stations_catalog.json.gz, 84.843 stanice) bez oslanjanja na Radio Browser API, uz dodatak Sputnjik radija i 215 novih, uživo proverenih stanica iz Srbije, Slovenije i regiona.",
-                                         "en":  "Solves catalog synchronization between Windows and Android by introducing a single unified JSON radio catalog (stations_catalog.json.gz, 84,843 stations) without calling Radio Browser API, plus Sputnjik radio and 215 newly live-verified stations from Serbia, Slovenia, and the region."
+                                         "sr":  "Rešava problem sinhronizacije kataloga između Windows i Android verzije uvođenjem jedinstvenog centralnog JSON kataloga (stations_catalog.json.gz, 85.001 stanice) bez oslanjanja na Radio Browser API, uz dodatak Sputnjik radija i 373 novih, uživo proverenih stanica iz Srbije, Slovenije i regiona.",
+                                         "en":  "Solves catalog synchronization between Windows and Android by introducing a single unified JSON radio catalog (stations_catalog.json.gz, 85,001 stations) without calling Radio Browser API, plus Sputnjik radio and 373 newly live-verified stations from Serbia, Slovenia, and the region."
                                      },
                          "entries":  [
                                          {
                                              "category":  "added",
                                              "platform":  "both",
-                                             "sr":  "Uveden jedinstveni zajednički centralni katalog radio-stanica u JSON formatu (Catalog/stations_catalog.json.gz, 84.843 stanice, 244 države, 3.938 gradova) sa dvostrukom SHA-256 verifikacijom koji identično koriste Windows i Android aplikacija.",
-                                             "en":  "Introduced a single unified central radio station catalog in JSON format (Catalog/stations_catalog.json.gz, 84,843 stations, 244 countries, 3,938 cities) with dual SHA-256 verification shared identically by Windows and Android."
+                                             "sr":  "Uveden jedinstveni zajednički centralni katalog radio-stanica u JSON formatu (Catalog/stations_catalog.json.gz, 85.001 stanice, 244 države, 3.968 gradova) sa dvostrukom SHA-256 verifikacijom koji identično koriste Windows i Android aplikacija.",
+                                             "en":  "Introduced a single unified central radio station catalog in JSON format (Catalog/stations_catalog.json.gz, 85,001 stations, 244 countries, 3,968 cities) with dual SHA-256 verification shared identically by Windows and Android."
                                          },
                                          {
                                              "category":  "fixed",
@@ -34,8 +34,8 @@
                                          {
                                              "category":  "added",
                                              "platform":  "both",
-                                             "sr":  "Ujedinjeni postojeći Windows i Android katalozi (primenjene sve kuratorske izmene i uklonjeno 48 zastarelih duplikata), ažuriran Sputnjik radio (Beograd, 128 kbps MP3 sa rezervnim linkom) i dodato 215 novih uživo proverenih stanica sa domaćih i regionalnih portala (radiosrbije.com, radiostanice.org, radiostanica.com, lemon-radio.com za Sloveniju i region, uzivoradio.net, radiofm.rs).",
-                                             "en":  "Unified existing Windows and Android catalogs (applied all curated updates and removed 48 stale duplicates), updated Sputnjik radio (Belgrade, 128 kbps MP3 with backup URL), and added 215 newly live-verified stations collected from regional radio directories (radiosrbije.com, radiostanice.org, radiostanica.com, lemon-radio.com for Slovenia and region, uzivoradio.net, radiofm.rs)."
+                                             "sr":  "Ujedinjeni postojeći Windows i Android katalozi (primenjene sve kuratorske izmene i uklonjeno 48 zastarelih duplikata), ažuriran Sputnjik radio (Beograd, 128 kbps MP3 sa rezervnim linkom) i dodato 373 novih uživo proverenih stanica sa domaćih i regionalnih portala (radiosrbije.com, radiostanice.org, radiostanica.com, lemon-radio.com za Sloveniju i region, exyuradio.net, radiotranzistor.net, uzivoradio.net, radiofm.rs).",
+                                             "en":  "Unified existing Windows and Android catalogs (applied all curated updates and removed 48 stale duplicates), updated Sputnjik radio (Belgrade, 128 kbps MP3 with backup URL), and added 373 newly live-verified stations collected from regional radio directories (radiosrbije.com, radiostanice.org, radiostanica.com, lemon-radio.com for Slovenia and region, exyuradio.net, radiotranzistor.net, uzivoradio.net, radiofm.rs)."
                                          },
                                          {
                                              "category":  "improved",
