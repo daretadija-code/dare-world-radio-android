@@ -39,6 +39,11 @@ class Version463AndroidTests {
         val releases = VersionHistoryRepository.parseJson(historyRaw)
         assertEquals("4.6.3", releases[0].version)
         assertEquals("4.6.2", releases[1].version)
+        assertTrue(historyRaw.contains("Radio Trista"))
+
+        val manifest = JSONObject(File(root, "app/src/main/assets/catalog/catalog-manifest.json").readText(Charsets.UTF_8))
+        assertEquals("4.6.3", manifest.getString("catalog_version"))
+        assertEquals(85002, manifest.getInt("station_count"))
     }
 
     @Test
