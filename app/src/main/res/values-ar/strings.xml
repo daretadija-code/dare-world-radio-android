@@ -1128,4 +1128,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">تطبيق البريد الإلكتروني:</string>
+    <string name="submit_email_client_default">الافتراضي / اختيار تطبيق البريد</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">اختر تطبيق البريد الإلكتروني</string>
+    <string name="submit_msg_email_client_not_installed">تطبيق %1$s غير مثبت على هذا الجهاز. سيتم فتح قائمة اختيار البريد في النظام.</string>
+    <string name="submit_msg_email_success_client">اقتراحك جاهز للإرسال إلى المسؤول (dare.tadija@gmail.com) عبر %1$s. أكّد الإرسال في تطبيق البريد — لا حاجة لحساب GitHub.</string>
+    <string name="submit_msg_email_copied_fallback">لم يتم العثور على تطبيق بريد إلكتروني. تم نسخ تفاصيل الاقتراح إلى الحافظة — يرجى إرسالها إلى dare.tadija@gmail.com.</string>
 </resources>

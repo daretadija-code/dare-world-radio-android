@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">E-mailová aplikace:</string>
+    <string name="submit_email_client_default">Výchozí / vybrat e-mailovou aplikaci</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Vyberte e-mailovou aplikaci</string>
+    <string name="submit_msg_email_client_not_installed">Aplikace %1$s není v tomto zařízení nainstalována. Otevírá se systémový výběr e-mailu.</string>
+    <string name="submit_msg_email_success_client">Váš návrh je připraven k odeslání správci (dare.tadija@gmail.com) v aplikaci %1$s. Potvrďte odeslání — účet GitHub není vyžadován.</string>
+    <string name="submit_msg_email_copied_fallback">Nebyla nalezena žádná e-mailová aplikace. Podrobnosti byly zkopírovány do schránky — odešlete je na dare.tadija@gmail.com.</string>
 </resources>

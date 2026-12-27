@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">Почтовое приложение:</string>
+    <string name="submit_email_client_default">По умолчанию / выбор почтового клиента</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Выберите почтовое приложение</string>
+    <string name="submit_msg_email_client_not_installed">%1$s не установлен на этом устройстве. Открывается системный выбор почты.</string>
+    <string name="submit_msg_email_success_client">Предложение готово к отправке администратору (dare.tadija@gmail.com) в %1$s. Подтвердите отправку — аккаунт GitHub не требуется.</string>
+    <string name="submit_msg_email_copied_fallback">Почтовое приложение не найдено. Данные скопированы в буфер обмена — отправьте их на dare.tadija@gmail.com.</string>
 </resources>

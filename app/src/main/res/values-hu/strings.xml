@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">E-mail alkalmazás:</string>
+    <string name="submit_email_client_default">Alapértelmezett / e-mail alkalmazás választása</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Válasszon e-mail alkalmazást</string>
+    <string name="submit_msg_email_client_not_installed">A(z) %1$s nincs telepítve ezen az eszközön. A rendszer e-mail választója nyílik meg.</string>
+    <string name="submit_msg_email_success_client">A javaslat készen áll az elküldésre az adminisztrátornak (dare.tadija@gmail.com) a(z) %1$s alkalmazásban. Erősítse meg a küldést — GitHub-fiók nem szükséges.</string>
+    <string name="submit_msg_email_copied_fallback">Nem található e-mail alkalmazás. Az adatok a vágólapra kerültek — küldje el a dare.tadija@gmail.com címre.</string>
 </resources>

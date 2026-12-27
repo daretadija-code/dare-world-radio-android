@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">Aplicativo de e-mail:</string>
+    <string name="submit_email_client_default">Padrão / escolher app de e-mail</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Escolher aplicativo de e-mail</string>
+    <string name="submit_msg_email_client_not_installed">%1$s não está instalado neste dispositivo. Abrindo o seletor do sistema.</string>
+    <string name="submit_msg_email_success_client">Sua proposta está pronta para ser enviada ao administrador (dare.tadija@gmail.com) no %1$s. Confirme o envio — nenhuma conta GitHub necessária.</string>
+    <string name="submit_msg_email_copied_fallback">Nenhum app de e-mail encontrado. Os detalhes foram copiados para a área de transferência — envie para dare.tadija@gmail.com.</string>
 </resources>

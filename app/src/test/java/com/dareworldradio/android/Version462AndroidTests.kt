@@ -29,16 +29,16 @@ class Version462AndroidTests {
     fun version462_manifestIncludesUnifiedJsonCatalogFields_AndMatchesBundledDb() {
         val root = findRepoRoot()
         val vJson = JSONObject(File(root, "version.json").readText())
-        assertEquals("4.6.2", vJson.getString("version"))
-        assertEquals("4.6.2.0", vJson.getString("assemblyVersion"))
-        assertEquals(40602, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.6.2", vJson.getString("releaseTag"))
+        assertEquals("4.6.3", vJson.getString("version"))
+        assertEquals("4.6.3.0", vJson.getString("assemblyVersion"))
+        assertEquals(40603, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.6.3", vJson.getString("releaseTag"))
 
         val catDir = File(root, "app/src/main/assets/catalog")
         val manifestRaw = File(catDir, "catalog-manifest.json").readText()
         val manifest = CatalogIntegrityVerifier.parseManifest(manifestRaw)
 
-        assertEquals("4.6.2", manifest.catalogVersion)
+        assertEquals("4.6.3", manifest.catalogVersion)
         assertEquals(85001, manifest.stationCount)
         assertEquals(244, manifest.countryCount)
         assertEquals(3968, manifest.cityCount)

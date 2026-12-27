@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">Application de messagerie :</string>
+    <string name="submit_email_client_default">Par défaut / choisir une application e-mail</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Choisir une application de messagerie</string>
+    <string name="submit_msg_email_client_not_installed">%1$s n\'est pas installé sur cet appareil. Ouverture du sélecteur système.</string>
+    <string name="submit_msg_email_success_client">Votre proposition est prête à être envoyée à l\'administrateur (dare.tadija@gmail.com) dans %1$s. Confirmez l\'envoi — aucun compte GitHub requis.</string>
+    <string name="submit_msg_email_copied_fallback">Aucune application de messagerie trouvée. Les détails ont été copiés dans le presse-papiers — veuillez les envoyer à dare.tadija@gmail.com.</string>
 </resources>

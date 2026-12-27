@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">E-poštni odjemalec:</string>
+    <string name="submit_email_client_default">Privzeta / izbira e-poštne aplikacije</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Izberite e-poštni odjemalec</string>
+    <string name="submit_msg_email_client_not_installed">Aplikacija %1$s ni nameščena v tej napravi. Odpira se sistemski izbor e-poštne aplikacije.</string>
+    <string name="submit_msg_email_success_client">Predlog je pripravljen za pošiljanje skrbniku (dare.tadija@gmail.com) v aplikaciji %1$s. Potrdite pošiljanje — račun GitHub ni potreben.</string>
+    <string name="submit_msg_email_copied_fallback">V tej napravi ni bila najdena e-poštna aplikacija. Podatki predloga so bili kopirani v odložišče — pošljite jih na dare.tadija@gmail.com.</string>
 </resources>

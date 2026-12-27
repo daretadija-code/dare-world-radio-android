@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Pregledajte stanje aplikacije, kataloga i plejera i kopirajte kompletan dijagnostički izveštaj.</string>
     <string name="set460_diag_btn_copy">Kopiraj dijagnostički izveštaj</string>
     <string name="set460_diag_copied">Dijagnostički izveštaj je kopiran.</string>
+    <string name="submit_field_email_client">Aplikacija za e-poštu:</string>
+    <string name="submit_email_client_default">Podrazumevana / izbor aplikacije za e-poštu</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Izaberite aplikaciju za e-poštu</string>
+    <string name="submit_msg_email_client_not_installed">%1$s nije instaliran na ovom uređaju. Otvara se sistemski izbor aplikacije za e-poštu.</string>
+    <string name="submit_msg_email_success_client">Predlog je spreman za slanje administratoru (dare.tadija@gmail.com) u aplikaciji %1$s. Potvrdite slanje u e-mail aplikaciji — GitHub nalog nije potreban.</string>
+    <string name="submit_msg_email_copied_fallback">Na ovom uređaju nije pronađena aplikacija za e-poštu. Podaci predloga su kopirani u privremenu memoriju — pošaljite ih na dare.tadija@gmail.com.</string>
 </resources>

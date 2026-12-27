@@ -6,16 +6,17 @@
 package com.dareworldradio.android.ui.components
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -24,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,10 +35,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dareworldradio.android.R
 import com.dareworldradio.android.data.remote.GitHubSubmissionClient
@@ -48,6 +52,8 @@ import com.dareworldradio.android.ui.accessibility.accessibleFocusRing
 import com.dareworldradio.android.ui.accessibility.accessibleHeading
 import com.dareworldradio.android.ui.accessibility.assertiveLiveRegion
 import com.dareworldradio.android.ui.accessibility.politeLiveRegion
+import com.dareworldradio.android.ui.share.ProposalEmailClientOption
+import com.dareworldradio.android.ui.share.StationProposalEmailHelper
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,6 +74,9 @@ fun SubmitStationDialog(
     var genre by remember { mutableStateOf("") }
     var streamUrl by remember { mutableStateOf("") }
     var quality by remember { mutableStateOf("") }
+    var selectedEmailClient by remember {
+        mutableStateOf(StationProposalEmailHelper.loadPreferredOption(context))
+    }
 
     var isBusy by remember { mutableStateOf(false) }
     var isPreviewPlaying by remember { mutableStateOf(false) }
@@ -94,7 +103,20 @@ fun SubmitStationDialog(
     val msgNoDuplicate = stringResource(R.string.submit_msg_no_duplicate)
     val msgSending = stringResource(R.string.submit_msg_sending)
     val msgEmailSuccess = stringResource(R.string.submit_msg_email_success)
+    val msgEmailSuccessClientTemplate = stringResource(R.string.submit_msg_email_success_client)
+    val msgEmailCopiedFallback = stringResource(R.string.submit_msg_email_copied_fallback)
+    val msgEmailClientNotInstalledTemplate = stringResource(R.string.submit_msg_email_client_not_installed)
+    val emailChooserTitle = stringResource(R.string.submit_email_chooser_title)
+    val emailClientDefaultLabel = stringResource(R.string.submit_email_client_default)
+    val emailClientOutlookLabel = stringResource(R.string.submit_email_client_outlook)
+    val emailClientThunderbirdLabel = stringResource(R.string.submit_email_client_thunderbird)
     val msgDirectSuccessTemplate = stringResource(R.string.submit_msg_direct_success)
+
+    fun emailClientDisplayName(option: ProposalEmailClientOption): String = when (option) {
+        ProposalEmailClientOption.MICROSOFT_OUTLOOK -> emailClientOutlookLabel
+        ProposalEmailClientOption.MOZILLA_THUNDERBIRD -> emailClientThunderbirdLabel
+        ProposalEmailClientOption.SYSTEM_CHOOSER -> emailClientDefaultLabel
+    }
     val msgPreviewPlaying = stringResource(R.string.submit_msg_preview_playing)
     val msgPreviewStopped = stringResource(R.string.submit_msg_preview_stopped)
     val msgQualityDetectedTemplate = stringResource(R.string.submit_msg_quality_detected)
@@ -255,6 +277,56 @@ fun SubmitStationDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
+                    Text(
+                        text = stringResource(R.string.submit_field_email_client),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectableGroup()
+                            .testTag("submit_email_client_group"),
+                    ) {
+                        val emailOptions = listOf(
+                            ProposalEmailClientOption.SYSTEM_CHOOSER to emailClientDefaultLabel,
+                            ProposalEmailClientOption.MICROSOFT_OUTLOOK to emailClientOutlookLabel,
+                            ProposalEmailClientOption.MOZILLA_THUNDERBIRD to emailClientThunderbirdLabel,
+                        )
+                        emailOptions.forEach { (option, label) ->
+                            val isSelected = selectedEmailClient == option
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .selectable(
+                                        selected = isSelected,
+                                        enabled = !isBusy,
+                                        role = Role.RadioButton,
+                                        onClick = {
+                                            selectedEmailClient = option
+                                            StationProposalEmailHelper.savePreferredOption(context, option)
+                                            statusMessage = null
+                                        },
+                                    )
+                                    .accessibleFocusRing()
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                            ) {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = null,
+                                    enabled = !isBusy,
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -384,21 +456,46 @@ fun SubmitStationDialog(
                                 return@launch
                             }
 
+                            var usedEmailOption = selectedEmailClient
+                            var copiedFallback = false
                             if (res.openedEmailClient && res.mailtoOrTrackingUrl.isNotBlank()) {
-                                runCatching {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(res.mailtoOrTrackingUrl))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(intent)
+                                val launch = StationProposalEmailHelper.launchProposalEmail(
+                                    context = context,
+                                    option = usedEmailOption,
+                                    draft = draft,
+                                    chooserTitle = emailChooserTitle,
+                                )
+                                if (!launch.opened && launch.clientNotInstalled &&
+                                    usedEmailOption != ProposalEmailClientOption.SYSTEM_CHOOSER
+                                ) {
+                                    // Inform user clearly and fall back to Android system email chooser
+                                    val missingNotice = msgEmailClientNotInstalledTemplate
+                                        .replace("%1\$s", emailClientDisplayName(usedEmailOption))
+                                    onSubmittedAnnouncement(missingNotice)
+                                    usedEmailOption = ProposalEmailClientOption.SYSTEM_CHOOSER
+                                    val fallbackLaunch = StationProposalEmailHelper.launchProposalEmail(
+                                        context = context,
+                                        option = usedEmailOption,
+                                        draft = draft,
+                                        chooserTitle = emailChooserTitle,
+                                    )
+                                    if (!fallbackLaunch.opened) {
+                                        copiedFallback = true
+                                    }
+                                } else if (!launch.opened) {
+                                    copiedFallback = true
                                 }
                             }
                             if (isPreviewPlaying) {
                                 isPreviewPlaying = false
                                 onStopPreview?.invoke()
                             }
-                            sentMessage = if (res.sentDirectly) {
-                                msgDirectSuccessTemplate.replace("%1\$s", res.trackingId)
-                            } else {
-                                msgEmailSuccess
+                            sentMessage = when {
+                                res.sentDirectly -> msgDirectSuccessTemplate.replace("%1\$s", res.trackingId)
+                                copiedFallback -> msgEmailCopiedFallback
+                                else -> msgEmailSuccessClientTemplate
+                                    .replace("%1\$s", emailClientDisplayName(usedEmailOption))
+                                    .ifBlank { msgEmailSuccess }
                             }
                             stepSent = true
                             onSubmittedAnnouncement(sentMessage)

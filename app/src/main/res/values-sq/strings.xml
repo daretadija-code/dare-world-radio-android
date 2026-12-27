@@ -1051,4 +1051,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">Aplikacioni i e-mailit:</string>
+    <string name="submit_email_client_default">I parazgjedhur / zgjidh aplikacionin e e-mailit</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Zgjidhni aplikacionin e e-mailit</string>
+    <string name="submit_msg_email_client_not_installed">%1$s nuk është i instaluar në këtë pajisje. Po hapet zgjedhësi i sistemit.</string>
+    <string name="submit_msg_email_success_client">Propozimi juaj është gati për t\'u dërguar te administratori (dare.tadija@gmail.com) në %1$s. Konfirmoni dërgimin — nuk kërkohet llogari GitHub.</string>
+    <string name="submit_msg_email_copied_fallback">Nuk u gjet asnjë aplikacion e-maili. Detajet u kopjuan në kujtesën e përkohshme — dërgojini te dare.tadija@gmail.com.</string>
 </resources>

@@ -1051,4 +1051,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">Εφαρμογή email:</string>
+    <string name="submit_email_client_default">Προεπιλεγμένη / επιλογή εφαρμογής email</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Επιλέξτε εφαρμογή email</string>
+    <string name="submit_msg_email_client_not_installed">Το %1$s δεν είναι εγκατεστημένο σε αυτή τη συσκευή. Ανοίγει ο επιλογέας συστήματος.</string>
+    <string name="submit_msg_email_success_client">Η πρότασή σας είναι έτοιμη για αποστολή στον διαχειριστή (dare.tadija@gmail.com) μέσω %1$s. Επιβεβαιώστε την αποστολή — δεν απαιτείται λογαριασμός GitHub.</string>
+    <string name="submit_msg_email_copied_fallback">Δεν βρέθηκε εφαρμογή email. Τα στοιχεία αντιγράφηκαν στο πρόχειρο — στείλτε τα στο dare.tadija@gmail.com.</string>
 </resources>

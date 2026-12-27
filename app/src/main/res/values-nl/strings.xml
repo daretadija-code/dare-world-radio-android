@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">E-mailapp:</string>
+    <string name="submit_email_client_default">Standaard / e-mailapp kiezen</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">Kies een e-mailapp</string>
+    <string name="submit_msg_email_client_not_installed">%1$s is niet geïnstalleerd op dit apparaat. De systeemkiezer wordt geopend.</string>
+    <string name="submit_msg_email_success_client">Uw voorstel staat klaar om naar de beheerder (dare.tadija@gmail.com) te verzenden in %1$s. Bevestig het verzenden — geen GitHub-account vereist.</string>
+    <string name="submit_msg_email_copied_fallback">Geen e-mailapp gevonden. De gegevens zijn gekopieerd naar het klembord — stuur ze naar dare.tadija@gmail.com.</string>
 </resources>

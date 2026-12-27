@@ -1128,4 +1128,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">电子邮件应用：</string>
+    <string name="submit_email_client_default">默认 / 选择邮件应用</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">选择电子邮件应用</string>
+    <string name="submit_msg_email_client_not_installed">此设备上未安装 %1$s。正在打开系统邮件选择器。</string>
+    <string name="submit_msg_email_success_client">您的建议已准备就绪，可通过 %1$s 发送给管理员（dare.tadija@gmail.com）。请在邮件应用中确认发送 — 无需 GitHub 账户。</string>
+    <string name="submit_msg_email_copied_fallback">此设备上未找到邮件应用。建议详情已复制到剪贴板 — 请发送至 dare.tadija@gmail.com。</string>
 </resources>

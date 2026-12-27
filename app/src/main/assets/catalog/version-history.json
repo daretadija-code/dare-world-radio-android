@@ -1,8 +1,50 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-27T16:15:00Z",
-    "latestVersion":  "4.6.2",
+    "updatedAtUtc":  "2026-12-27T19:30:00Z",
+    "latestVersion":  "4.6.3",
     "releases":  [
+                     {
+                         "version":  "4.6.3",
+                         "releaseDate":  "2026-12-27",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Novogodišnje izdanje 2026 — Izbor e-mail klijenta pri predlaganju nove radio-stanice",
+                                       "en":  "New Year's 2026 Edition — Email Client Selection for Radio Station Proposals"
+                                   },
+                         "summary":  {
+                                         "sr":  "Novogodišnje, poslednje stabilno izdanje Dare World Radio za 2026. godinu (Windows i Android). Rešava problem izbora e-mail klijenta prilikom predlaganja nove radio-stanice i omogućava korisnicima direktan izbor između podrazumevane Windows aplikacije za e-poštu, Microsoft Outlooka i Mozilla Thunderbirda (na Windowsu), kao i pouzdan sistemski izbor ili direktno otvaranje Outlooka/Thunderbirda (na Androidu), uz puno očuvanje svih postojećih funkcionalnosti i jedinstvenog kataloga od 85.001 radio-stanice. Srećna Nova 2027. godina!",
+                                         "en":  "The final stable New Year's 2026 Edition of Dare World Radio for Windows and Android. Fixes email client selection when proposing a new radio station, allowing users to choose directly between the default Windows Mail app, Microsoft Outlook, and Mozilla Thunderbird (on Windows), as well as reliable system email chooser or direct Outlook/Thunderbird launch (on Android), while preserving all existing features and the unified 85,001-station catalog. Happy New Year 2027!"
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Rešen problem sa izborom e-mail klijenta u dijalogu „Predloži novu radio-stanicu“: korisnik sada može izabrati između podrazumevane Windows aplikacije za e-poštu, Microsoft Outlooka (klasični OUTLOOK.EXE i novi Outlook olk.exe) i Mozilla Thunderbirda (sa punom UTF-8 podrškom za srpska slova i ćirilicu).",
+                                             "en":  "Fixed email client selection in the 'Propose a New Radio Station' dialog: users can now choose between the default Windows Mail app, Microsoft Outlook (both classic OUTLOOK.EXE and New Outlook olk.exe), and Mozilla Thunderbird (with full UTF-8 support)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Izabrani e-mail klijent se pamti u podešavanjima, potpuno je pristupačan za NVDA, JAWS i Windows Narrator, a ukoliko izabrani klijent nije instaliran aplikacija nudi bezbedan prelazak na podrazumevanu Windows aplikaciju za e-poštu bez gubitka unetih podataka.",
+                                             "en":  "The selected email client is saved in settings, fully accessible for NVDA, JAWS, and Windows Narrator, and safely offers fallback to the default Windows Mail app without losing form input if the chosen client is not installed."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Unapređen izbor e-mail klijenta pri predlaganju nove radio-stanice na Androidu: dodat TalkBack pristupačan izbor (podrazumevani sistemski birač, Microsoft Outlook, Mozilla Thunderbird), dodate mailto <queries> deklaracije za Android 11+ i bezbedno kopiranje u privremenu memoriju ako nema instalirane e-mail aplikacije.",
+                                             "en":  "Improved email client selection when proposing a new radio station on Android: added a TalkBack-accessible selector (default system email chooser, Microsoft Outlook, Mozilla Thunderbird), Android 11+ mailto <queries> declarations, and safe clipboard fallback if no email app is installed."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Novogodišnje izdanje za završetak 2026. godine: sve postojeće funkcionalnosti, 27 jezika, 30 kartica podešavanja i zajednički katalog od 85.001 proverene radio-stanice ostaju u potpunosti očuvani i stabilni.",
+                                             "en":  "New Year's 2026 final edition: all existing features, 27 languages, 30 settings categories, and the unified 85,001 verified radio station catalog remain fully preserved and stable."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.6.2",
                          "releaseDate":  "2026-12-27",

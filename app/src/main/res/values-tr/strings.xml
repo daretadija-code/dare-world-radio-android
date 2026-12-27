@@ -1129,4 +1129,12 @@
     <string name="set460_diag_desc">Review current app, catalog, and playback diagnostics and copy a full report for support.</string>
     <string name="set460_diag_btn_copy">Copy Diagnostic Report</string>
     <string name="set460_diag_copied">Diagnostic report copied.</string>
+    <string name="submit_field_email_client">E-posta uygulaması:</string>
+    <string name="submit_email_client_default">Varsayılan / e-posta uygulaması seç</string>
+    <string name="submit_email_client_outlook">Microsoft Outlook</string>
+    <string name="submit_email_client_thunderbird">Mozilla Thunderbird</string>
+    <string name="submit_email_chooser_title">E-posta uygulaması seçin</string>
+    <string name="submit_msg_email_client_not_installed">%1$s bu cihazda yüklü değil. Sistem e-posta seçicisi açılıyor.</string>
+    <string name="submit_msg_email_success_client">Öneriniz %1$s üzerinden yöneticiye (dare.tadija@gmail.com) gönderilmeye hazır. Gönderimi onaylayın — GitHub hesabı gerekmez.</string>
+    <string name="submit_msg_email_copied_fallback">E-posta uygulaması bulunamadı. Öneri bilgileri panoya kopyalandı — lütfen dare.tadija@gmail.com adresine gönderin.</string>
 </resources>
