@@ -73,6 +73,12 @@ object CatalogIntegrityVerifier {
             gzipSizeBytes = obj.optLong("gzip_size_bytes", 0L),
             gzipSha256 = obj.optClean("gzip_sha256"),
             downloadUrl = obj.optClean("download_url"),
+            jsonSizeBytes = obj.optLong("json_size_bytes", 0L),
+            jsonGzSizeBytes = obj.optLong("json_gz_size_bytes", 0L),
+            jsonSha256 = obj.optClean("json_sha256"),
+            jsonGzSha256 = obj.optClean("json_gz_sha256"),
+            jsonUrl = obj.optClean("json_url"),
+            jsonFallbackUrl = obj.optClean("json_fallback_url"),
         )
     }
 

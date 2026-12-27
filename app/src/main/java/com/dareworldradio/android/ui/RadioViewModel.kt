@@ -370,12 +370,17 @@ class RadioViewModel(
                 delay(1_500L)
                 if (settings.value.autoCatalogUpdateEnabled) {
                     try {
-                        val syncRes = catalogRepository.syncCentralCuratedCatalog(forceApply = false)
+                        var catalogChanged = false
+                        val unifiedOutcome = catalogRepository.syncUnifiedCatalog(forceApply = false).getOrNull()
+                        if (unifiedOutcome != null && unifiedOutcome.appliedUpdate) {
+                            catalogChanged = true
+                        }
+                        val syncRes = catalogRepository.syncCentralCuratedCatalog(forceApply = catalogChanged)
                         val outcome = syncRes.getOrNull()
-                        if (outcome != null) {
+                        if (unifiedOutcome != null || outcome != null) {
                             settingsRepository.recordCatalogSyncUtc(Instant.now().toString())
-                            if (outcome.appliedUpdate &&
-                                (outcome.upsertedCount > 0 || outcome.removedCount > 0)
+                            if (catalogChanged || (outcome != null && outcome.appliedUpdate &&
+                                (outcome.upsertedCount > 0 || outcome.removedCount > 0))
                             ) {
                                 runCatching {
                                     userDataRepository.reconcileFavoritesWithCatalog { uuids ->

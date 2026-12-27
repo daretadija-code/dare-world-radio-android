@@ -131,6 +131,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
             "sample_rate" to "INTEGER NOT NULL DEFAULT 0",
             "channels" to "INTEGER NOT NULL DEFAULT 0",
             "stream_health_category" to "TEXT NOT NULL DEFAULT ''",
+            "sync_token" to "TEXT NOT NULL DEFAULT ''",
         )
         extraColumns.forEach { (col, def) ->
             runCatching { db.execSQL("ALTER TABLE stations ADD COLUMN $col $def") }
@@ -293,10 +294,44 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
 
     fun upsertStations(stations: List<RadioStation>) {
-        if (stations.isEmpty()) return
+        upsertStationsWithToken(stations, syncToken = null)
+    }
+
+    fun upsertUnifiedCatalogBatch(stations: List<RadioStation>, syncToken: String) {
+        upsertStationsWithToken(stations, syncToken = syncToken)
+    }
+
+    fun pruneStaleUnifiedCatalogStations(activeSyncToken: String): Int {
+        if (activeSyncToken.isBlank()) return 0
         synchronized(writeLock) {
             val db = writableDatabase
             val cols = availableStationColumns.ifEmpty { loadStationColumns(db).also { availableStationColumns = it } }
+            if ("sync_token" !in cols) return 0
+            db.beginTransactionNonExclusive()
+            var removed = 0
+            try {
+                removed = db.delete(
+                    "stations",
+                    "is_custom = 0 AND COALESCE(sync_token, '') != ?",
+                    arrayOf(activeSyncToken),
+                )
+                db.setTransactionSuccessful()
+            } finally {
+                runCatching { db.endTransaction() }
+            }
+            return removed
+        }
+    }
+
+    private fun upsertStationsWithToken(stations: List<RadioStation>, syncToken: String?) {
+        if (stations.isEmpty()) return
+        synchronized(writeLock) {
+            val db = writableDatabase
+            var cols = availableStationColumns.ifEmpty { loadStationColumns(db).also { availableStationColumns = it } }
+            if (syncToken != null && cols.isNotEmpty() && "sync_token" !in cols) {
+                runCatching { db.execSQL("ALTER TABLE stations ADD COLUMN sync_token TEXT NOT NULL DEFAULT ''") }
+                cols = loadStationColumns(db).also { availableStationColumns = it }
+            }
             val hasCol: (String) -> Boolean = { cols.isEmpty() || it in cols }
 
             // Chunk into 150-row transactions so Android 11 WAL never bloats or starves UI readers
@@ -318,6 +353,7 @@ class CatalogDatabaseHelper(context: Context) : SQLiteOpenHelper(
                             if (hasCol("url_resolved")) put("url_resolved", station.resolvedUrl)
                             if (hasCol("homepage")) put("homepage", station.homepage)
                             if (hasCol("favicon")) put("favicon", station.favicon)
+                            if (syncToken != null && hasCol("sync_token")) put("sync_token", syncToken)
                             if (hasCol("country")) put("country", station.country)
                             if (hasCol("country_code")) put("country_code", station.countryCode)
                             if (hasCol("continent")) put("continent", station.continent.ifBlank { "Other" })

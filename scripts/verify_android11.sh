@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dare World Radio 4.6.1 — Android 11 (API 30) Emulator Verification
+# Dare World Radio 4.6.2 — Android 11 (API 30) Emulator Verification
 set -euo pipefail
 
 APK_PATH="release-out/${APK_NAME}"

@@ -40,8 +40,24 @@ class BundledCatalogInstaller(private val context: Context) {
     fun installedDbSha256(): String =
         prefs.getString(KEY_INSTALLED_DB_SHA256, "") ?: ""
 
+    fun installedJsonSha256(): String =
+        prefs.getString(KEY_INSTALLED_JSON_SHA256, null)
+            ?: readBundledManifest()?.takeIf { installedDbSha256().equals(it.dbSha256, ignoreCase = true) }?.jsonSha256
+            ?: ""
+
     fun installedCuratedToken(): String =
         prefs.getString(KEY_CURATED_TOKEN, "") ?: ""
+
+    fun cacheDir(): File = context.cacheDir
+
+    fun markUnifiedJsonCatalogApplied(version: String, jsonSha256: String) {
+        prefs.edit()
+            .apply {
+                if (version.isNotBlank()) putString(KEY_INSTALLED_VERSION, version)
+                if (jsonSha256.isNotBlank()) putString(KEY_INSTALLED_JSON_SHA256, jsonSha256.lowercase())
+            }
+            .apply()
+    }
 
     fun markCuratedCatalogApplied(version: String, token: String) {
         prefs.edit()
@@ -125,6 +141,11 @@ class BundledCatalogInstaller(private val context: Context) {
                 prefs.edit()
                     .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
                     .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
+                    .apply {
+                        if (manifest.jsonSha256.isNotBlank()) {
+                            putString(KEY_INSTALLED_JSON_SHA256, manifest.jsonSha256.lowercase())
+                        }
+                    }
                     .apply()
                 true
             }.onFailure { err ->
@@ -231,6 +252,11 @@ class BundledCatalogInstaller(private val context: Context) {
                     prefs.edit()
                         .putString(KEY_INSTALLED_VERSION, manifest.catalogVersion)
                         .putString(KEY_INSTALLED_DB_SHA256, manifest.dbSha256)
+                        .apply {
+                            if (manifest.jsonSha256.isNotBlank()) {
+                                putString(KEY_INSTALLED_JSON_SHA256, manifest.jsonSha256.lowercase())
+                            }
+                        }
                         .apply()
 
                     manifest
@@ -276,6 +302,7 @@ class BundledCatalogInstaller(private val context: Context) {
         private const val PREFS_NAME = "dare_catalog_installer"
         private const val KEY_INSTALLED_VERSION = "installed_catalog_version"
         private const val KEY_INSTALLED_DB_SHA256 = "installed_db_sha256"
+        private const val KEY_INSTALLED_JSON_SHA256 = "installed_json_sha256"
         private const val KEY_CURATED_TOKEN = "installed_curated_token"
         private const val MIN_VALID_STATION_COUNT = 100
     }

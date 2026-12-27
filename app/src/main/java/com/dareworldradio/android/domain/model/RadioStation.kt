@@ -141,6 +141,12 @@ data class CatalogManifest(
     val gzipSizeBytes: Long,
     val gzipSha256: String,
     val downloadUrl: String = "",
+    val jsonSizeBytes: Long = 0L,
+    val jsonGzSizeBytes: Long = 0L,
+    val jsonSha256: String = "",
+    val jsonGzSha256: String = "",
+    val jsonUrl: String = "",
+    val jsonFallbackUrl: String = "",
 )
 
 enum class StationSortOrder {

@@ -67,6 +67,8 @@ interface StationCatalogRepository {
     suspend fun searchStations(query: String, scope: SearchScope = SearchScope.ALL, limit: Int = 150): List<RadioStation>
     suspend fun refreshFromRadioBrowser(): Result<Int>
     suspend fun updateCatalogFromGitHub(): Result<CatalogManifest>
+    suspend fun syncUnifiedCatalog(forceApply: Boolean = false): Result<UnifiedCatalogSyncOutcome> =
+        Result.failure(UnsupportedOperationException("Not implemented"))
     suspend fun syncCentralCuratedCatalog(forceApply: Boolean = false): Result<CuratedCatalogSyncOutcome> =
         Result.success(CuratedCatalogSyncOutcome(false, "", 0, 0))
     suspend fun applyLocalAdminPatch(upsertStation: RadioStation? = null, removeUuid: String? = null) {}
@@ -280,34 +282,38 @@ class SqliteStationCatalogRepository(
     }
 
     override suspend fun refreshFromRadioBrowser(): Result<Int> = withContext(Dispatchers.IO) {
+        // v4.6.2: Never call Radio Browser API; synchronize strictly from the unified JSON catalog shared with Windows
         runCatching {
-            val topWorldResult = apiClient.fetchTopStations(limit = 350)
-            val topStations = topWorldResult.getOrElse { err ->
-                throw err
-            }
-
-            val fetched = ArrayList<RadioStation>(topStations.size + 600)
-            fetched.addAll(topStations)
-
-            val regionalCodes = listOf("RS", "BA", "HR", "ME", "SI", "MK")
-            for (code in regionalCodes) {
-                apiClient.fetchStationsByCountryCode(code, limit = 120).onSuccess { fetched.addAll(it) }
-            }
-
-            val deduplicated = fetched.distinctBy { it.stationUuid }
-            dbHelper.upsertStations(deduplicated)
+            val unified = remoteUpdater.syncUnifiedJsonCatalogFromGitHub(dbHelper, forceApply = true).getOrThrow()
             runCatching {
                 remoteUpdater.syncCuratedCatalogFromGitHub(dbHelper, forceApply = true)
             }
             invalidateCaches()
-            deduplicated.size
+            if (unified.syncedStationsCount > 0) unified.syncedStationsCount else dbHelper.getStationCount()
         }
     }
+
+    override suspend fun syncUnifiedCatalog(forceApply: Boolean): Result<UnifiedCatalogSyncOutcome> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val outcome = remoteUpdater.syncUnifiedJsonCatalogFromGitHub(dbHelper, forceApply = forceApply).getOrThrow()
+                if (outcome.appliedUpdate) {
+                    runCatching { dbHelper.ensurePerformanceIndexes() }
+                    invalidateCaches()
+                }
+                outcome
+            }
+        }
 
     override suspend fun updateCatalogFromGitHub(): Result<CatalogManifest> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val manifest = remoteUpdater.updateCatalogFromGitHub(dbHelper).getOrThrow()
+                // Prefer the unified JSON catalog (shared identically with Windows); fall back to full SQLite archive if needed
+                val manifest = remoteUpdater.syncUnifiedJsonCatalogFromGitHub(dbHelper, forceApply = true)
+                    .map { it.manifest }
+                    .getOrElse {
+                        remoteUpdater.updateCatalogFromGitHub(dbHelper).getOrThrow()
+                    }
                 dbHelper.resetCachedFlags()
                 runCatching { dbHelper.ensurePerformanceIndexes() }
                 runCatching { dbHelper.ensureFts5IndexBuilt() }
