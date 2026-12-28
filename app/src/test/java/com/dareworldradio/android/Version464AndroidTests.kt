@@ -143,7 +143,7 @@ class Version464AndroidTests {
     fun settingsV464_defaultsAnd30CategoriesAreComplete() {
         assertEquals(30, SettingsCategory.entries.size)
         val defaults = AppSettings()
-        assertEquals(50, defaults.playerVolumePercent)
+        assertEquals(70, defaults.playerVolumePercent)
         assertTrue(defaults.autoSyncFavoritesOnChange)
         assertTrue(defaults.autoSyncFavoritesOnStartup)
         assertTrue(defaults.syncIncludeCategoriesAndCustom)

@@ -30,15 +30,16 @@ class Version463AndroidTests {
     fun version463_metadataAndHistory_areSynced() {
         val root = findRepoRoot()
         val vJson = JSONObject(File(root, "version.json").readText(Charsets.UTF_8))
-        assertEquals("4.6.4", vJson.getString("version"))
-        assertEquals("4.6.4.0", vJson.getString("assemblyVersion"))
-        assertEquals(40604, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.6.4", vJson.getString("releaseTag"))
+        assertEquals("4.6.5", vJson.getString("version"))
+        assertEquals("4.6.5.0", vJson.getString("assemblyVersion"))
+        assertEquals(40605, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.6.5", vJson.getString("releaseTag"))
 
         val historyRaw = File(root, "app/src/main/assets/catalog/version-history.json").readText(Charsets.UTF_8)
         val releases = VersionHistoryRepository.parseJson(historyRaw)
-        assertEquals("4.6.4", releases[0].version)
-        assertEquals("4.6.3", releases[1].version)
+        assertEquals("4.6.5", releases[0].version)
+        assertEquals("4.6.4", releases[1].version)
+        assertEquals("4.6.3", releases[2].version)
         assertTrue(historyRaw.contains("Radio Trista"))
 
         val manifest = JSONObject(File(root, "app/src/main/assets/catalog/catalog-manifest.json").readText(Charsets.UTF_8))

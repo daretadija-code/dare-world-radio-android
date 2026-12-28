@@ -1,8 +1,50 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-28T09:00:00Z",
-    "latestVersion":  "4.6.4",
+    "updatedAtUtc":  "2026-12-28T15:35:00Z",
+    "latestVersion":  "4.6.5",
     "releases":  [
+                     {
+                         "version":  "4.6.5",
+                         "releaseDate":  "2026-12-28",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Završna ispravka 2026 — Ispravljena jačina zvuka u sistemu reprodukcije (Windows i Android)",
+                                       "en":  "Final 2026 Fix — Calibrated Audio Playback Volume System (Windows \u0026 Android)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Definitivno poslednja završna ispravka Dare World Radio 4.6.5 za 2026. godinu (Windows i Android) koja u korenu rešava problem nedovoljno glasnog zvuka pri reprodukciji radio-stanica bez digitalnog izobličenja ili krčanja, uz očuvanje svih postojećih funkcionalnosti, dizajna, podešavanja i zajedničkog kataloga od 85.002 stanice.",
+                                         "en":  "The final Dare World Radio 4.6.5 audio maintenance release for 2026 (Windows \u0026 Android), fixing low radio playback volume at the audio engine level without digital clipping or distortion while keeping all existing features, UI, settings, and the 85,002-station shared catalog completely intact."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Rešen stvarni uzrok tihog zvuka u LibVLCSharp/WASAPI reprodukciji: LibVLC mmdevice kubno umanjuje prosleđenu vrednost ((v/100)^3, pa je 50% bilo tek 12,5% a 70% tek 34,3% WASAPI nivoa). Uvedena kalibrisana perceptivna kriva (30% tiho = 17,6% WASAPI, 50% = 37,3%, 70% normalno i jasno = 59,3%, 100% = tačno 100% bez izobličenja i krčanja).",
+                                             "en":  "Fixed the root cause of quiet audio in LibVLCSharp/WASAPI playback: LibVLC mmdevice applies cubic attenuation ((v/100)^3, reducing 50% to 12.5% and 70% to 34.3% WASAPI gain). Implemented a calibrated perceptual curve (30% quiet = 0.176 WASAPI, 50% = 0.373, 70% normal = 0.593, 100% = exact 1.000 unity with zero clipping)."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Ispravljena dosledna primena jačine zvuka i pojačanja (Volume Boost) pri pokretanju plejera, promeni stanice i nakon WASAPI inicijalizacije (ApplyVolumeAndMuteToPlayer više ne briše skaliranje niti Volume Boost) i ograničeno pojačanje na bezbedan nivo bez digitalnog krčanja.",
+                                             "en":  "Unified volume and clip-safe Volume Boost application across initialization, station switching, and post-play WASAPI sync (ApplyVolumeAndMuteToPlayer no longer overwrites scaling or Volume Boost) and capped boost to prevent digital clipping."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "android",
+                                             "sr":  "Ispravljena greška u RadioPlaybackService (ExoPlayer) gde je prelazak između stanica spuštao jačinu zvuka na 15% (0,15x) bez garantovanog povratka na pun nivo, kao i preklapanje fade-in animacije sa ručnom promenom klizača. Podrazumevana jačina plejera podignuta sa 50% na čistih 70% (0..100% bez izobličenja), a ciljni nivo ALC normalizacije usklađen na -14 dBFS.",
+                                             "en":  "Fixed an ExoPlayer RadioPlaybackService bug where station transitions dropped volume to 15% without guaranteed recovery and fade-in overwrote live slider adjustments. Updated default player volume to clean 70% (full 0..100% clip-free range) and tuned ALC target RMS to -14 dBFS."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Podrazumevana jačina zvuka za nove instalacije na Windowsu i Androidu postavljena na 70% (sačuvana podešavanja postojećih korisnika ostaju netaknuta); sve ostale funkcionalnosti, dizajn, 30 kartica podešavanja i zajednički katalog od 85.002 stanice ostaju nepromenjeni.",
+                                             "en":  "Default volume for new installations on both Windows and Android set to 70% (existing users' saved volume is preserved); all other features, UI, 30 settings tabs, and the 85,002-station shared catalog remain untouched."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.6.4",
                          "releaseDate":  "2026-12-28",

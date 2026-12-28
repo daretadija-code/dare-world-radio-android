@@ -367,9 +367,9 @@ class RadioAudioDspProcessor : BaseAudioProcessor() {
     companion object {
         private const val SHORT_SCALE = 32767.0f
         private const val INV_SHORT_SCALE = 1.0f / 32768.0f
-        private const val ALC_TARGET_RMS = 0.14f
+        private const val ALC_TARGET_RMS = 0.20f
         private const val ALC_NOISE_GATE_RMS = 0.008f
-        private const val ALC_MIN_GAIN = 0.35f
+        private const val ALC_MIN_GAIN = 0.45f
         private const val ALC_MAX_GAIN = 1.85f
 
         val BAND_FREQUENCIES_HZ = doubleArrayOf(

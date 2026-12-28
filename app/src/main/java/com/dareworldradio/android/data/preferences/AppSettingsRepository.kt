@@ -190,7 +190,7 @@ class AppSettingsRepository(private val context: Context) {
                 notifyOnStreamError = prefs[Keys.NOTIFY_ON_STREAM_ERROR] ?: true,
                 announceSongChanges = prefs[Keys.ANNOUNCE_SONG_CHANGES] ?: true,
                 maxHistoryItems = (prefs[Keys.MAX_HISTORY_ITEMS] ?: 250).coerceIn(50, 500),
-                playerVolumePercent = (prefs[Keys.PLAYER_VOLUME_PERCENT] ?: 50).coerceIn(5, 100),
+                playerVolumePercent = (prefs[Keys.PLAYER_VOLUME_PERCENT] ?: 70).coerceIn(0, 100),
                 streamConnectTimeoutSeconds = (prefs[Keys.STREAM_CONNECT_TIMEOUT_SECONDS] ?: 15).coerceIn(5, 30),
                 lowBandwidthMode = prefs[Keys.LOW_BANDWIDTH_MODE] ?: false,
                 keepScreenAwakeWhilePlaying = prefs[Keys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] ?: false,
@@ -610,7 +610,7 @@ class AppSettingsRepository(private val context: Context) {
     }
 
     suspend fun setPlayerVolumePercent(percent: Int) {
-        context.settingsDataStore.edit { it[Keys.PLAYER_VOLUME_PERCENT] = percent.coerceIn(5, 100) }
+        context.settingsDataStore.edit { it[Keys.PLAYER_VOLUME_PERCENT] = percent.coerceIn(0, 100) }
     }
 
     suspend fun setStreamConnectTimeoutSeconds(seconds: Int) {

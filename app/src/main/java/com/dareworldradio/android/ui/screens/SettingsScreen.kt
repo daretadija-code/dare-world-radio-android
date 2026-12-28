@@ -2393,10 +2393,10 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Slider(
-                    value = settings.playerVolumePercent.toFloat(),
+                    value = settings.playerVolumePercent.toFloat().coerceIn(0f, 100f),
                     onValueChange = { onChangePlayerVolumePercent(it.roundToInt()) },
-                    valueRange = 5f..100f,
-                    steps = 18,
+                    valueRange = 0f..100f,
+                    steps = 19,
                     modifier = Modifier.fillMaxWidth().semantics {
                         contentDescription = context.getString(R.string.set460_out_volume_label, settings.playerVolumePercent)
                     },

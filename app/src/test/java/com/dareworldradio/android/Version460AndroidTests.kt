@@ -27,10 +27,10 @@ class Version460AndroidTests {
     }
 
     @Test
-    fun defaultPlayerVolume_is50Percent_withoutTouchingSystemVolume() {
+    fun defaultPlayerVolume_is70Percent_withoutTouchingSystemVolume() {
         val defaults = AppSettings()
-        assertEquals(50, defaults.playerVolumePercent)
-        assertEquals(0.50f, RadioPlaybackService.DEFAULT_SAFE_PLAYBACK_VOLUME, 0.001f)
+        assertEquals(70, defaults.playerVolumePercent)
+        assertEquals(0.70f, RadioPlaybackService.DEFAULT_SAFE_PLAYBACK_VOLUME, 0.001f)
         assertEquals(15, defaults.streamConnectTimeoutSeconds)
     }
 }

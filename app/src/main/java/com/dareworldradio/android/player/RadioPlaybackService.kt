@@ -169,23 +169,24 @@ class RadioPlaybackService : MediaSessionService() {
     private fun startSoftFadeIn(player: ExoPlayer) {
         if (isDucked) return
         fadeInJob?.cancel()
-        val target = targetPlaybackVolume.coerceIn(0.05f, 1.0f)
-        if (!fadeOnPlayStopEnabled) {
-            player.volume = target
+        val initialTarget = targetPlaybackVolume.coerceIn(0f, 1.0f)
+        if (!fadeOnPlayStopEnabled || initialTarget <= 0.01f) {
+            player.volume = initialTarget
             return
         }
-        player.volume = (target * 0.15f).coerceAtLeast(0.02f)
+        player.volume = (initialTarget * 0.20f).coerceAtLeast(0.02f)
         fadeInJob = serviceScope.launch {
             val steps = 8
-            val stepMs = 45L
+            val stepMs = 40L
             for (i in 1..steps) {
                 kotlinx.coroutines.delay(stepMs)
                 if (isDucked || !player.playWhenReady) break
+                val liveTarget = targetPlaybackVolume.coerceIn(0f, 1.0f)
                 val fraction = i.toFloat() / steps.toFloat()
-                player.volume = (target * (0.15f + 0.85f * fraction)).coerceAtMost(target)
+                player.volume = (liveTarget * (0.20f + 0.80f * fraction)).coerceAtMost(liveTarget)
             }
             if (!isDucked) {
-                player.volume = target
+                player.volume = targetPlaybackVolume.coerceIn(0f, 1.0f)
             }
         }
     }
@@ -215,7 +216,20 @@ class RadioPlaybackService : MediaSessionService() {
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
             exoPlayer?.let { p ->
-                if (!isDucked) p.volume = (targetPlaybackVolume * 0.15f).coerceAtLeast(0.02f)
+                if (!isDucked) {
+                    // 4.6.5 FIX: Never leave ExoPlayer stuck at 15% volume across seamless transitions
+                    // or when soft fade-in is disabled.
+                    if (fadeOnPlayStopEnabled) {
+                        if (p.isPlaying) {
+                            startSoftFadeIn(p)
+                        } else {
+                            p.volume = (targetPlaybackVolume * 0.20f).coerceAtLeast(0.02f)
+                        }
+                    } else {
+                        fadeInJob?.cancel()
+                        p.volume = targetPlaybackVolume.coerceIn(0f, 1.0f)
+                    }
+                }
             }
             icyPollerJob?.cancel()
             activeStationUuid = mediaItem?.mediaId.orEmpty()
@@ -540,6 +554,8 @@ class RadioPlaybackService : MediaSessionService() {
 
         // Wrap around queue continuously so Bluetooth Next/Previous never dead-end while locked
         player.repeatMode = Player.REPEAT_MODE_ALL
+        targetPlaybackVolume = mapVolumePercentToExoPlayerGain(readInitialVolumePercent())
+        player.volume = targetPlaybackVolume
         player.addListener(playerListener)
         exoPlayer = player
 
@@ -664,6 +680,15 @@ class RadioPlaybackService : MediaSessionService() {
                 withTimeoutOrNull(400L) { app.container.settingsRepository.settingsFlow.first().playbackBufferSeconds }
             }
         }.getOrNull()?.let { s -> if (s <= 5) 5 else if (s >= 30) 30 else 15 } ?: 15
+    }
+
+    private fun readInitialVolumePercent(): Int {
+        val app = application as? DareRadioApp ?: return DEFAULT_PLAYER_VOLUME_PERCENT
+        return runCatching {
+            runBlocking {
+                withTimeoutOrNull(400L) { app.container.settingsRepository.settingsFlow.first().playerVolumePercent }
+            }
+        }.getOrNull()?.coerceIn(0, 100) ?: DEFAULT_PLAYER_VOLUME_PERCENT
     }
 
     private fun emitLiveMetadata(stationUuid: String, parsed: ParsedNowPlaying, unavailable: Boolean) {
@@ -793,9 +818,13 @@ class RadioPlaybackService : MediaSessionService() {
                 currentExitBehavior = settings.exitBehavior
                 autoResumeAfterCall = settings.autoResumeAfterCall
                 fadeOnPlayStopEnabled = settings.fadeOnPlayStopEnabled
-                // 4.6.0: Apply in-app player volume (default 50%) without touching system device volume
-                val newVol = (settings.playerVolumePercent / 100f).coerceIn(0.05f, 1.0f)
+                // 4.6.5: Apply calibrated in-app player volume (default 70%) immediately without touching system volume
+                val newVol = mapVolumePercentToExoPlayerGain(settings.playerVolumePercent)
+                val volumeChanged = kotlin.math.abs(newVol - targetPlaybackVolume) > 0.001f
                 targetPlaybackVolume = newVol
+                if (volumeChanged) {
+                    fadeInJob?.cancel()
+                }
                 if (!isDucked) {
                     exoPlayer?.volume = newVol
                 }
@@ -863,7 +892,21 @@ class RadioPlaybackService : MediaSessionService() {
 
     companion object {
         const val ACTION_STOP_AND_EXIT = "com.dareworldradio.android.action.STOP_AND_EXIT"
-        const val DEFAULT_SAFE_PLAYBACK_VOLUME = 0.50f
+        const val DEFAULT_PLAYER_VOLUME_PERCENT = 70
+        const val DEFAULT_SAFE_PLAYBACK_VOLUME = 0.70f
+
+        /**
+         * Maps the 0..100 in-app volume slider onto ExoPlayer/AudioTrack linear gain (0.0..1.0)
+         * cleanly without digital clipping (100% == exact 1.0f unity gain, 0% == silent).
+         * - 30% -> 0.30f (-10.5 dB, quiet)
+         * - 50% -> 0.50f (-6.0 dB, moderate)
+         * - 70% -> 0.70f (-3.1 dB, normal & clear; 2x power vs old 50% default)
+         * - 100% -> 1.00f (0.0 dB, full clean output with zero distortion)
+         */
+        fun mapVolumePercentToExoPlayerGain(percent: Int): Float {
+            val clamped = percent.coerceIn(0, 100)
+            return clamped / 100f
+        }
 
         private val _liveMetadataFlow = MutableStateFlow(LiveMetadataEvent())
         val liveMetadataFlow: StateFlow<LiveMetadataEvent> = _liveMetadataFlow.asStateFlow()
