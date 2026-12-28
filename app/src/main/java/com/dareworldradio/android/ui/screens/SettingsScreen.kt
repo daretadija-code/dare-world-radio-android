@@ -234,6 +234,13 @@ fun SettingsScreen(
     onChangeStreamConnectTimeoutSeconds: (Int) -> Unit = {},
     onToggleLowBandwidthMode: (Boolean) -> Unit = {},
     onToggleKeepScreenAwakeWhilePlaying: (Boolean) -> Unit = {},
+    cloudSyncState: com.dareworldradio.android.ui.components.CloudSyncUiState = com.dareworldradio.android.ui.components.CloudSyncUiState(),
+    onOpenCloudSync: () -> Unit = {},
+    onSyncFavoritesCloudNow: () -> Unit = {},
+    onSignOutCloudSync: () -> Unit = {},
+    onSetV464Boolean: (String, Boolean) -> Unit = { _, _ -> },
+    onSetV464Int: (String, Int) -> Unit = { _, _ -> },
+    onSetV464String: (String, String) -> Unit = { _, _ -> },
     onToggleSaveHistory: (Boolean) -> Unit,
     onToggleTalkBackVerbose: (Boolean) -> Unit,
     onToggleVisualAnimations: (Boolean) -> Unit = {},
@@ -2642,6 +2649,30 @@ fun SettingsScreen(
                 }
             }
         }
+        SettingsV464TabExpansion(
+            category = activeCategory,
+            settings = settings,
+            catalogStats = catalogStats,
+            favoriteStations = favoriteStations,
+            activeStation = activeStation,
+            cloudSyncState = cloudSyncState,
+            onSetV464Boolean = onSetV464Boolean,
+            onSetV464Int = onSetV464Int,
+            onSetV464String = onSetV464String,
+            onOpenCloudSync = onOpenCloudSync,
+            onSyncFavoritesCloudNow = onSyncFavoritesCloudNow,
+            onSignOutCloudSync = onSignOutCloudSync,
+            onSelectLanguage = onSelectLanguage,
+            onSelectEqualizerPreset = onSelectEqualizerPreset,
+            onSelectSleepTimer = onSelectSleepTimer,
+            onCheckAppUpdatesNow = onCheckAppUpdatesNow,
+            onChangePlayerVolumePercent = onChangePlayerVolumePercent,
+            onChangeStreamConnectTimeoutSeconds = onChangeStreamConnectTimeoutSeconds,
+            onToggleAutoReconnect = onToggleAutoReconnect,
+            onToggleLowBandwidthMode = onToggleLowBandwidthMode,
+            onOpenCategory = { cat -> activeCategoryName = cat.name },
+            onRefreshSubmissions = onRefreshSubmissions,
+        )
         Spacer(modifier = Modifier.height(16.dp))
         }
     }

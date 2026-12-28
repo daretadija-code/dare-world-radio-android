@@ -149,6 +149,7 @@ data class RadioScreenState(
     val showSubmitStationDialog: Boolean = false,
     val showDeletedFavoritesHistory: Boolean = false,
     val showNewCategoryDialog: Boolean = false,
+    val showCloudSyncDialog: Boolean = false,
     val moveCategoryTargetStation: RadioStation? = null,
     val pendingRemoveFavorite: RadioStation? = null,
     val pendingFavoritesImport: FavoritesImportPreview? = null,
@@ -179,7 +180,17 @@ class RadioViewModel(
     private val radioAlarmManager: RadioAlarmManager,
     private val savedRecordingsRepository: SavedRecordingsRepository? = null,
     private val recordingPlaybackController: RecordingPlaybackController? = null,
+    private val favoritesCloudSyncClient: com.dareworldradio.android.data.sync.FavoritesCloudSyncClient? = null,
 ) : ViewModel() {
+
+    private val _cloudSyncState = MutableStateFlow(
+        com.dareworldradio.android.ui.components.CloudSyncUiState(
+            session = favoritesCloudSyncClient?.currentSession(),
+            savedCustomServerUrl = favoritesCloudSyncClient?.savedCustomServerUrl().orEmpty(),
+        )
+    )
+    val cloudSyncState: StateFlow<com.dareworldradio.android.ui.components.CloudSyncUiState> = _cloudSyncState.asStateFlow()
+    private var autoCloudSyncJob: Job? = null
 
     private val _uiState = MutableStateFlow(RadioScreenState())
     val uiState: StateFlow<RadioScreenState> = _uiState.asStateFlow()
@@ -233,6 +244,14 @@ class RadioViewModel(
         observeSavedRecordingsAutoRefresh()
         initializeData()
         appUpdateManager.initializePeriodicScheduleAndHydrate()
+        if (favoritesCloudSyncClient?.isSignedIn() == true) {
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(1500)
+                if (settings.value.autoSyncFavoritesOnStartup) {
+                    syncFavoritesCloudNow(silent = true)
+                }
+            }
+        }
     }
 
     private fun observeSavedRecordingsAutoRefresh() {
@@ -1554,6 +1573,7 @@ class RadioViewModel(
                     _uiState.update { it.copy(selectedFavoriteCategoryId = null) }
                 }
                 onAdded()
+                scheduleAutoCloudSync()
             }
         }
     }
@@ -1568,6 +1588,7 @@ class RadioViewModel(
         viewModelScope.launch {
             userDataRepository.removeFavoriteConfirmed(target)
             postAnnouncement(announcement)
+            scheduleAutoCloudSync()
         }
     }
 
@@ -2437,6 +2458,156 @@ class RadioViewModel(
         }
     }
 
+    fun openCloudSyncDialog() {
+        _cloudSyncState.update {
+            it.copy(
+                session = favoritesCloudSyncClient?.currentSession(),
+                savedCustomServerUrl = favoritesCloudSyncClient?.savedCustomServerUrl().orEmpty(),
+            )
+        }
+        _uiState.update { it.copy(showCloudSyncDialog = true) }
+    }
+
+    fun dismissCloudSyncDialog() {
+        _uiState.update { it.copy(showCloudSyncDialog = false) }
+    }
+
+    fun signInCloudSyncGitHub(token: String) {
+        val client = favoritesCloudSyncClient ?: return
+        viewModelScope.launch {
+            _cloudSyncState.update { it.copy(isBusy = true, statusMessage = "") }
+            val res = client.signInWithGitHubToken(token)
+            _cloudSyncState.update {
+                it.copy(
+                    session = client.currentSession(),
+                    isBusy = false,
+                    statusMessage = res.message,
+                )
+            }
+            if (res.success) {
+                syncFavoritesCloudNow()
+            }
+        }
+    }
+
+    fun signInCloudSyncCustom(serverUrl: String, email: String, password: String) {
+        val client = favoritesCloudSyncClient ?: return
+        viewModelScope.launch {
+            client.saveCustomServerUrl(serverUrl)
+            _cloudSyncState.update { it.copy(isBusy = true, statusMessage = "", savedCustomServerUrl = serverUrl) }
+            val res = client.signIn(serverUrl, email, password)
+            _cloudSyncState.update {
+                it.copy(
+                    session = client.currentSession(),
+                    isBusy = false,
+                    statusMessage = res.message,
+                )
+            }
+            if (res.success) {
+                syncFavoritesCloudNow()
+            }
+        }
+    }
+
+    fun registerCloudSyncCustom(serverUrl: String, email: String, password: String) {
+        val client = favoritesCloudSyncClient ?: return
+        viewModelScope.launch {
+            client.saveCustomServerUrl(serverUrl)
+            _cloudSyncState.update { it.copy(isBusy = true, statusMessage = "", savedCustomServerUrl = serverUrl) }
+            val res = client.register(serverUrl, email, password)
+            _cloudSyncState.update {
+                it.copy(
+                    session = client.currentSession(),
+                    isBusy = false,
+                    statusMessage = res.message,
+                )
+            }
+            if (res.success) {
+                syncFavoritesCloudNow()
+            }
+        }
+    }
+
+    fun signOutCloudSync() {
+        val client = favoritesCloudSyncClient ?: return
+        client.signOut()
+        _cloudSyncState.update {
+            it.copy(session = null, isBusy = false, statusMessage = "")
+        }
+    }
+
+    fun scheduleAutoCloudSync() {
+        val client = favoritesCloudSyncClient ?: return
+        if (!client.isSignedIn() || !settings.value.autoSyncFavoritesOnChange) return
+        autoCloudSyncJob?.cancel()
+        autoCloudSyncJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(1800)
+            syncFavoritesCloudNow(silent = true)
+        }
+    }
+
+    fun syncFavoritesCloudNow(silent: Boolean = false) {
+        val client = favoritesCloudSyncClient ?: return
+        if (!client.isSignedIn()) {
+            if (!silent) openCloudSyncDialog()
+            return
+        }
+        viewModelScope.launch {
+            if (!silent) _cloudSyncState.update { it.copy(isBusy = true) }
+            val currentSettings = settings.value
+            val pull = client.pullFavoritesJson()
+            if (!pull.success) {
+                _cloudSyncState.update { it.copy(isBusy = false, statusMessage = pull.message) }
+                return@launch
+            }
+            var addedCount = 0
+            val remoteJson = pull.remoteJson
+            if (!remoteJson.isNullOrBlank() && remoteJson.contains("favorites", ignoreCase = true)) {
+                runCatching {
+                    val merged = userDataRepository.mergeCloudFavoritesJson(
+                        remoteJson = remoteJson,
+                        includeCategories = currentSettings.syncIncludeCategoriesAndCustom,
+                        syncDeletions = currentSettings.syncDeletionsAcrossDevices,
+                    )
+                    addedCount = merged.addedCount
+                }
+            }
+            val unifiedJson = userDataRepository.exportFavoritesJsonForSync(
+                includeCategories = currentSettings.syncIncludeCategoriesAndCustom,
+                syncDeletions = currentSettings.syncDeletionsAcrossDevices,
+            )
+            val push = client.pushFavoritesJson(unifiedJson)
+            val totalCount = userDataRepository.favorites.value.size
+            val summary = if (push.success) {
+                "${push.message} (+$addedCount / $totalCount)"
+            } else {
+                push.message
+            }
+            _cloudSyncState.update {
+                it.copy(
+                    session = client.currentSession(),
+                    isBusy = false,
+                    statusMessage = summary,
+                )
+            }
+            if (!silent && push.success) {
+                postAnnouncement(summary)
+            }
+        }
+    }
+
+    fun setV464Boolean(key: String, value: Boolean) {
+        viewModelScope.launch { settingsRepository.setV464Boolean(key, value) }
+    }
+
+    fun setV464Int(key: String, value: Int) {
+        viewModelScope.launch { settingsRepository.setV464Int(key, value) }
+    }
+
+    fun setV464String(key: String, value: String) {
+        viewModelScope.launch { settingsRepository.setV464String(key, value) }
+    }
+
     fun postAnnouncement(message: String) {
         _uiState.update {
             it.copy(
@@ -2461,6 +2632,7 @@ class RadioViewModel(
             radioAlarmManager: RadioAlarmManager,
             savedRecordingsRepository: SavedRecordingsRepository? = null,
             recordingPlaybackController: RecordingPlaybackController? = null,
+            favoritesCloudSyncClient: com.dareworldradio.android.data.sync.FavoritesCloudSyncClient? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -2474,6 +2646,7 @@ class RadioViewModel(
                     radioAlarmManager = radioAlarmManager,
                     savedRecordingsRepository = savedRecordingsRepository,
                     recordingPlaybackController = recordingPlaybackController,
+                    favoritesCloudSyncClient = favoritesCloudSyncClient,
                 ) as T
             }
         }

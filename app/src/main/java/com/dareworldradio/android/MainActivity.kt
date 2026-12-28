@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
                     radioAlarmManager = container.radioAlarmManager,
                     savedRecordingsRepository = container.savedRecordingsRepository,
                     recordingPlaybackController = container.recordingPlaybackController,
+                    favoritesCloudSyncClient = container.favoritesCloudSyncClient,
                 )
             )
             val incomingImport by incomingImportFlow.collectAsStateWithLifecycle()

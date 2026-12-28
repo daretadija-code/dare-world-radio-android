@@ -8,9 +8,14 @@ package com.dareworldradio.android.domain.sync
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
 
+data class DeletedFavoriteTombstone(
+    val stationUuid: String,
+    val deletedAtUtc: String,
+)
+
 /**
- * Shared cross-platform favorites transfer payload designed for future
- * Windows <-> Android sync using canonical [FavoriteStation.stationUuid].
+ * Shared cross-platform favorites transfer & cloud sync payload for
+ * Windows <-> Android two-way sync using canonical [FavoriteStation.stationUuid].
  */
 data class FavoritesSyncPayload(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
@@ -18,6 +23,7 @@ data class FavoritesSyncPayload(
     val exportedAtUtc: String,
     val categories: List<FavoriteCategory> = emptyList(),
     val favorites: List<FavoriteStation> = emptyList(),
+    val deletedFavorites: List<DeletedFavoriteTombstone> = emptyList(),
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
@@ -32,4 +38,5 @@ data class FavoritesMergeResult(
     val addedCount: Int,
     val updatedCount: Int,
     val unchangedCount: Int,
+    val removedCount: Int = 0,
 )

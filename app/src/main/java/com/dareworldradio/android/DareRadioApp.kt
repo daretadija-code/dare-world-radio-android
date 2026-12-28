@@ -20,6 +20,7 @@ import com.dareworldradio.android.data.catalog.CatalogDatabaseHelper
 import com.dareworldradio.android.data.catalog.SqliteStationCatalogRepository
 import com.dareworldradio.android.data.catalog.StationCatalogRepository
 import com.dareworldradio.android.data.preferences.AppSettingsRepository
+import com.dareworldradio.android.data.sync.FavoritesCloudSyncClient
 import com.dareworldradio.android.data.update.AppUpdateManager
 import com.dareworldradio.android.data.user.UserDataDatabaseHelper
 import com.dareworldradio.android.data.user.UserDataRepository
@@ -45,6 +46,7 @@ class AppContainer(application: Application) {
         installer = catalogInstaller,
     )
     val userDataRepository: UserDataRepository = UserDataRepository(userDataDbHelper)
+    val favoritesCloudSyncClient: FavoritesCloudSyncClient = FavoritesCloudSyncClient(appContext)
     val settingsRepository: AppSettingsRepository = AppSettingsRepository(appContext)
     val playerController: RadioPlayerController = RadioPlayerController(appContext)
     val recordingTimerManager: RecordingTimerManager = RecordingTimerManager(appContext)

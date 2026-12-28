@@ -520,15 +520,74 @@ class UserDataRepository(
         _recentHistory.value = emptyList()
     }
 
-    suspend fun exportFavoritesJson(): String = withContext(Dispatchers.IO) {
+    suspend fun exportFavoritesJson(): String = exportFavoritesJsonForSync(
+        includeCategories = true,
+        syncDeletions = false,
+    )
+
+    suspend fun exportFavoritesJsonForSync(
+        includeCategories: Boolean = true,
+        syncDeletions: Boolean = true,
+    ): String = withContext(Dispatchers.IO) {
+        val favs = dbHelper.getFavorites()
+        val activeUuids = favs.map { it.stationUuid.lowercase() }.toSet()
+        val tombstones = if (syncDeletions) {
+            dbHelper.getDeletedFavoritesHistory()
+                .filter { it.stationUuid.isNotBlank() && it.stationUuid.lowercase() !in activeUuids }
+                .groupBy { it.stationUuid.lowercase() }
+                .map { (_, entries) ->
+                    val latest = entries.maxBy { it.deletedAtUtc }
+                    com.dareworldradio.android.domain.sync.DeletedFavoriteTombstone(
+                        stationUuid = latest.stationUuid,
+                        deletedAtUtc = latest.deletedAtUtc,
+                    )
+                }
+        } else {
+            emptyList()
+        }
         val payload = FavoritesSyncPayload(
             schemaVersion = FavoritesSyncPayload.CURRENT_SCHEMA_VERSION,
             sourcePlatform = FavoritesSyncPayload.PLATFORM_ANDROID,
             exportedAtUtc = Instant.now().toString(),
-            categories = dbHelper.getCategories(),
-            favorites = dbHelper.getFavorites(),
+            categories = if (includeCategories) dbHelper.getCategories() else emptyList(),
+            favorites = favs,
+            deletedFavorites = tombstones,
         )
         FavoritesSyncCodec.encode(payload)
+    }
+
+    suspend fun mergeCloudFavoritesJson(
+        remoteJson: String,
+        includeCategories: Boolean = true,
+        syncDeletions: Boolean = true,
+    ): FavoritesMergeResult = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            val incoming = FavoritesSyncCodec.decode(remoteJson)
+            val localDeleted = if (syncDeletions) {
+                dbHelper.getDeletedFavoritesHistory().map {
+                    com.dareworldradio.android.domain.sync.DeletedFavoriteTombstone(
+                        stationUuid = it.stationUuid,
+                        deletedAtUtc = it.deletedAtUtc,
+                    )
+                }
+            } else {
+                emptyList()
+            }
+            val result = FavoritesSyncMerger.merge(
+                localCategories = dbHelper.getCategories(),
+                localFavorites = dbHelper.getFavorites(),
+                incoming = incoming,
+                localDeleted = localDeleted,
+                syncDeletions = syncDeletions,
+                includeCategories = includeCategories,
+            )
+            dbHelper.replaceMergedFavorites(
+                categories = result.mergedCategories,
+                favorites = result.mergedFavorites,
+            )
+            refreshInMemory()
+            result
+        }
     }
 
     suspend fun exportFavoritesCsv(): String = withContext(Dispatchers.IO) {

@@ -1,8 +1,62 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-27T19:30:00Z",
-    "latestVersion":  "4.6.3",
+    "updatedAtUtc":  "2026-12-28T09:00:00Z",
+    "latestVersion":  "4.6.4",
     "releases":  [
+                     {
+                         "version":  "4.6.4",
+                         "releaseDate":  "2026-12-28",
+                         "platforms":  [
+                                           "windows",
+                                           "android"
+                                       ],
+                         "title":  {
+                                       "sr":  "Završno izdanje 2026 — Dvosmerna sinhronizacija Windows ↔ Android, popravljena prijava i 150 novih opcija u svih 30 kartica",
+                                       "en":  "Final 2026 Edition — Bidirectional Windows ↔ Android Sync, Fixed Sign-In \u0026 Registration, and 150 New Options Across All 30 Tabs"
+                                   },
+                         "summary":  {
+                                         "sr":  "Završno, temeljno i stabilno ažuriranje Dare World Radio 4.6.4 za 2026. godinu (Windows i Android). Donosi potpunu dvosmernu sinhronizaciju omiljenih radio-stanica između Windowsa i Androida putem zajedničkog servisa za naloge, popravljenu prijavu (Prijavi se) i registraciju (Kreiraj nalog) sa otvaranjem podrazumevanog pregledača, kao i proširenje svih 30 kartica podešavanja sa 150 novih funkcionalnih opcija — uz 27 potpunih jezika (uključujući srpsku latinicu i ćirilicu), punu pristupačnost za NVDA, JAWS, Narrator i TalkBack, i očuvan zajednički katalog od 85.002 radio-stanice.",
+                                         "en":  "The final comprehensive stable Dare World Radio 4.6.4 release for 2026 (Windows \u0026 Android). Introduces complete bidirectional favorites synchronization between Windows and Android using a unified account service, fixed Sign In and Create Account browser authentication, and 150 new functional options (5 per tab across all 30 settings tabs) — with full 27-language localization, NVDA/JAWS/Narrator/TalkBack accessibility, and the intact 85,002-station shared catalog."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Potpuna dvosmerna sinhronizacija omiljenih radio-stanica između Windows i Android verzije: zajednički sistem naloga i sinhronizacije (ugrađeni Dare World Radio Cloud preko GitHub privatnog Gist-a + prilagođeni Cloudflare Sync Relay), sa sinhronizacijom kategorija, 30-dnevnih brisanja i automatskom sinhronizacijom pri promenama i pokretanju.",
+                                             "en":  "Complete bidirectional favorites synchronization between Windows and Android: shared account \u0026 sync system (built-in Dare World Radio Cloud via private GitHub Gist + optional custom Cloudflare Sync Relay), including categories, 30-day deletion sync, and automatic background sync on changes and startup."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "both",
+                                             "sr":  "Popravljeno prijavljivanje i kreiranje naloga u prozoru Sinhronizacija: prevedena sva dugmad (Sign in → Prijavi se, Create Account → Kreiraj nalog), dugme Prijavi se otvara stranicu za prijavljivanje u podrazumevanom pregledaču i završava bezbednu autentifikaciju, a dugme Kreiraj nalog otvara stranicu za registraciju.",
+                                             "en":  "Fixed Sign In and Create Account in the Sync dialog: localized all controls, Sign In opens the real sign-in page in the default browser and completes secure token authentication, and Create Account opens the registration page."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "both",
+                                             "sr":  "Proširenje svih 30 kartica podešavanja sa ukupno 150 novih funkcionalnih opcija (po 5 novih tematski usklađenih opcija u svakoj od 30 kartica) na Windowsu i Androidu, uz očuvanje svih postojećih funkcija i pregledne navigacije.",
+                                             "en":  "Expanded all 30 settings tabs with 150 new functional options (5 cohesive new options in every single tab) on both Windows and Android, preserving all existing features and clear navigation."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "both",
+                                             "sr":  "Potpuna lokalizacija svih novih i postojećih opcija na svih 27 jezika (posebno srpska latinica i srpska ćirilica) i potpuna pristupačnost za NVDA, JAWS, Windows Narrator i Android TalkBack, uz potpuno očuvan zajednički katalog od 85.002 proverene radio-stanice.",
+                                             "en":  "Complete 27-language localization (including Serbian Latin and Serbian Cyrillic) and full accessibility for NVDA, JAWS, Windows Narrator, and Android TalkBack, while preserving the 85,002-station shared radio catalog intact."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Potpuno lokalizovan i popravljen prozor Sinhronizacija na Windowsu (Sign in → Prijavi se, Create Account → Kreiraj nalog) sa otvaranjem stvarne stranice za prijavljivanje/registraciju u podrazumevanom pregledaču, DPAPI zaštitom tokena i NVDA/JAWS/Narrator podrškom.",
+                                             "en":  "Fully localized and fixed the Windows Sync window (Sign In, Create Account) with default browser login/registration launch, DPAPI token encryption, and full NVDA/JAWS/Narrator accessibility."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "android",
+                                             "sr":  "Ugrađen TalkBack pristupačan dijalog za dvosmernu sinhronizaciju omiljenih radio-stanica na Androidu (dostupan iz odeljka Omiljene i Podešavanja) povezan na isti zajednički nalog kao Windows verzija.",
+                                             "en":  "Added a TalkBack-accessible Cross-Device Favorites Cloud Sync dialog on Android (accessible from Favorites and Settings) using the exact same shared account and sync service as Windows."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.6.3",
                          "releaseDate":  "2026-12-27",
@@ -12,18 +66,18 @@
                                        ],
                          "title":  {
                                        "sr":  "Novogodišnje izdanje 2026 — Izbor e-mail klijenta i nova stanica Radio Trista (Hamburg)",
-                                       "en":  "New Year's 2026 Edition — Email Client Selection & New Station Radio Trista (Hamburg)"
+                                       "en":  "New Year\u0027s 2026 Edition — Email Client Selection \u0026 New Station Radio Trista (Hamburg)"
                                    },
                          "summary":  {
                                          "sr":  "Novogodišnje, poslednje stabilno izdanje Dare World Radio za 2026. godinu (Windows i Android). Rešava problem izbora e-mail klijenta prilikom predlaganja nove radio-stanice (podrazumevana Windows aplikacija za e-poštu, Microsoft Outlook i Mozilla Thunderbird na Windowsu; sistemski birač, Microsoft Outlook i Mozilla Thunderbird na Androidu) i dodaje novu, uživo proverenu radio-stanicu Radio Trista (Nemačka, Hamburg, nemački jezik, 320 kbps MP3) u jedinstveni zajednički katalog od 85.002 stanice. Srećna Nova 2027. godina!",
-                                         "en":  "The final stable New Year's 2026 Edition of Dare World Radio for Windows and Android. Fixes email client selection when proposing a new radio station (default Windows Mail app, Microsoft Outlook, and Mozilla Thunderbird on Windows; system email chooser, Microsoft Outlook, and Mozilla Thunderbird on Android) and adds the newly live-verified station Radio Trista (Germany, Hamburg, German language, 320 kbps MP3) to the unified 85,002-station catalog. Happy New Year 2027!"
+                                         "en":  "The final stable New Year\u0027s 2026 Edition of Dare World Radio for Windows and Android. Fixes email client selection when proposing a new radio station (default Windows Mail app, Microsoft Outlook, and Mozilla Thunderbird on Windows; system email chooser, Microsoft Outlook, and Mozilla Thunderbird on Android) and adds the newly live-verified station Radio Trista (Germany, Hamburg, German language, 320 kbps MP3) to the unified 85,002-station catalog. Happy New Year 2027!"
                                      },
                          "entries":  [
                                          {
                                              "category":  "fixed",
                                              "platform":  "windows",
                                              "sr":  "Rešen problem sa izborom e-mail klijenta u dijalogu „Predloži novu radio-stanicu“: korisnik sada može izabrati između podrazumevane Windows aplikacije za e-poštu, Microsoft Outlooka (klasični OUTLOOK.EXE i novi Outlook olk.exe) i Mozilla Thunderbirda (sa punom UTF-8 podrškom za srpska slova i ćirilicu).",
-                                             "en":  "Fixed email client selection in the 'Propose a New Radio Station' dialog: users can now choose between the default Windows Mail app, Microsoft Outlook (both classic OUTLOOK.EXE and New Outlook olk.exe), and Mozilla Thunderbird (with full UTF-8 support)."
+                                             "en":  "Fixed email client selection in the \u0027Propose a New Radio Station\u0027 dialog: users can now choose between the default Windows Mail app, Microsoft Outlook (both classic OUTLOOK.EXE and New Outlook olk.exe), and Mozilla Thunderbird (with full UTF-8 support)."
                                          },
                                          {
                                              "category":  "improved",
@@ -34,20 +88,20 @@
                                          {
                                              "category":  "fixed",
                                              "platform":  "android",
-                                             "sr":  "Unapređen izbor e-mail klijenta pri predlaganju nove radio-stanice na Androidu: dodat TalkBack pristupačan izbor (podrazumevani sistemski birač, Microsoft Outlook, Mozilla Thunderbird), dodate mailto <queries> deklaracije za Android 11+ i bezbedno kopiranje u privremenu memoriju ako nema instalirane e-mail aplikacije.",
-                                             "en":  "Improved email client selection when proposing a new radio station on Android: added a TalkBack-accessible selector (default system email chooser, Microsoft Outlook, Mozilla Thunderbird), Android 11+ mailto <queries> declarations, and safe clipboard fallback if no email app is installed."
+                                             "sr":  "Unapređen izbor e-mail klijenta pri predlaganju nove radio-stanice na Androidu: dodat TalkBack pristupačan izbor (podrazumevani sistemski birač, Microsoft Outlook, Mozilla Thunderbird), dodate mailto \u003cqueries\u003e deklaracije za Android 11+ i bezbedno kopiranje u privremenu memoriju ako nema instalirane e-mail aplikacije.",
+                                             "en":  "Improved email client selection when proposing a new radio station on Android: added a TalkBack-accessible selector (default system email chooser, Microsoft Outlook, Mozilla Thunderbird), Android 11+ mailto \u003cqueries\u003e declarations, and safe clipboard fallback if no email app is installed."
                                          },
                                          {
                                              "category":  "added",
                                              "platform":  "both",
                                              "sr":  "Dodata nova, uživo proverena radio-stanica na predlog korisnika (Zlatko Salihović): Radio Trista (Nemačka, Hamburg, jezik: nemački, 320 kbps MP3, HTTPS strim sa rezervnim linkovima) u zajednički centralni katalog — ukupno 85.002 radio-stanice na Windowsu i Androidu.",
-                                             "en":  "Added newly live-verified station requested by user (Zlatko Salihović): Radio Trista (Germany, Hamburg, language: German, 320 kbps MP3, HTTPS stream with backup links) to the shared central catalog — bringing the unified Windows & Android catalog to 85,002 stations."
+                                             "en":  "Added newly live-verified station requested by user (Zlatko Salihović): Radio Trista (Germany, Hamburg, language: German, 320 kbps MP3, HTTPS stream with backup links) to the shared central catalog — bringing the unified Windows \u0026 Android catalog to 85,002 stations."
                                          },
                                          {
                                              "category":  "improved",
                                              "platform":  "both",
                                              "sr":  "Novogodišnje izdanje za završetak 2026. godine: sve postojeće funkcionalnosti, 27 jezika, 30 kartica podešavanja i zajednički katalog od 85.002 proverene radio-stanice ostaju u potpunosti očuvani i stabilni.",
-                                             "en":  "New Year's 2026 final edition: all existing features, 27 languages, 30 settings categories, and the unified 85,002 verified radio station catalog remain fully preserved and stable."
+                                             "en":  "New Year\u0027s 2026 final edition: all existing features, 27 languages, 30 settings categories, and the unified 85,002 verified radio station catalog remain fully preserved and stable."
                                          }
                                      ]
                      },

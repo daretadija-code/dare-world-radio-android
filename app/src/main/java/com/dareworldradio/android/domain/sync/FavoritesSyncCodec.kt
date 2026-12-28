@@ -13,7 +13,7 @@ import org.json.JSONObject
 /**
  * Serializes and parses the shared JSON format for Windows/Android favorites sync.
  * Uses the exact snake_case field names matching the SQLite favorites schema
- * (station_uuid, category_id, sort_order, added_at_utc, snapshot_*).
+ * (station_uuid, category_id, sort_order, added_at_utc, updated_at_utc, snapshot_*, deleted_favorites).
  */
 object FavoritesSyncCodec {
 
@@ -57,6 +57,21 @@ object FavoritesSyncCodec {
                 )
             }
             put("favorites", favoritesArray)
+
+            if (payload.deletedFavorites.isNotEmpty()) {
+                val deletedArray = JSONArray()
+                payload.deletedFavorites.forEach { del ->
+                    if (del.stationUuid.isNotBlank() && del.deletedAtUtc.isNotBlank()) {
+                        deletedArray.put(
+                            JSONObject().apply {
+                                put("station_uuid", del.stationUuid)
+                                put("deleted_at_utc", del.deletedAtUtc)
+                            }
+                        )
+                    }
+                }
+                put("deleted_favorites", deletedArray)
+            }
         }
         return root.toString(2)
     }
@@ -119,12 +134,25 @@ object FavoritesSyncCodec {
             }
         }
 
+        val deletedFavorites = buildList {
+            val arr = root.optJSONArray("deleted_favorites") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val uuid = obj.optCleanString("station_uuid")
+                val deletedAt = obj.optCleanString("deleted_at_utc")
+                if (uuid.isNotEmpty() && deletedAt.isNotEmpty()) {
+                    add(DeletedFavoriteTombstone(stationUuid = uuid, deletedAtUtc = deletedAt))
+                }
+            }
+        }
+
         return FavoritesSyncPayload(
             schemaVersion = schemaVersion,
             sourcePlatform = sourcePlatform,
             exportedAtUtc = exportedAtUtc,
             categories = categories,
             favorites = favorites,
+            deletedFavorites = deletedFavorites,
         )
     }
 

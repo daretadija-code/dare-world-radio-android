@@ -7,11 +7,12 @@ package com.dareworldradio.android.domain.sync
 
 import com.dareworldradio.android.domain.model.FavoriteCategory
 import com.dareworldradio.android.domain.model.FavoriteStation
+import java.time.Instant
 
 /**
  * Deterministic, lossless merge algorithm for favorites keyed by canonical [FavoriteStation.stationUuid].
  * Preserves existing local favorites, merges incoming Windows/Android entries without duplicates,
- * and enriches missing snapshot metadata safely.
+ * reconciles 30-day deletions cleanly via tombstones, and enriches missing snapshot metadata safely.
  */
 object FavoritesSyncMerger {
 
@@ -19,34 +20,73 @@ object FavoritesSyncMerger {
         localCategories: List<FavoriteCategory>,
         localFavorites: List<FavoriteStation>,
         incoming: FavoritesSyncPayload,
+        localDeleted: List<DeletedFavoriteTombstone> = emptyList(),
+        syncDeletions: Boolean = true,
+        includeCategories: Boolean = true,
     ): FavoritesMergeResult {
         val categoryMap = LinkedHashMap<String, FavoriteCategory>()
         localCategories.forEach { categoryMap[it.id] = it }
-        incoming.categories.forEach { incomingCat ->
-            if (!categoryMap.containsKey(incomingCat.id)) {
-                categoryMap[incomingCat.id] = incomingCat
+        if (includeCategories) {
+            incoming.categories.forEach { incomingCat ->
+                if (!categoryMap.containsKey(incomingCat.id)) {
+                    categoryMap[incomingCat.id] = incomingCat
+                }
             }
         }
 
         val favMap = LinkedHashMap<String, FavoriteStation>()
         localFavorites.forEach { favMap[it.stationUuid] = it }
 
+        val localDeletedByUuid = localDeleted
+            .groupBy { it.stationUuid.lowercase() }
+            .mapValues { (_, list) -> list.maxOf { it.deletedAtUtc } }
+
         var added = 0
         var updated = 0
         var unchanged = 0
+        var removed = 0
         var nextSortOrder = (localFavorites.maxOfOrNull { it.sortOrder } ?: -1) + 1
+
+        if (syncDeletions && incoming.deletedFavorites.isNotEmpty()) {
+            incoming.deletedFavorites.forEach { del ->
+                val existing = favMap.entries.firstOrNull { it.key.equals(del.stationUuid, ignoreCase = true) }?.value
+                if (existing != null) {
+                    val localTs = existing.updatedAtUtc.ifBlank { existing.addedAtUtc }
+                    if (isTimestampNewer(del.deletedAtUtc, localTs)) {
+                        favMap.remove(existing.stationUuid)
+                        removed++
+                    }
+                }
+            }
+        }
 
         incoming.favorites.forEach { remote ->
             val existing = favMap[remote.stationUuid]
             if (existing == null) {
-                favMap[remote.stationUuid] = remote.copy(sortOrder = nextSortOrder++)
+                val remoteTs = remote.updatedAtUtc.ifBlank { remote.addedAtUtc }
+                val localDelTs = localDeletedByUuid[remote.stationUuid.lowercase()]
+                if (syncDeletions && localDelTs != null && isTimestampNewer(localDelTs, remoteTs)) {
+                    return@forEach
+                }
+                val resolvedCategory = if (includeCategories && categoryMap.containsKey(remote.categoryId)) {
+                    remote.categoryId
+                } else {
+                    FavoriteStation.DEFAULT_CATEGORY_ID
+                }
+                favMap[remote.stationUuid] = remote.copy(
+                    categoryId = resolvedCategory,
+                    sortOrder = nextSortOrder++,
+                )
                 added++
             } else {
-                val remoteIsNewer = remote.updatedAtUtc.isNotBlank() &&
-                    remote.updatedAtUtc > existing.updatedAtUtc
+                val remoteIsNewer = isTimestampNewer(remote.updatedAtUtc, existing.updatedAtUtc)
                 val merged = if (remoteIsNewer) {
                     existing.copy(
-                        categoryId = remote.categoryId.ifBlank { existing.categoryId },
+                        categoryId = if (includeCategories && remote.categoryId.isNotBlank() && categoryMap.containsKey(remote.categoryId)) {
+                            remote.categoryId
+                        } else {
+                            existing.categoryId
+                        },
                         updatedAtUtc = remote.updatedAtUtc,
                         snapshotName = remote.snapshotName.ifBlank { existing.snapshotName },
                         snapshotUrl = remote.snapshotUrl.ifBlank { existing.snapshotUrl },
@@ -58,7 +98,6 @@ object FavoritesSyncMerger {
                         snapshotBitrate = if (remote.snapshotBitrate > 0) remote.snapshotBitrate else existing.snapshotBitrate,
                     )
                 } else {
-                    // Fill any empty metadata fields locally even when existing record is newer
                     existing.copy(
                         snapshotUrl = existing.snapshotUrl.ifBlank { remote.snapshotUrl },
                         snapshotCountry = existing.snapshotCountry.ifBlank { remote.snapshotCountry },
@@ -85,6 +124,17 @@ object FavoritesSyncMerger {
             addedCount = added,
             updatedCount = updated,
             unchangedCount = unchanged,
+            removedCount = removed,
         )
+    }
+
+    internal fun isTimestampNewer(candidateUtc: String, baselineUtc: String): Boolean {
+        if (candidateUtc.isBlank()) return false
+        if (baselineUtc.isBlank()) return true
+        return runCatching {
+            Instant.parse(candidateUtc).isAfter(Instant.parse(baselineUtc))
+        }.getOrElse {
+            candidateUtc > baselineUtc
+        }
     }
 }

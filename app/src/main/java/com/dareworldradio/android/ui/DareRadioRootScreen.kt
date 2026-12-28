@@ -172,6 +172,7 @@ import com.dareworldradio.android.ui.components.NowPlayingDialog
 import com.dareworldradio.android.ui.components.StationCard
 import com.dareworldradio.android.ui.components.StationCardLabels
 import com.dareworldradio.android.ui.components.SubmitStationDialog
+import com.dareworldradio.android.ui.components.FavoritesCloudSyncDialog
 import com.dareworldradio.android.ui.components.rememberStationCardLabels
 import com.dareworldradio.android.ui.localization.ProvideAppLocale
 import com.dareworldradio.android.ui.screens.SettingsScreen
@@ -233,6 +234,7 @@ private fun DareRadioScaffoldContent(
     val scheduledRecordings by viewModel.scheduledRecordings.collectAsStateWithLifecycle()
     val alarmConfig by viewModel.alarmConfig.collectAsStateWithLifecycle()
     val alarmRingingState by viewModel.alarmRingingState.collectAsStateWithLifecycle()
+    val cloudSyncState by viewModel.cloudSyncState.collectAsStateWithLifecycle()
 
     val stationCardLabels = rememberStationCardLabels()
 
@@ -1229,6 +1231,7 @@ private fun DareRadioScaffoldContent(
                     },
                     onOpenMoveCategory = viewModel::openMoveCategoryDialog,
                     onOpenAddCustom = viewModel::openAddCustomStationDialog,
+                    onOpenCloudSync = viewModel::openCloudSyncDialog,
                     onToggleDeletedHistory = viewModel::toggleDeletedFavoritesHistory,
                     onRestoreDeletedFavorite = { entry ->
                         viewModel.restoreDeletedFavorite(
@@ -1380,6 +1383,13 @@ private fun DareRadioScaffoldContent(
                     onChangeStreamConnectTimeoutSeconds = viewModel::setStreamConnectTimeoutSeconds,
                     onToggleLowBandwidthMode = viewModel::setLowBandwidthMode,
                     onToggleKeepScreenAwakeWhilePlaying = viewModel::setKeepScreenAwakeWhilePlaying,
+                    cloudSyncState = cloudSyncState,
+                    onOpenCloudSync = viewModel::openCloudSyncDialog,
+                    onSyncFavoritesCloudNow = { viewModel.syncFavoritesCloudNow(silent = false) },
+                    onSignOutCloudSync = viewModel::signOutCloudSync,
+                    onSetV464Boolean = viewModel::setV464Boolean,
+                    onSetV464Int = viewModel::setV464Int,
+                    onSetV464String = viewModel::setV464String,
                     onToggleSaveHistory = viewModel::setSaveListeningHistory,
                     onToggleTalkBackVerbose = viewModel::setTalkBackVerbose,
                     onToggleStopOnBluetoothDisconnect = { enabled ->
@@ -2091,6 +2101,24 @@ private fun DareRadioScaffoldContent(
                     Text(stringResource(R.string.dialog_cancel))
                 }
             },
+        )
+    }
+
+    if (uiState.showCloudSyncDialog) {
+        FavoritesCloudSyncDialog(
+            syncState = cloudSyncState,
+            autoSyncEnabled = settings.autoSyncFavoritesOnChange,
+            maskAccountInUi = settings.maskSyncAccountInUi,
+            onToggleAutoSync = { enabled ->
+                viewModel.setV464Boolean("autoSyncFavoritesOnChange", enabled)
+                viewModel.setV464Boolean("autoSyncFavoritesOnStartup", enabled)
+            },
+            onSignInGitHubToken = viewModel::signInCloudSyncGitHub,
+            onSignInCustomServer = viewModel::signInCloudSyncCustom,
+            onRegisterCustomServer = viewModel::registerCloudSyncCustom,
+            onSyncNow = { viewModel.syncFavoritesCloudNow(silent = false) },
+            onSignOut = viewModel::signOutCloudSync,
+            onDismiss = viewModel::dismissCloudSyncDialog,
         )
     }
 
@@ -3481,6 +3509,7 @@ private fun FavoritesAndCustomSection(
     onDeleteCategory: (FavoriteCategory) -> Unit,
     onOpenMoveCategory: (RadioStation) -> Unit,
     onOpenAddCustom: () -> Unit,
+    onOpenCloudSync: () -> Unit = {},
     onToggleDeletedHistory: () -> Unit,
     onRestoreDeletedFavorite: (DeletedFavoriteEntry) -> Unit,
     onPermanentlyDeleteHistory: (DeletedFavoriteEntry) -> Unit,
@@ -3571,6 +3600,18 @@ private fun FavoritesAndCustomSection(
             }
 
             val importFileDesc = stringResource(R.string.action_import_station_file_desc)
+            OutlinedButton(
+                onClick = onOpenCloudSync,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("action_favorites_cloud_sync")
+                    .accessibleFocusRing(),
+            ) {
+                Text(stringResource(R.string.fav_sync_button))
+            }
+
             OutlinedButton(
                 onClick = onImportStationFile,
                 modifier = Modifier

@@ -106,6 +106,7 @@ class AppSettingsRepository(private val context: Context) {
         val STREAM_CONNECT_TIMEOUT_SECONDS = intPreferencesKey("stream_connect_timeout_seconds")
         val LOW_BANDWIDTH_MODE = booleanPreferencesKey("low_bandwidth_mode")
         val KEEP_SCREEN_AWAKE_WHILE_PLAYING = booleanPreferencesKey("keep_screen_awake_while_playing")
+        val V464_PREFS_JSON = stringPreferencesKey("v464_prefs_json")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data
@@ -122,6 +123,12 @@ class AppSettingsRepository(private val context: Context) {
             val tenBands = parseTenBands(prefs[Keys.EQUALIZER_10_BANDS], prefs[Keys.EQUALIZER_CUSTOM_BANDS])
             val profiles = CustomEqualizerProfile.decodeListFromJson(prefs[Keys.CUSTOM_EQ_PROFILES_JSON])
             val language = AppLanguage.fromTag(prefs[Keys.LANGUAGE])
+            val v464 = runCatching {
+                org.json.JSONObject(prefs[Keys.V464_PREFS_JSON].orEmpty().ifBlank { "{}" })
+            }.getOrDefault(org.json.JSONObject())
+            fun b(key: String, def: Boolean): Boolean = v464.optBoolean(key, def)
+            fun i(key: String, def: Int, min: Int, max: Int): Int = v464.optInt(key, def).coerceIn(min, max)
+            fun s(key: String, def: String): String = v464.optString(key, def).ifBlank { def }
             // 4.1.5: Do NOT call LocaleManager.setApplicationLocales inside DataStore flow mapping
             // (which runs on every read from ViewModel + PlaybackService and can cause launch loops
             // or crashes on Android 13-15). LocaleManager is synced only in setLanguage().
@@ -187,6 +194,97 @@ class AppSettingsRepository(private val context: Context) {
                 streamConnectTimeoutSeconds = (prefs[Keys.STREAM_CONNECT_TIMEOUT_SECONDS] ?: 15).coerceIn(5, 30),
                 lowBandwidthMode = prefs[Keys.LOW_BANDWIDTH_MODE] ?: false,
                 keepScreenAwakeWhilePlaying = prefs[Keys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] ?: false,
+                autoSyncFavoritesOnChange = b("autoSyncFavoritesOnChange", true),
+                autoSyncFavoritesOnStartup = b("autoSyncFavoritesOnStartup", true),
+                syncIncludeCategoriesAndCustom = b("syncIncludeCategoriesAndCustom", true),
+                syncDeletionsAcrossDevices = b("syncDeletionsAcrossDevices", true),
+                singleClickPlayStation = b("singleClickPlayStation", false),
+                pauseOnSystemLock = b("pauseOnSystemLock", false),
+                showStationCountryCode = b("showStationCountryCode", true),
+                autoFocusSearchOnStartup = b("autoFocusSearchOnStartup", false),
+                confirmBeforeResetSettings = b("confirmBeforeResetSettings", true),
+                useLocalizedCountryNames = b("useLocalizedCountryNames", true),
+                use24HourClockFormat = b("use24HourClockFormat", true),
+                showNativeLanguageNames = b("showNativeLanguageNames", true),
+                crossfadeDurationSeconds = i("crossfadeDurationSeconds", 0, 0, 5),
+                preferHttpsStreams = b("preferHttpsStreams", true),
+                autoSkipOnSilence = b("autoSkipOnSilence", false),
+                rememberFavoritesQueueIndex = b("rememberFavoritesQueueIndex", true),
+                embedMetadataInRecordings = b("embedMetadataInRecordings", true),
+                autoStopRecordingOnDisconnect = b("autoStopRecordingOnDisconnect", false),
+                minFreeDiskSpaceMb = i("minFreeDiskSpaceMb", 500, 100, 2000),
+                skipShortTrackRecordings = b("skipShortTrackRecordings", true),
+                autoEnableEqOnPresetChange = b("autoEnableEqOnPresetChange", true),
+                eqAutoLimiterEnabled = b("eqAutoLimiterEnabled", true),
+                eqRememberPerGenre = b("eqRememberPerGenre", false),
+                alarmSnoozeMinutes = i("alarmSnoozeMinutes", 10, 5, 30),
+                alarmVibrateEnabled = b("alarmVibrateEnabled", true),
+                alarmFallbackToneEnabled = b("alarmFallbackToneEnabled", true),
+                alarmAutoStopMinutes = i("alarmAutoStopMinutes", 60, 15, 180),
+                fadeOutBeforeSleepTimer = b("fadeOutBeforeSleepTimer", true),
+                stopRecordingOnSleepTimer = b("stopRecordingOnSleepTimer", true),
+                notifyOnCloudSyncComplete = b("notifyOnCloudSyncComplete", true),
+                notifyOnScheduledRecording = b("notifyOnScheduledRecording", true),
+                notifyOnCatalogUpdate = b("notifyOnCatalogUpdate", true),
+                silentNotificationsMode = b("silentNotificationsMode", false),
+                announceVolumeChanges = b("announceVolumeChanges", true),
+                announceFavoriteChanges = b("announceFavoriteChanges", true),
+                announceBufferingStatus = b("announceBufferingStatus", true),
+                keepFocusOnPlaybackToggle = b("keepFocusOnPlaybackToggle", true),
+                playAudioCueOnRecording = b("playAudioCueOnRecording", true),
+                preferHighBitrateInSearch = b("preferHighBitrateInSearch", false),
+                hideDuplicateStationNames = b("hideDuplicateStationNames", false),
+                rememberLastBrowseFilter = b("rememberLastBrowseFilter", true),
+                updateCheckInterval = s("updateCheckInterval", "Startup"),
+                autoFillCurrentStationInProposal = b("autoFillCurrentStationInProposal", true),
+                validateStreamBeforeSubmit = b("validateStreamBeforeSubmit", true),
+                autoRefreshProposalsOnOpen = b("autoRefreshProposalsOnOpen", true),
+                filterPendingProposalsByDefault = b("filterPendingProposalsByDefault", false),
+                autoCheckDuplicateProposals = b("autoCheckDuplicateProposals", true),
+                showWhatsNewAfterUpdate = b("showWhatsNewAfterUpdate", true),
+                showUnifiedChangelogByDefault = b("showUnifiedChangelogByDefault", true),
+                autoExpandLatestRelease = b("autoExpandLatestRelease", true),
+                autoLoadDownloadStats = b("autoLoadDownloadStats", true),
+                includePrereleasesInStats = b("includePrereleasesInStats", false),
+                showCombinedPlatformStatsFirst = b("showCombinedPlatformStatsFirst", true),
+                autoClearHistoryOnExit = b("autoClearHistoryOnExit", false),
+                anonymizeDiagnosticLogs = b("anonymizeDiagnosticLogs", true),
+                disableSearchHistoryMemory = b("disableSearchHistoryMemory", false),
+                maskSyncAccountInUi = b("maskSyncAccountInUi", false),
+                enableMediaKeys = b("enableMediaKeys", true),
+                enableQuickFunctionKeys = b("enableQuickFunctionKeys", true),
+                confirmShortcutReset = b("confirmShortcutReset", true),
+                importSkipDuplicates = b("importSkipDuplicates", true),
+                exportIncludeCategories = b("exportIncludeCategories", true),
+                exportIncludeExtendedMetadata = b("exportIncludeExtendedMetadata", true),
+                backupBeforeSettingsImport = b("backupBeforeSettingsImport", true),
+                keepDeletedFavorites30Days = b("keepDeletedFavorites30Days", true),
+                followSystemDefaultAudioDevice = b("followSystemDefaultAudioDevice", true),
+                audioDuckingEnabled = b("audioDuckingEnabled", true),
+                highVolumeSoftLimiter = b("highVolumeSoftLimiter", true),
+                showRecentOnHome = b("showRecentOnHome", true),
+                showFavoritesOnHome = b("showFavoritesOnHome", true),
+                showRadioNetworksOnHome = b("showRadioNetworksOnHome", true),
+                showCatalogStatsOnHome = b("showCatalogStatsOnHome", true),
+                confirmBeforeClearHistory = b("confirmBeforeClearHistory", true),
+                reconnectDelaySeconds = i("reconnectDelaySeconds", 3, 1, 15),
+                autoResolvePlaylistRedirects = b("autoResolvePlaylistRedirects", true),
+                trackSessionDataUsage = b("trackSessionDataUsage", true),
+                volumeStepPercent = i("volumeStepPercent", 5, 1, 10),
+                safeStartupVolumeCapEnabled = b("safeStartupVolumeCapEnabled", false),
+                smoothMuteFadeEnabled = b("smoothMuteFadeEnabled", true),
+                preventSleepWhileRecording = b("preventSleepWhileRecording", true),
+                autoResumeAfterWake = b("autoResumeAfterWake", false),
+                lowCpuBackgroundMode = b("lowCpuBackgroundMode", true),
+                pauseOnLowBattery = b("pauseOnLowBattery", false),
+                autoCleanTempFiles = b("autoCleanTempFiles", true),
+                cacheStationFavicons = b("cacheStationFavicons", true),
+                logRetentionDays = i("logRetentionDays", 7, 3, 30),
+                confirmBeforeExternalLinks = b("confirmBeforeExternalLinks", false),
+                strictEncryptedTokenStorage = b("strictEncryptedTokenStorage", true),
+                restrictDiagnosticMetadata = b("restrictDiagnosticMetadata", false),
+                verboseDiagnosticLogging = b("verboseDiagnosticLogging", false),
+                includeSyncStatusInDiagnostics = b("includeSyncStatusInDiagnostics", true),
             )
         }
 
@@ -525,5 +623,35 @@ class AppSettingsRepository(private val context: Context) {
 
     suspend fun setKeepScreenAwakeWhilePlaying(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] = enabled }
+    }
+
+    suspend fun setV464Boolean(key: String, value: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            val obj = runCatching {
+                org.json.JSONObject(prefs[Keys.V464_PREFS_JSON].orEmpty().ifBlank { "{}" })
+            }.getOrDefault(org.json.JSONObject())
+            obj.put(key, value)
+            prefs[Keys.V464_PREFS_JSON] = obj.toString()
+        }
+    }
+
+    suspend fun setV464Int(key: String, value: Int) {
+        context.settingsDataStore.edit { prefs ->
+            val obj = runCatching {
+                org.json.JSONObject(prefs[Keys.V464_PREFS_JSON].orEmpty().ifBlank { "{}" })
+            }.getOrDefault(org.json.JSONObject())
+            obj.put(key, value)
+            prefs[Keys.V464_PREFS_JSON] = obj.toString()
+        }
+    }
+
+    suspend fun setV464String(key: String, value: String) {
+        context.settingsDataStore.edit { prefs ->
+            val obj = runCatching {
+                org.json.JSONObject(prefs[Keys.V464_PREFS_JSON].orEmpty().ifBlank { "{}" })
+            }.getOrDefault(org.json.JSONObject())
+            obj.put(key, value)
+            prefs[Keys.V464_PREFS_JSON] = obj.toString()
+        }
     }
 }
