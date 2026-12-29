@@ -1285,10 +1285,11 @@ fun SettingsScreen(
                     }
                 }
 
-                // Direct manual download links for Android & Windows (always visible in Updates section)
+                // Direct manual download links & installation procedures for Android, Windows, and Linux
                 val androidDirectUrl = updateState.availableRelease?.apkDownloadUrl?.takeIf { it.isNotBlank() }
                     ?: com.dareworldradio.android.data.update.GitHubReleaseChecker.ANDROID_LATEST_DOWNLOAD_URL
                 val windowsDirectUrl = com.dareworldradio.android.data.update.GitHubReleaseChecker.WINDOWS_LATEST_DOWNLOAD_URL
+                val linuxDirectUrl = com.dareworldradio.android.data.update.GitHubReleaseChecker.LINUX_LATEST_DOWNLOAD_URL
                 val openDirectUrl: (String) -> Unit = { url ->
                     runCatching {
                         context.startActivity(
@@ -1340,6 +1341,33 @@ fun SettingsScreen(
                             text = windowsDirectUrl,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = { openDirectUrl(linuxDirectUrl) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("settings_direct_download_linux")
+                                .accessibleFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.update_direct_download_linux))
+                        }
+                        Text(
+                            text = linuxDirectUrl,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        Text(
+                            text = stringResource(R.string.update_install_guides_heading),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.accessibleHeading(),
+                        )
+                        Text(
+                            text = stringResource(R.string.update_install_guides_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("settings_install_guides_body"),
                         )
                     }
                 }
@@ -3163,6 +3191,8 @@ private fun WhatsNewCategoryContent(
         platformBoth = stringResource(R.string.whats_new_platform_both),
         platformWindows = stringResource(R.string.whats_new_platform_windows_only),
         platformAndroid = stringResource(R.string.whats_new_platform_android_only),
+        platformLinux = stringResource(R.string.whats_new_platform_linux_only),
+        platformAll3 = stringResource(R.string.whats_new_platform_all3),
     )
 
     fun copyToClipboard(text: String) {
@@ -3208,6 +3238,7 @@ private fun WhatsNewCategoryContent(
         VersionPlatformFilter.ALL to R.string.whats_new_filter_all,
         VersionPlatformFilter.WINDOWS to R.string.whats_new_filter_windows,
         VersionPlatformFilter.ANDROID to R.string.whats_new_filter_android,
+        VersionPlatformFilter.LINUX to R.string.whats_new_filter_linux,
         VersionPlatformFilter.SHARED to R.string.whats_new_filter_shared,
     )
 
@@ -3490,14 +3521,15 @@ private fun VersionReleaseCard(
                         }
                     }
 
-                    val platformGroups = listOf(
-                        "both" to R.string.whats_new_sec_shared,
-                        "windows" to R.string.whats_new_sec_windows,
-                        "android" to R.string.whats_new_sec_android,
+                    val platformGroups: List<Pair<(VersionChangeEntry) -> Boolean, Int>> = listOf(
+                        { e: VersionChangeEntry -> e.platform.equals("all", ignoreCase = true) || e.platform.equals("both", ignoreCase = true) } to R.string.whats_new_sec_shared,
+                        { e: VersionChangeEntry -> e.platform.equals("windows", ignoreCase = true) } to R.string.whats_new_sec_windows,
+                        { e: VersionChangeEntry -> e.platform.equals("android", ignoreCase = true) } to R.string.whats_new_sec_android,
+                        { e: VersionChangeEntry -> e.platform.equals("linux", ignoreCase = true) } to R.string.whats_new_sec_linux,
                     )
 
-                    platformGroups.forEach { (platformKey, headingRes) ->
-                        val groupEntries = entries.filter { it.platform.equals(platformKey, ignoreCase = true) }
+                    platformGroups.forEach { (predicate, headingRes) ->
+                        val groupEntries = entries.filter(predicate)
                         if (groupEntries.isNotEmpty()) {
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                             Text(
@@ -3537,18 +3569,25 @@ private fun VersionReleaseCard(
 private fun formatReleasePlatformBadge(platforms: List<String>): String {
     val hasWin = platforms.any { it.equals("windows", ignoreCase = true) }
     val hasAnd = platforms.any { it.equals("android", ignoreCase = true) }
+    val hasLin = platforms.any { it.equals("linux", ignoreCase = true) }
     return when {
+        hasWin && hasAnd && hasLin -> stringResource(R.string.whats_new_platform_all3)
         hasWin && hasAnd -> stringResource(R.string.whats_new_platform_both)
+        hasWin && hasLin -> "Windows + Linux"
+        hasAnd && hasLin -> "Android + Linux"
         hasWin -> stringResource(R.string.whats_new_platform_windows_only)
         hasAnd -> stringResource(R.string.whats_new_platform_android_only)
-        else -> stringResource(R.string.whats_new_platform_both)
+        hasLin -> stringResource(R.string.whats_new_platform_linux_only)
+        else -> stringResource(R.string.whats_new_platform_all3)
     }
 }
 
 @Composable
-private fun formatItemPlatformBadge(platform: String): String = when (platform) {
+private fun formatItemPlatformBadge(platform: String): String = when (platform.lowercase(Locale.ROOT)) {
     "windows" -> stringResource(R.string.whats_new_platform_windows_only)
     "android" -> stringResource(R.string.whats_new_platform_android_only)
+    "linux" -> stringResource(R.string.whats_new_platform_linux_only)
+    "all" -> stringResource(R.string.whats_new_platform_all3)
     else -> stringResource(R.string.whats_new_platform_both)
 }
 
@@ -3853,11 +3892,15 @@ private fun DownloadStatsSubScreen() {
     val titleOverall = stringResource(R.string.stats_section_overall)
     val lblTotalWin = stringResource(R.string.stats_total_windows_label)
     val lblTotalAnd = stringResource(R.string.stats_total_android_label)
+    val lblTotalLin = stringResource(R.string.stats_total_linux_label)
     val lblTotalCombined = stringResource(R.string.stats_total_combined_label)
     val lblWinSetup = stringResource(R.string.stats_win_setup_label)
     val lblWinPortable = stringResource(R.string.stats_win_portable_label)
     val lblWinUpdateZip = stringResource(R.string.stats_win_update_zip_label)
     val lblAndApk = stringResource(R.string.stats_android_apk_label)
+    val lblLinDeb = stringResource(R.string.stats_linux_deb_label)
+    val lblLinAppImage = stringResource(R.string.stats_linux_appimage_label)
+    val lblLinPortable = stringResource(R.string.stats_linux_portable_label)
     val lblLatest = stringResource(R.string.stats_latest_version_label)
 
     fun formatEpoch(epochMs: Long): String = runCatching {
@@ -3920,10 +3963,15 @@ private fun DownloadStatsSubScreen() {
                     appendLine("  $lblWinSetup: ${numberFmt.format(s.windowsSetupDownloads)}")
                     appendLine("  $lblWinPortable: ${numberFmt.format(s.windowsPortableDownloads)}")
                     appendLine("  $lblWinUpdateZip: ${numberFmt.format(s.windowsUpdateZipDownloads)}")
-                    appendLine("  $lblLatest: v${s.latestWindowsVersion} (${numberFmt.format(s.latestWindowsDownloads)})")
+                    appendLine("  $lblLatest: v${s.latestWindowsVersion} (${s.latestWindowsDate}, ${numberFmt.format(s.latestWindowsDownloads)})")
                     appendLine("$lblTotalAnd: ${numberFmt.format(s.totalAndroidDownloads)}")
                     appendLine("  $lblAndApk: ${numberFmt.format(s.androidApkDownloads)}")
-                    appendLine("  $lblLatest: v${s.latestAndroidVersion} (${numberFmt.format(s.latestAndroidDownloads)})")
+                    appendLine("  $lblLatest: v${s.latestAndroidVersion} (${s.latestAndroidDate}, ${numberFmt.format(s.latestAndroidDownloads)})")
+                    appendLine("$lblTotalLin: ${numberFmt.format(s.totalLinuxDownloads)}")
+                    appendLine("  $lblLinDeb: ${numberFmt.format(s.linuxDebDownloads)}")
+                    appendLine("  $lblLinAppImage: ${numberFmt.format(s.linuxAppImageDownloads)}")
+                    appendLine("  $lblLinPortable: ${numberFmt.format(s.linuxPortableDownloads)}")
+                    appendLine("  $lblLatest: v${s.latestLinuxVersion} (${s.latestLinuxDate}, ${numberFmt.format(s.latestLinuxDownloads)})")
                     appendLine("$lblTotalCombined: ${numberFmt.format(s.totalCombinedDownloads)}")
                 }
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -3938,6 +3986,37 @@ private fun DownloadStatsSubScreen() {
                 .accessibleFocusRing(),
         ) {
             Text(stringResource(R.string.stats_btn_copy_summary))
+        }
+
+        OutlinedButton(
+            onClick = {
+                val s = snapshot ?: return@OutlinedButton
+                val csvText = buildString {
+                    appendLine("Category,LatestVersion,LatestDate,Downloads")
+                    appendLine("\"Windows (Total)\",\"${s.latestWindowsVersion}\",\"${s.latestWindowsDate}\",${s.totalWindowsDownloads}")
+                    appendLine("\"Windows Setup EXE\",\"${s.latestWindowsVersion}\",\"${s.latestWindowsDate}\",${s.windowsSetupDownloads}")
+                    appendLine("\"Windows Portable ZIP\",\"${s.latestWindowsVersion}\",\"${s.latestWindowsDate}\",${s.windowsPortableDownloads}")
+                    appendLine("\"Windows Update ZIP\",\"${s.latestWindowsVersion}\",\"${s.latestWindowsDate}\",${s.windowsUpdateZipDownloads}")
+                    appendLine("\"Android (Total)\",\"${s.latestAndroidVersion}\",\"${s.latestAndroidDate}\",${s.totalAndroidDownloads}")
+                    appendLine("\"Android APK\",\"${s.latestAndroidVersion}\",\"${s.latestAndroidDate}\",${s.androidApkDownloads}")
+                    appendLine("\"Linux (Total)\",\"${s.latestLinuxVersion}\",\"${s.latestLinuxDate}\",${s.totalLinuxDownloads}")
+                    appendLine("\"Linux DEB (amd64)\",\"${s.latestLinuxVersion}\",\"${s.latestLinuxDate}\",${s.linuxDebDownloads}")
+                    appendLine("\"Linux AppImage (x86_64)\",\"${s.latestLinuxVersion}\",\"${s.latestLinuxDate}\",${s.linuxAppImageDownloads}")
+                    appendLine("\"Linux Portable tar.gz\",\"${s.latestLinuxVersion}\",\"${s.latestLinuxDate}\",${s.linuxPortableDownloads}")
+                    appendLine("\"Combined Total (All 3 Platforms)\",\"\",\"\",${s.totalCombinedDownloads}")
+                }
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                clipboard?.setPrimaryClip(ClipData.newPlainText("Dare World Radio Stats CSV", csvText))
+                Toast.makeText(context, msgCopied, Toast.LENGTH_SHORT).show()
+                view.announceForAccessibility(msgCopied)
+            },
+            enabled = snapshot != null,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("stats_btn_copy_csv")
+                .accessibleFocusRing(),
+        ) {
+            Text(stringResource(R.string.stats_btn_copy_csv))
         }
     }
 
@@ -3972,7 +4051,7 @@ private fun DownloadStatsSubScreen() {
 
     val s = snapshot
     if (s != null) {
-        // 14.1 Ukupna statistika
+        // 14.1 Ukupna statistika (Windows, Android i Linux)
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             modifier = Modifier
@@ -3990,6 +4069,10 @@ private fun DownloadStatsSubScreen() {
                 )
                 Text(
                     text = "$lblTotalAnd: ${numberFmt.format(s.totalAndroidDownloads)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "$lblTotalLin: ${numberFmt.format(s.totalLinuxDownloads)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -4015,7 +4098,7 @@ private fun DownloadStatsSubScreen() {
                 Text(text = "$lblWinPortable: ${numberFmt.format(s.windowsPortableDownloads)}", style = MaterialTheme.typography.bodyMedium)
                 Text(text = "$lblWinUpdateZip: ${numberFmt.format(s.windowsUpdateZipDownloads)}", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = "$lblLatest: v${s.latestWindowsVersion} (${numberFmt.format(s.latestWindowsDownloads)})",
+                    text = "$lblLatest: v${s.latestWindowsVersion} (${s.latestWindowsDate}): ${numberFmt.format(s.latestWindowsDownloads)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -4035,13 +4118,35 @@ private fun DownloadStatsSubScreen() {
                 Text(text = "$lblTotalAnd: ${numberFmt.format(s.totalAndroidDownloads)}", style = MaterialTheme.typography.bodyMedium)
                 Text(text = "$lblAndApk: ${numberFmt.format(s.androidApkDownloads)}", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = "$lblLatest: v${s.latestAndroidVersion} (${numberFmt.format(s.latestAndroidDownloads)})",
+                    text = "$lblLatest: v${s.latestAndroidVersion} (${s.latestAndroidDate}): ${numberFmt.format(s.latestAndroidDownloads)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
 
-        // 14.4 Statistika ažuriranja i poređenje verzija (Windows vs Android)
+        // 14.4 Linux statistika
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("stats_card_linux"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SectionHeading(stringResource(R.string.stats_section_linux))
+                Text(text = "$lblTotalLin: ${numberFmt.format(s.totalLinuxDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblLinDeb: ${numberFmt.format(s.linuxDebDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblLinAppImage: ${numberFmt.format(s.linuxAppImageDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "$lblLinPortable: ${numberFmt.format(s.linuxPortableDownloads)}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "$lblLatest: v${s.latestLinuxVersion} (${s.latestLinuxDate}): ${numberFmt.format(s.latestLinuxDownloads)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        // 14.5 Statistika ažuriranja i poređenje verzija (Windows, Android i Linux)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -4067,10 +4172,17 @@ private fun DownloadStatsSubScreen() {
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                Text(
+                    text = stringResource(
+                        R.string.stats_updates_linux_detail,
+                        numberFmt.format(s.linuxUpdateReleasesDownloads),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
                 s.versionComparisons.forEach { row ->
                     Text(
-                        text = "v${row.version} • Windows: ${numberFmt.format(row.windowsDownloads)} • Android: ${numberFmt.format(row.androidDownloads)} • Σ ${numberFmt.format(row.combinedDownloads)}",
+                        text = "v${row.version} • Windows: ${numberFmt.format(row.windowsDownloads)} (${row.windowsDate}) • Android: ${numberFmt.format(row.androidDownloads)} (${row.androidDate}) • Linux: ${numberFmt.format(row.linuxDownloads)} (${row.linuxDate}) • Σ ${numberFmt.format(row.combinedDownloads)}",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
                             .fillMaxWidth()

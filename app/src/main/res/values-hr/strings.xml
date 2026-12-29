@@ -651,7 +651,7 @@
     <string name="whats_new_state_collapsed">Sažeto</string>
     <string name="whats_new_action_expand">Proširi verziju %1$s</string>
     <string name="whats_new_action_collapse">Sažmi verziju %1$s</string>
-    <string name="whats_new_sec_shared">Zajedničke promjene (Windows i Android)</string>
+    <string name="whats_new_sec_shared">Zajedničke izmjene (sve platforme)</string>
     <string name="whats_new_sec_windows">Promjene za Windows (samo Windows)</string>
     <string name="whats_new_sec_android">Promjene za Android (samo Android)</string>
     <string name="update_status_error_detail">Provjera ažuriranja nije uspjela: %1$s</string>
@@ -661,9 +661,9 @@
     <string name="update_err_timeout">Isteklo je vrijeme za povezivanje s GitHub poslužiteljem za ažuriranja. Pokušajte ponovno ili upotrijebite izravnu poveznicu za preuzimanje u nastavku.</string>
     <string name="update_err_tls">Sigurna veza (HTTPS/TLS) s GitHubom nije uspjela. Provjerite datum, vrijeme ili mrežne postavke uređaja.</string>
     <string name="update_err_manifest_invalid">Podaci o ažuriranju koje je vratio poslužitelj nisu valjani. Pokušajte ponovno kasnije ili preuzmite ručno.</string>
-    <string name="update_direct_links_heading">Izravne poveznice za preuzimanje (ručno ažuriranje)</string>
-    <string name="update_direct_download_android">Preuzmi najnoviju verziju za Android</string>
-    <string name="update_direct_download_windows">Preuzmi najnoviju verziju za Windows</string>
+    <string name="update_direct_links_heading">Izravne poveznice za preuzimanje (Windows, Android i Linux)</string>
+    <string name="update_direct_download_android">Preuzmi za Android (APK)</string>
+    <string name="update_direct_download_windows">Preuzmi za Windows (Setup EXE / Portable ZIP)</string>
     <string name="action_share_station_title">Podijeli radijsku postaju</string>
     <string name="action_share_station_desc">Podijeli radijsku postaju %1$s</string>
     <string name="share_open_in_app_label">Otvori u aplikaciji Dare World Radio</string>
@@ -889,7 +889,7 @@
     <string name="stats_section_release_history">Potpuna povijest izdanja (sve verzije)</string>
     <string name="stats_total_windows_label">Ukupno preuzimanja za Windows</string>
     <string name="stats_total_android_label">Ukupno preuzimanja za Android</string>
-    <string name="stats_total_combined_label">Ukupno preuzimanja (obje platforme)</string>
+    <string name="stats_total_combined_label">Ukupno preuzimanja sve tri platforme (Windows, Android i Linux)</string>
     <string name="stats_win_setup_label">Preuzimanja instalacijskog programa (.exe)</string>
     <string name="stats_win_portable_label">Preuzimanja prijenosnog ZIP-a</string>
     <string name="stats_win_update_zip_label">Preuzimanja ZIP paketa za ažuriranje</string>
@@ -1332,4 +1332,18 @@
     <string name="set464_diag_logs_cleared">Obrisano je %1$d starih datoteka dnevnika.</string>
     <string name="set464_diag_shared">Dijagnostički izveštaj je spreman za deljenje.</string>
     <!-- End Version 4.6.4 -->
+    <string name="whats_new_filter_linux">Linux</string>
+    <string name="whats_new_platform_linux_only">Samo Linux</string>
+    <string name="whats_new_platform_all3">Windows, Android i Linux</string>
+    <string name="whats_new_sec_linux">Linux izmjene (Samo Linux)</string>
+    <string name="stats_section_linux">Linux statistika</string>
+    <string name="stats_total_linux_label">Ukupno preuzimanja Linux inačica</string>
+    <string name="stats_linux_deb_label">Preuzimanja Linux DEB paketa (.deb)</string>
+    <string name="stats_linux_appimage_label">Preuzimanja Linux AppImage paketa (.AppImage)</string>
+    <string name="stats_linux_portable_label">Preuzimanja Linux Portable arhiva (.tar.gz)</string>
+    <string name="stats_updates_linux_detail">Linux izdanja ažuriranja nakon prve inačice: %1$s</string>
+    <string name="stats_btn_copy_csv">Kopiraj CSV tablicu</string>
+    <string name="update_direct_download_linux">Preuzmi za Linux (.deb / AppImage / tar.gz)</string>
+    <string name="update_install_guides_heading">Postupci instalacije (Windows, Android i Linux)</string>
+    <string name="update_install_guides_body">Windows: Pokrenite Setup EXE (čuva postavke i omiljene) ili raspakirajte Portable ZIP i pokrenite Dare World Radio Portable.exe.\nAndroid: Preuzmite službeni APK i instalirajte ga izravno preko postojeće inačice.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.6-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.6-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.6-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.6-Portable-linux-x64.tar.gz i pokrenite ./dare-world-radio-linux.</string>
 </resources>

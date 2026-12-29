@@ -24,6 +24,9 @@ enum class ReleaseAssetKind {
     PORTABLE_ZIP,
     UPDATE_ZIP,
     ANDROID_APK,
+    LINUX_DEB,
+    LINUX_APPIMAGE,
+    LINUX_PORTABLE_TAR_GZ,
     AUXILIARY,
 }
 
@@ -38,6 +41,9 @@ data class ReleaseAssetDownloadInfo(
         ReleaseAssetKind.PORTABLE_ZIP -> "Portable ZIP"
         ReleaseAssetKind.UPDATE_ZIP -> "Update ZIP"
         ReleaseAssetKind.ANDROID_APK -> "Android APK"
+        ReleaseAssetKind.LINUX_DEB -> "Linux DEB (amd64)"
+        ReleaseAssetKind.LINUX_APPIMAGE -> "Linux AppImage (x86_64)"
+        ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ -> "Linux Portable tar.gz"
         ReleaseAssetKind.AUXILIARY -> "Ostalo"
     }
 }
@@ -54,6 +60,9 @@ data class ReleaseDownloadInfo(
     val apkDownloads: Long,
     val totalPackageDownloads: Long,
     val assets: List<ReleaseAssetDownloadInfo>,
+    val linuxDebDownloads: Long = 0L,
+    val linuxAppImageDownloads: Long = 0L,
+    val linuxPortableDownloads: Long = 0L,
 ) {
     fun publishedDateDisplay(): String = runCatching {
         if (publishedAtUtc.isBlank()) return "—"
@@ -79,8 +88,10 @@ data class VersionPlatformComparisonRow(
     val androidDownloads: Long,
     val windowsDate: String,
     val androidDate: String,
+    val linuxDownloads: Long = 0L,
+    val linuxDate: String = "—",
 ) {
-    val combinedDownloads: Long get() = windowsDownloads + androidDownloads
+    val combinedDownloads: Long get() = windowsDownloads + androidDownloads + linuxDownloads
 }
 
 data class DownloadStatisticsSnapshot(
@@ -102,6 +113,18 @@ data class DownloadStatisticsSnapshot(
     val androidReleases: List<ReleaseDownloadInfo>,
     val allReleasesHistory: List<ReleaseDownloadInfo>,
     val versionComparisons: List<VersionPlatformComparisonRow>,
+    val schemaVersion: Int = 2,
+    val latestWindowsDate: String = "—",
+    val latestAndroidDate: String = "—",
+    val totalLinuxDownloads: Long = 0L,
+    val linuxDebDownloads: Long = 0L,
+    val linuxAppImageDownloads: Long = 0L,
+    val linuxPortableDownloads: Long = 0L,
+    val linuxUpdateReleasesDownloads: Long = 0L,
+    val latestLinuxVersion: String = BuildConfig.VERSION_NAME,
+    val latestLinuxDate: String = "—",
+    val latestLinuxDownloads: Long = 0L,
+    val linuxReleases: List<ReleaseDownloadInfo> = emptyList(),
 )
 
 data class DownloadStatsLoadResult(
@@ -125,10 +148,14 @@ class GitHubDownloadStatsRepository(
     fun loadCachedSnapshot(): DownloadStatisticsSnapshot? = runCatching {
         if (!cacheFile.exists()) return null
         val raw = cacheFile.readText(Charsets.UTF_8)
-        deserializeSnapshot(raw)
+        val snap = deserializeSnapshot(raw)
+        if (snap.schemaVersion >= 2) snap else null
     }.getOrNull()
 
-    suspend fun loadStatistics(forceRefresh: Boolean = false): DownloadStatsLoadResult =
+    suspend fun loadStatistics(
+        forceRefresh: Boolean = false,
+        includePrereleases: Boolean = false,
+    ): DownloadStatsLoadResult =
         withContext(Dispatchers.IO) {
             val cached = loadCachedSnapshot()
             val nowMs = System.currentTimeMillis()
@@ -141,9 +168,10 @@ class GitHubDownloadStatsRepository(
             }
 
             runCatching {
-                val winReleases = fetchAllPlatformReleases(WINDOWS_API_TEMPLATE, "Windows")
-                val andReleases = fetchAllPlatformReleases(ANDROID_API_TEMPLATE, "Android")
-                val snapshot = buildSnapshot(winReleases, andReleases, nowMs)
+                val winReleases = fetchAllPlatformReleases(WINDOWS_API_TEMPLATE, "Windows", includePrereleases)
+                val andReleases = fetchAllPlatformReleases(ANDROID_API_TEMPLATE, "Android", includePrereleases)
+                val linReleases = fetchAllPlatformReleases(LINUX_API_TEMPLATE, "Linux", includePrereleases)
+                val snapshot = buildSnapshot(winReleases, andReleases, linReleases, nowMs)
                 runCatching { cacheFile.writeText(serializeSnapshot(snapshot), Charsets.UTF_8) }
                 DownloadStatsLoadResult(
                     snapshot = snapshot,
@@ -160,7 +188,11 @@ class GitHubDownloadStatsRepository(
             }
         }
 
-    private fun fetchAllPlatformReleases(urlTemplate: String, platform: String): List<ReleaseDownloadInfo> {
+    private fun fetchAllPlatformReleases(
+        urlTemplate: String,
+        platform: String,
+        includePrereleases: Boolean,
+    ): List<ReleaseDownloadInfo> {
         val all = mutableListOf<ReleaseDownloadInfo>()
         for (page in 1..15) {
             val url = String.format(Locale.ROOT, urlTemplate, page)
@@ -177,7 +209,7 @@ class GitHubDownloadStatsRepository(
                 }
                 val json = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val rawArr = JSONArray(json)
-                all.addAll(parseReleasesPageJson(json, platform))
+                all.addAll(parseReleasesPageJson(json, platform, includePrereleases))
                 if (rawArr.length() < 100) break
             } finally {
                 conn.disconnect()
@@ -191,6 +223,8 @@ class GitHubDownloadStatsRepository(
             "https://api.github.com/repos/daretadija-code/dare-world-radio/releases?per_page=100&page=%d"
         const val ANDROID_API_TEMPLATE =
             "https://api.github.com/repos/daretadija-code/dare-world-radio-android/releases?per_page=100&page=%d"
+        const val LINUX_API_TEMPLATE =
+            "https://api.github.com/repos/daretadija-code/dare-world-radio-linux/releases?per_page=100&page=%d"
         const val CACHE_TTL_MS = 6L * 60L * 60L * 1000L
 
         fun normalizeVersionTag(tag: String): String {
@@ -209,8 +243,22 @@ class GitHubDownloadStatsRepository(
 
         fun classifyAsset(fileName: String, platform: String): ReleaseAssetKind {
             val lower = fileName.trim().lowercase(Locale.ROOT)
+            if (lower.isEmpty()) return ReleaseAssetKind.AUXILIARY
+            if (lower.endsWith(".json") || lower.endsWith(".txt") || lower.contains("sha256") ||
+                lower.contains("catalog") || lower.endsWith(".sig") || lower.endsWith(".asc")
+            ) {
+                return ReleaseAssetKind.AUXILIARY
+            }
             if (platform.equals("Android", ignoreCase = true) && lower.endsWith(".apk")) {
                 return ReleaseAssetKind.ANDROID_APK
+            }
+            if (platform.equals("Linux", ignoreCase = true)) {
+                if (lower.endsWith(".deb")) return ReleaseAssetKind.LINUX_DEB
+                if (lower.endsWith(".appimage")) return ReleaseAssetKind.LINUX_APPIMAGE
+                if (lower.endsWith(".tar.gz") || lower.endsWith(".tgz")) {
+                    return ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ
+                }
+                return ReleaseAssetKind.AUXILIARY
             }
             if (platform.equals("Windows", ignoreCase = true)) {
                 if (lower.endsWith(".exe")) return ReleaseAssetKind.SETUP_EXE
@@ -225,17 +273,22 @@ class GitHubDownloadStatsRepository(
             return ReleaseAssetKind.AUXILIARY
         }
 
-        fun parseReleasesPageJson(json: String, platform: String): List<ReleaseDownloadInfo> {
+        fun parseReleasesPageJson(
+            json: String,
+            platform: String,
+            includePrereleases: Boolean = true,
+        ): List<ReleaseDownloadInfo> {
             val arr = JSONArray(json)
             val result = mutableListOf<ReleaseDownloadInfo>()
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
                 if (obj.optBoolean("draft", false)) continue
+                val isPrerelease = obj.optBoolean("prerelease", false)
+                if (isPrerelease && !includePrereleases) continue
                 val tag = obj.optString("tag_name", "").trim()
                 val version = normalizeVersionTag(tag)
                 if (version.isEmpty()) continue
 
-                val isPrerelease = obj.optBoolean("prerelease", false)
                 val publishedAt = obj.optString("published_at", "").trim()
                 val assetsArr = obj.optJSONArray("assets") ?: JSONArray()
 
@@ -243,6 +296,9 @@ class GitHubDownloadStatsRepository(
                 var portableDl = 0L
                 var updateZipDl = 0L
                 var apkDl = 0L
+                var linDebDl = 0L
+                var linAppImgDl = 0L
+                var linPortDl = 0L
                 var totalPkgDl = 0L
                 val assets = mutableListOf<ReleaseAssetDownloadInfo>()
 
@@ -258,6 +314,9 @@ class GitHubDownloadStatsRepository(
                         ReleaseAssetKind.PORTABLE_ZIP -> { portableDl += count; totalPkgDl += count }
                         ReleaseAssetKind.UPDATE_ZIP -> { updateZipDl += count; totalPkgDl += count }
                         ReleaseAssetKind.ANDROID_APK -> { apkDl += count; totalPkgDl += count }
+                        ReleaseAssetKind.LINUX_DEB -> { linDebDl += count; totalPkgDl += count }
+                        ReleaseAssetKind.LINUX_APPIMAGE -> { linAppImgDl += count; totalPkgDl += count }
+                        ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ -> { linPortDl += count; totalPkgDl += count }
                         ReleaseAssetKind.AUXILIARY -> Unit
                     }
                 }
@@ -275,6 +334,9 @@ class GitHubDownloadStatsRepository(
                         apkDownloads = apkDl,
                         totalPackageDownloads = totalPkgDl,
                         assets = assets,
+                        linuxDebDownloads = linDebDl,
+                        linuxAppImageDownloads = linAppImgDl,
+                        linuxPortableDownloads = linPortDl,
                     )
                 )
             }
@@ -285,6 +347,14 @@ class GitHubDownloadStatsRepository(
             windowsReleases: List<ReleaseDownloadInfo>,
             androidReleases: List<ReleaseDownloadInfo>,
             fetchedAtEpochMs: Long,
+        ): DownloadStatisticsSnapshot =
+            buildSnapshot(windowsReleases, androidReleases, emptyList(), fetchedAtEpochMs)
+
+        fun buildSnapshot(
+            windowsReleases: List<ReleaseDownloadInfo>,
+            androidReleases: List<ReleaseDownloadInfo>,
+            linuxReleases: List<ReleaseDownloadInfo>,
+            fetchedAtEpochMs: Long,
         ): DownloadStatisticsSnapshot {
             val versionComparator = compareByDescending<ReleaseDownloadInfo> {
                 val t = parseVersionTuple(it.version)
@@ -293,6 +363,7 @@ class GitHubDownloadStatsRepository(
 
             val winSorted = windowsReleases.sortedWith(versionComparator)
             val andSorted = androidReleases.sortedWith(versionComparator)
+            val linSorted = linuxReleases.sortedWith(versionComparator)
 
             val winTotal = winSorted.sumOf { it.totalPackageDownloads }
             val winSetup = winSorted.sumOf { it.setupDownloads }
@@ -308,28 +379,41 @@ class GitHubDownloadStatsRepository(
                 andSorted.dropLast(1).sumOf { it.totalPackageDownloads }
             } else 0L
 
+            val linTotal = linSorted.sumOf { it.totalPackageDownloads }
+            val linDeb = linSorted.sumOf { it.linuxDebDownloads }
+            val linAppImg = linSorted.sumOf { it.linuxAppImageDownloads }
+            val linPort = linSorted.sumOf { it.linuxPortableDownloads }
+            val linUpdateReleases = if (linSorted.size > 1) {
+                linSorted.dropLast(1).sumOf { it.totalPackageDownloads }
+            } else 0L
+
             val latestWin = winSorted.firstOrNull()
             val latestAnd = andSorted.firstOrNull()
+            val latestLin = linSorted.firstOrNull()
 
-            val allHistory = (winSorted + andSorted).sortedWith(
+            val allHistory = (winSorted + andSorted + linSorted).sortedWith(
                 versionComparator.thenBy { it.platform }
             )
 
             val winByVer = winSorted.associateBy { it.version.lowercase(Locale.ROOT) }
             val andByVer = andSorted.associateBy { it.version.lowercase(Locale.ROOT) }
-            val allVersionKeys = (winByVer.keys + andByVer.keys).distinct().sortedByDescending { ver ->
+            val linByVer = linSorted.associateBy { it.version.lowercase(Locale.ROOT) }
+            val allVersionKeys = (winByVer.keys + andByVer.keys + linByVer.keys).distinct().sortedByDescending { ver ->
                 val t = parseVersionTuple(ver)
                 t.first * 1_000_000L + t.second * 1_000L + t.third
             }
             val comparisons = allVersionKeys.map { vk ->
                 val wr = winByVer[vk]
                 val ar = andByVer[vk]
+                val lr = linByVer[vk]
                 VersionPlatformComparisonRow(
-                    version = wr?.version ?: ar?.version ?: vk,
+                    version = wr?.version ?: ar?.version ?: lr?.version ?: vk,
                     windowsDownloads = wr?.totalPackageDownloads ?: 0L,
                     androidDownloads = ar?.totalPackageDownloads ?: 0L,
                     windowsDate = wr?.publishedDateDisplay() ?: "—",
                     androidDate = ar?.publishedDateDisplay() ?: "—",
+                    linuxDownloads = lr?.totalPackageDownloads ?: 0L,
+                    linuxDate = lr?.publishedDateDisplay() ?: "—",
                 )
             }
 
@@ -347,11 +431,23 @@ class GitHubDownloadStatsRepository(
                 androidUpdateReleasesDownloads = andUpdateReleases,
                 latestAndroidVersion = latestAnd?.version ?: BuildConfig.VERSION_NAME,
                 latestAndroidDownloads = latestAnd?.totalPackageDownloads ?: 0L,
-                totalCombinedDownloads = winTotal + andTotal,
+                totalCombinedDownloads = winTotal + andTotal + linTotal,
                 windowsReleases = winSorted,
                 androidReleases = andSorted,
                 allReleasesHistory = allHistory,
                 versionComparisons = comparisons,
+                schemaVersion = 2,
+                latestWindowsDate = latestWin?.publishedDateDisplay() ?: "—",
+                latestAndroidDate = latestAnd?.publishedDateDisplay() ?: "—",
+                totalLinuxDownloads = linTotal,
+                linuxDebDownloads = linDeb,
+                linuxAppImageDownloads = linAppImg,
+                linuxPortableDownloads = linPort,
+                linuxUpdateReleasesDownloads = linUpdateReleases,
+                latestLinuxVersion = latestLin?.version ?: BuildConfig.VERSION_NAME,
+                latestLinuxDate = latestLin?.publishedDateDisplay() ?: "—",
+                latestLinuxDownloads = latestLin?.totalPackageDownloads ?: 0L,
+                linuxReleases = linSorted,
             )
         }
 
@@ -366,6 +462,9 @@ class GitHubDownloadStatsRepository(
                 put("portableDownloads", r.portableDownloads)
                 put("updateZipDownloads", r.updateZipDownloads)
                 put("apkDownloads", r.apkDownloads)
+                put("linuxDebDownloads", r.linuxDebDownloads)
+                put("linuxAppImageDownloads", r.linuxAppImageDownloads)
+                put("linuxPortableDownloads", r.linuxPortableDownloads)
                 put("totalPackageDownloads", r.totalPackageDownloads)
                 put("assets", JSONArray().apply {
                     r.assets.forEach { a ->
@@ -380,9 +479,11 @@ class GitHubDownloadStatsRepository(
             }
 
             return JSONObject().apply {
+                put("schemaVersion", s.schemaVersion)
                 put("fetchedAtEpochMs", s.fetchedAtEpochMs)
                 put("windowsReleases", JSONArray().apply { s.windowsReleases.forEach { put(relToJson(it)) } })
                 put("androidReleases", JSONArray().apply { s.androidReleases.forEach { put(relToJson(it)) } })
+                put("linuxReleases", JSONArray().apply { s.linuxReleases.forEach { put(relToJson(it)) } })
             }.toString()
         }
 
@@ -418,16 +519,21 @@ class GitHubDownloadStatsRepository(
                             apkDownloads = o.optLong("apkDownloads", 0L),
                             totalPackageDownloads = o.optLong("totalPackageDownloads", 0L),
                             assets = assets,
+                            linuxDebDownloads = o.optLong("linuxDebDownloads", 0L),
+                            linuxAppImageDownloads = o.optLong("linuxAppImageDownloads", 0L),
+                            linuxPortableDownloads = o.optLong("linuxPortableDownloads", 0L),
                         )
                     )
                 }
             }
 
             val root = JSONObject(json)
+            val schemaVer = root.optInt("schemaVersion", 1)
             val fetchedAt = root.optLong("fetchedAtEpochMs", 0L)
             val win = parseArr(root.optJSONArray("windowsReleases") ?: JSONArray())
             val and = parseArr(root.optJSONArray("androidReleases") ?: JSONArray())
-            return buildSnapshot(win, and, fetchedAt)
+            val lin = parseArr(root.optJSONArray("linuxReleases") ?: JSONArray())
+            return buildSnapshot(win, and, lin, fetchedAt).copy(schemaVersion = schemaVer)
         }
     }
 }

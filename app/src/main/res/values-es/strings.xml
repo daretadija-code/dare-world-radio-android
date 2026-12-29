@@ -661,7 +661,7 @@
     <string name="update_err_timeout">Se agotó el tiempo de conexión con el servidor de actualizaciones de GitHub. Inténtalo de nuevo o usa el enlace de descarga directa de abajo.</string>
     <string name="update_err_tls">Error en la conexión segura (HTTPS/TLS) con GitHub. Comprueba la fecha, la hora o los ajustes de red de tu dispositivo.</string>
     <string name="update_err_manifest_invalid">Los metadatos de actualización devueltos por el servidor no son válidos. Inténtalo más tarde o descarga la actualización manualmente.</string>
-    <string name="update_direct_links_heading">Enlaces de descarga directa (actualización manual)</string>
+    <string name="update_direct_links_heading">Direct Manual Download Links (Windows, Android &amp; Linux)</string>
     <string name="update_direct_download_android">Descargar la última versión para Android</string>
     <string name="update_direct_download_windows">Descargar la última versión para Windows</string>
     <string name="action_share_station_title">Compartir emisora de radio</string>
@@ -889,7 +889,7 @@
     <string name="stats_section_release_history">Historial completo de versiones (todas las versiones)</string>
     <string name="stats_total_windows_label">Total de descargas de Windows</string>
     <string name="stats_total_android_label">Total de descargas de Android</string>
-    <string name="stats_total_combined_label">Total de descargas (ambas plataformas)</string>
+    <string name="stats_total_combined_label">Total Combined Downloads (Windows, Android &amp; Linux)</string>
     <string name="stats_win_setup_label">Descargas del instalador (.exe)</string>
     <string name="stats_win_portable_label">Descargas del ZIP portátil</string>
     <string name="stats_win_update_zip_label">Descargas del paquete ZIP de actualización</string>
@@ -1332,4 +1332,18 @@
     <string name="set464_diag_logs_cleared">Removed %1$d old log file(s).</string>
     <string name="set464_diag_shared">Diagnostic report ready to share.</string>
     <!-- End Version 4.6.4 -->
+    <string name="whats_new_filter_linux">Linux</string>
+    <string name="whats_new_platform_linux_only">Linux Only</string>
+    <string name="whats_new_platform_all3">Windows, Android &amp; Linux</string>
+    <string name="whats_new_sec_linux">Linux Changes (Linux Only)</string>
+    <string name="stats_section_linux">Linux Statistics</string>
+    <string name="stats_total_linux_label">Total Linux Downloads</string>
+    <string name="stats_linux_deb_label">Linux DEB Downloads (.deb)</string>
+    <string name="stats_linux_appimage_label">Linux AppImage Downloads (.AppImage)</string>
+    <string name="stats_linux_portable_label">Linux Portable Downloads (.tar.gz)</string>
+    <string name="stats_updates_linux_detail">Linux update releases after the initial release: %1$s</string>
+    <string name="stats_btn_copy_csv">Copy CSV Table</string>
+    <string name="update_direct_download_linux">Download Latest for Linux (.deb / AppImage / tar.gz)</string>
+    <string name="update_install_guides_heading">Installation Procedures (Windows, Android &amp; Linux)</string>
+    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.6-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.6-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.6-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.6-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
 </resources>

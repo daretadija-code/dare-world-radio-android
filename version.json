@@ -1,11 +1,12 @@
 {
-  "version": "4.6.5",
-  "assemblyVersion": "4.6.5.0",
-  "androidVersionCode": 40605,
-  "releaseDate": "2026-12-28",
-  "releaseTag": "v4.6.5",
+  "version": "4.6.6",
+  "assemblyVersion": "4.6.6.0",
+  "androidVersionCode": 40606,
+  "releaseDate": "2026-12-29",
+  "releaseTag": "v4.6.6",
   "unifiedReleaseRepo": "daretadija-code/dare-world-radio",
   "androidRepo": "daretadija-code/dare-world-radio-android",
+  "linuxRepo": "daretadija-code/dare-world-radio-linux",
   "minAndroidSdk": 26,
   "targetAndroidSdk": 35,
   "androidApplicationId": "com.dareworldradio.android"

@@ -325,7 +325,7 @@ fun SettingsV464TabExpansion(
                         openUrl("https://github.com/daretadija-code/dare-world-radio-android/releases")
                     }
                     V464ActionButton("v464_DOWNLOAD_STATS_opt5", stringResource(R.string.set464_stats_btn_copy)) {
-                        val txt = "Dare World Radio ${BuildConfig.VERSION_NAME}\nWindows: https://github.com/daretadija-code/dare-world-radio/releases\nAndroid: https://github.com/daretadija-code/dare-world-radio-android/releases"
+                        val txt = "Dare World Radio ${BuildConfig.VERSION_NAME}\nWindows: https://github.com/daretadija-code/dare-world-radio/releases\nAndroid: https://github.com/daretadija-code/dare-world-radio-android/releases\nLinux: https://github.com/daretadija-code/dare-world-radio-linux/releases"
                         copyText("DWRStats", txt, context.getString(R.string.set464_stats_copied))
                     }
                 }
@@ -334,7 +334,7 @@ fun SettingsV464TabExpansion(
                     V464ActionButton("v464_COMMUNITY_opt1", stringResource(R.string.set464_comm_btn_website)) { openUrl("https://dareworld0.wordpress.com") }
                     V464ActionButton("v464_COMMUNITY_opt2", stringResource(R.string.set464_comm_btn_issues)) { openUrl("https://github.com/daretadija-code/dare-world-radio-android/issues") }
                     V464ActionButton("v464_COMMUNITY_opt3", stringResource(R.string.set464_comm_btn_share)) {
-                        val msg = "Dare World Radio ${BuildConfig.VERSION_NAME} (Windows & Android) — Darko Tadić\nWindows: https://github.com/daretadija-code/dare-world-radio/releases/latest\nAndroid: https://github.com/daretadija-code/dare-world-radio-android/releases/latest"
+                        val msg = "Dare World Radio ${BuildConfig.VERSION_NAME} (Windows, Android & Linux) — Darko Tadić\nWindows: https://github.com/daretadija-code/dare-world-radio/releases/latest\nAndroid: https://github.com/daretadija-code/dare-world-radio-android/releases/latest\nLinux: https://github.com/daretadija-code/dare-world-radio-linux/releases/latest"
                         copyText("DWRShare", msg, context.getString(R.string.set464_comm_share_copied))
                     }
                     V464ActionButton("v464_COMMUNITY_opt4", stringResource(R.string.set464_comm_btn_privacy)) { openUrl("https://github.com/daretadija-code/dare-world-radio-privacy") }

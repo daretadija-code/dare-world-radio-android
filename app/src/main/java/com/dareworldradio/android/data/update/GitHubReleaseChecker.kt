@@ -307,10 +307,13 @@ class GitHubReleaseChecker(
         const val REPOSITORY_OWNER = "daretadija-code"
         const val UNIFIED_REPOSITORY_NAME = "dare-world-radio"
         const val REPOSITORY_NAME = "dare-world-radio-android"
+        const val LINUX_REPOSITORY_NAME = "dare-world-radio-linux"
         const val ANDROID_LATEST_DOWNLOAD_URL =
             "https://github.com/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases/latest"
         const val WINDOWS_LATEST_DOWNLOAD_URL =
             "https://github.com/$REPOSITORY_OWNER/$UNIFIED_REPOSITORY_NAME/releases/latest"
+        const val LINUX_LATEST_DOWNLOAD_URL =
+            "https://github.com/$REPOSITORY_OWNER/$LINUX_REPOSITORY_NAME/releases/latest"
         const val OFFICIAL_RELEASES_API_URL =
             "https://api.github.com/repos/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases?per_page=15"
         const val FALLBACK_UNIFIED_RELEASES_API_URL =

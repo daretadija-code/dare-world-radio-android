@@ -75,6 +75,7 @@ fun AppUpdateDialog(
     val formattedSize = formatBytesHuman(release.apkSizeBytes)
     val androidDirectUrl = release.apkDownloadUrl.ifBlank { GitHubReleaseChecker.ANDROID_LATEST_DOWNLOAD_URL }
     val windowsDirectUrl = GitHubReleaseChecker.WINDOWS_LATEST_DOWNLOAD_URL
+    val linuxDirectUrl = GitHubReleaseChecker.LINUX_LATEST_DOWNLOAD_URL
     val openExternalUrl: (String) -> Unit = { url ->
         runCatching {
             context.startActivity(
@@ -305,6 +306,26 @@ fun AppUpdateDialog(
                 }
                 Text(
                     text = windowsDirectUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = { openExternalUrl(linuxDirectUrl) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("update_direct_link_linux_btn")
+                        .accessibleFocusRing(),
+                ) {
+                    Text(stringResource(R.string.update_direct_download_linux))
+                }
+                Text(
+                    text = linuxDirectUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.update_install_guides_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -12,6 +12,7 @@ enum class VersionPlatformFilter {
     ALL,
     WINDOWS,
     ANDROID,
+    LINUX,
     SHARED,
 }
 
@@ -127,9 +128,10 @@ object VersionHistoryRepository {
         for (rel in releases) {
             val filteredEntries = when (filter) {
                 VersionPlatformFilter.ALL -> rel.entries
-                VersionPlatformFilter.WINDOWS -> rel.entries.filter { it.platform == "both" || it.platform == "windows" }
-                VersionPlatformFilter.ANDROID -> rel.entries.filter { it.platform == "both" || it.platform == "android" }
-                VersionPlatformFilter.SHARED -> rel.entries.filter { it.platform == "both" }
+                VersionPlatformFilter.WINDOWS -> rel.entries.filter { it.platform == "both" || it.platform == "all" || it.platform == "windows" }
+                VersionPlatformFilter.ANDROID -> rel.entries.filter { it.platform == "both" || it.platform == "all" || it.platform == "android" }
+                VersionPlatformFilter.LINUX -> rel.entries.filter { it.platform == "all" || it.platform == "linux" }
+                VersionPlatformFilter.SHARED -> rel.entries.filter { it.platform == "both" || it.platform == "all" }
             }
             if (filteredEntries.isNotEmpty() || matchesPlatform(rel, filter)) {
                 result.add(rel to filteredEntries)
@@ -142,8 +144,8 @@ object VersionHistoryRepository {
         VersionPlatformFilter.ALL -> true
         VersionPlatformFilter.WINDOWS -> rel.platforms.any { it.equals("windows", ignoreCase = true) }
         VersionPlatformFilter.ANDROID -> rel.platforms.any { it.equals("android", ignoreCase = true) }
-        VersionPlatformFilter.SHARED -> rel.platforms.any { it.equals("windows", ignoreCase = true) } &&
-            rel.platforms.any { it.equals("android", ignoreCase = true) }
+        VersionPlatformFilter.LINUX -> rel.platforms.any { it.equals("linux", ignoreCase = true) }
+        VersionPlatformFilter.SHARED -> rel.platforms.size >= 2
     }
 
     private fun readStringMap(obj: JSONObject?, excludeKeys: Set<String> = emptySet()): Map<String, String> {
@@ -186,6 +188,8 @@ object VersionHistoryRepository {
         val platformBoth: String,
         val platformWindows: String,
         val platformAndroid: String,
+        val platformLinux: String = "Linux",
+        val platformAll3: String = "Windows, Android & Linux",
     )
 
     fun normalizeToFourSectionBucket(category: String): String = when (category.trim().lowercase()) {
@@ -205,6 +209,8 @@ object VersionHistoryRepository {
     private fun platformBadge(platform: String, labels: CopyLabels): String = when (platform.trim().lowercase()) {
         "windows" -> labels.platformWindows
         "android" -> labels.platformAndroid
+        "linux" -> labels.platformLinux
+        "all" -> labels.platformAll3
         else -> labels.platformBoth
     }
 

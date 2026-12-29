@@ -625,7 +625,7 @@
 
     <!-- v3.3.0 What's New / Version History -->
     <string name="settings_cat_whats_new">Шта је ново и измењено</string>
-    <string name="settings_cat_whats_new_sub">Комплетан преглед свих верзија за Windows и Android (v%1$s)</string>
+    <string name="settings_cat_whats_new_sub">Комплетан преглед свих верзија за Windows, Android и Linux (v%1$s)</string>
     <string name="whats_new_home_banner_title">Шта је ново и измењено — v%1$s (%2$s)</string>
     <string name="whats_new_badge_latest">Најновија верзија</string>
     <string name="whats_new_filter_label">Приказ измена по платформи:</string>
@@ -651,7 +651,7 @@
     <string name="whats_new_state_collapsed">Скупљено</string>
     <string name="whats_new_action_expand">Прошири верзију %1$s</string>
     <string name="whats_new_action_collapse">Скупи верзију %1$s</string>
-    <string name="whats_new_sec_shared">Заједничке измене (Windows и Android)</string>
+    <string name="whats_new_sec_shared">Заједничке измене (све платформе)</string>
     <string name="whats_new_sec_windows">Windows измене (Само Windows)</string>
     <string name="whats_new_sec_android">Android измене (Само Android)</string>
     <string name="update_status_error_detail">Провера ажурирања није успела: %1$s</string>
@@ -661,9 +661,9 @@
     <string name="update_err_timeout">Веза са GitHub сервером за ажурирање је истекла. Покушајте поново или користите директан линк за преузимање испод.</string>
     <string name="update_err_tls">Безбедносна (HTTPS/TLS) грешка при повезивању са GitHub-ом. Проверите датум, време и мрежне поставке на уређају.</string>
     <string name="update_err_manifest_invalid">Подаци о новој верзији на серверу нису исправни. Покушајте поново касније или преузмите ручно.</string>
-    <string name="update_direct_links_heading">Директни линкови за преузимање (ручно ажурирање)</string>
-    <string name="update_direct_download_android">Преузми најновију верзију за Android</string>
-    <string name="update_direct_download_windows">Преузми најновију верзију за Windows</string>
+    <string name="update_direct_links_heading">Директни линкови за преузимање (Windows, Android и Linux)</string>
+    <string name="update_direct_download_android">Преузми за Android (APK)</string>
+    <string name="update_direct_download_windows">Преузми за Windows (Setup EXE / Portable ZIP)</string>
     <string name="action_share_station_title">Подели радио-станицу</string>
     <string name="action_share_station_desc">Подели радио-станицу %1$s</string>
     <string name="share_open_in_app_label">Отвори у Dare World Radio</string>
@@ -871,7 +871,7 @@
     <string name="import_preview_summary">Формат: %1$s • Спремно за увоз: %2$d • Прескочено дупликата: %3$d</string>
     <string name="import_preview_confirm_btn">Увези изабране (%1$d)</string>
     <string name="settings_cat_download_stats">Статистика преузимања и ажурирања</string>
-    <string name="settings_cat_download_stats_sub">GitHub преузимања за Windows и Android, историја свих издања</string>
+    <string name="settings_cat_download_stats_sub">GitHub преузимања за Windows, Android и Linux, историја свих издања</string>
     <string name="stats_btn_refresh">Освежи статистику</string>
     <string name="stats_btn_copy_summary">Копирај сажетак</string>
     <string name="stats_copied_summary">Сажетак статистике је копиран у оставу.</string>
@@ -889,7 +889,7 @@
     <string name="stats_section_release_history">Комплетна историја свих издања</string>
     <string name="stats_total_windows_label">Укупно преузимања Windows верзија</string>
     <string name="stats_total_android_label">Укупно преузимања Android верзија</string>
-    <string name="stats_total_combined_label">Укупно преузимања обе платформе</string>
+    <string name="stats_total_combined_label">Укупно преузимања све три платформе (Windows, Android и Linux)</string>
     <string name="stats_win_setup_label">Преузимања Setup верзија (.exe)</string>
     <string name="stats_win_portable_label">Преузимања Portable ZIP верзија</string>
     <string name="stats_win_update_zip_label">Преузимања Update ZIP пакета</string>
@@ -898,7 +898,7 @@
     <string name="stats_updates_windows_detail">Windows Update ZIP пакети: %1$s • Издања ажурирања након прве верзије: %2$s</string>
     <string name="stats_updates_android_detail">Android издања ажурирања након прве објављене верзије: %1$s</string>
     <string name="stats_accuracy_heading">Тачност и тумачење статистике</string>
-    <string name="stats_accuracy_disclaimer">Важно: GitHub броји преузимања датотека издања (.exe, Portable/Update .zip, .apk), али не може поуздано утврдити број јединствених корисника, активних инсталација нити стварно потврђених ажурирања на уређајима. За број стварних ажурирања потребан је посебан, транспарентан систем анонимне телеметрије.</string>
+    <string name="stats_accuracy_disclaimer">Важно: GitHub броји преузимања датотека издања (.exe, Portable/Update .zip, .apk, .deb, .AppImage, .tar.gz), али не може поуздано утврдити број јединствених корисника, активних инсталација нити стварно потврђених ажурирања. Помоћне датотеке за проверу ажурирања искључене су из бројача.</string>
     <string name="now_playing_audio_quality_label">Квалитет звука: %1$s</string>
     <string name="now_playing_backup_stream_slot">Резервни стрим %1$d</string>
     <string name="topbar_recordings_section">Снимци</string>
@@ -1332,4 +1332,18 @@
     <string name="set464_diag_logs_cleared">Обрисано је %1$d старих датотека дневника.</string>
     <string name="set464_diag_shared">Дијагностички извештај је спреман за дељење.</string>
     <!-- End Version 4.6.4 -->
+    <string name="whats_new_filter_linux">Linux</string>
+    <string name="whats_new_platform_linux_only">Само Linux</string>
+    <string name="whats_new_platform_all3">Windows, Android и Linux</string>
+    <string name="whats_new_sec_linux">Linux измене (Само Linux)</string>
+    <string name="stats_section_linux">Linux статистика</string>
+    <string name="stats_total_linux_label">Укупно преузимања Linux верзија</string>
+    <string name="stats_linux_deb_label">Преузимања Linux DEB пакета (.deb)</string>
+    <string name="stats_linux_appimage_label">Преузимања Linux AppImage пакета (.AppImage)</string>
+    <string name="stats_linux_portable_label">Преузимања Linux Portable архива (.tar.gz)</string>
+    <string name="stats_updates_linux_detail">Linux издања ажурирања након прве објављене верзије: %1$s</string>
+    <string name="stats_btn_copy_csv">Копирај CSV табелу</string>
+    <string name="update_direct_download_linux">Преузми за Linux (.deb / AppImage / tar.gz)</string>
+    <string name="update_install_guides_heading">Инсталациони поступци (Windows, Android и Linux)</string>
+    <string name="update_install_guides_body">Windows: Покрените Setup EXE (чува подешавања и омиљене) или распакујте Portable ZIP и покрените Dare World Radio Portable.exe.\nAndroid: Преузмите званични APK и инсталирајте га директно преко постојеће верзије без губитка података.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.6-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.6-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.6-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.6-Portable-linux-x64.tar.gz и покрените ./dare-world-radio-linux.</string>
 </resources>

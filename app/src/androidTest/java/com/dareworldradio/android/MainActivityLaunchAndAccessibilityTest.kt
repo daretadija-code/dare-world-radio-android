@@ -492,6 +492,8 @@ class MainActivityLaunchAndAccessibilityTest {
             composeRule.onNodeWithTag("action_check_app_updates").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("settings_direct_download_android").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("settings_direct_download_windows").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_direct_download_linux").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_install_guides_body").performScrollTo().assertIsDisplayed()
 
             autoUpdateSwitch.performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 5_000L) {
@@ -646,10 +648,11 @@ class MainActivityLaunchAndAccessibilityTest {
         )
         winChip.performClick()
         composeRule.onNodeWithTag("whats_new_filter_android").performClick()
+        composeRule.onNodeWithTag("whats_new_filter_linux").performClick()
         composeRule.onNodeWithTag("whats_new_filter_all").performClick()
 
-        // 3. Verify latest release (4.6.5) is EXPANDED by default with TalkBack stateDescription
-        val latestHeader = composeRule.onNodeWithTag("whats_new_header_4.6.5")
+        // 3. Verify latest release (4.6.6) is EXPANDED by default with TalkBack stateDescription
+        val latestHeader = composeRule.onNodeWithTag("whats_new_header_4.6.6")
         latestHeader.performScrollTo().assertIsDisplayed()
         assertTrue(
             "Version header must expose TalkBack stateDescription (Expanded/Collapsed)",
@@ -659,7 +662,7 @@ class MainActivityLaunchAndAccessibilityTest {
             "Version header must NOT duplicate text with redundant contentDescription",
             latestHeader.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription),
         )
-        composeRule.onNodeWithTag("whats_new_body_4.6.5").assertExists()
+        composeRule.onNodeWithTag("whats_new_body_4.6.6").assertExists()
 
         // 3b. Verify 3.7.0 Copy buttons ("Kopiraj šta je novo" & "Kopiraj istoriju svih verzija") are visible & clickable
         composeRule.onNodeWithTag("whats_new_copy_current_btn").performScrollTo().assertIsDisplayed().performClick()

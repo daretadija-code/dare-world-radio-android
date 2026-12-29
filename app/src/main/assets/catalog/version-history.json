@@ -1,22 +1,78 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-28T15:35:00Z",
-    "latestVersion":  "4.6.5",
+    "updatedAtUtc":  "2026-12-29T12:00:00Z",
+    "latestVersion":  "4.6.6",
     "releases":  [
+                     {
+                         "version":  "4.6.6",
+                         "releaseDate":  "2026-12-29",
+                         "platforms":  [
+                                           "windows",
+                                           "android",
+                                           "linux"
+                                       ],
+                         "title":  {
+                                       "sr":  "Potpuna sinhronizacija tri platforme — Windows, Android i Linux (Statistika, Šta je novo i Ažuriranja)",
+                                       "en":  "Full Three-Platform Synchronization — Windows, Android \u0026 Linux (Statistics, What\u0027s New \u0026 Updates)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dare World Radio 4.6.6 donosi potpunu sinhronizaciju tri platforme (Windows, Android i Linux). Sve tri aplikacije sada imaju identične podatke i mogućnosti u sve tri ključne kartice: Statistika preuzimanja i ažuriranja (objedinjeni GitHub podaci za Windows, Android i Linux), Šta je novo (jedinstvena kompletna istorija svih izdanja za sve tri platforme) i Ažuriranja (automatska provera ažuriranja i ručno preuzimanje paketa za sve tri platforme uz odgovarajuće instalacione postupke), bez dupliranja kartica i uz punu pristupačnost (NVDA, JAWS, Narrator, TalkBack, Orca / AT-SPI2).",
+                                         "en":  "Dare World Radio 4.6.6 delivers full three-platform synchronization across Windows, Android, and Linux. All three apps now provide identical data and capabilities across three unified tabs: Download \u0026 Update Statistics (combined GitHub release stats for Windows, Android, and Linux), What\u0027s New (unified complete release history across all three platforms), and Updates (automatic update checks plus manual package downloads and installation instructions for all three platforms), without duplicate tabs and with full NVDA, JAWS, Narrator, TalkBack, and Orca / AT-SPI2 accessibility."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "all",
+                                             "sr":  "Kartica Statistika preuzimanja i ažuriranja u potpunosti usklađena na Windowsu, Androidu i Linuxu: objedinjena GitHub statistika za sve tri platforme (Windows Setup EXE / Portable ZIP / Update ZIP, Android APK, Linux DEB / AppImage / Portable tar.gz), poređenje verzija sa brojem preuzimanja i datumom za svaku platformu, kompletna istorija svih izdanja, kopiranje sažetka i CSV izvoz.",
+                                             "en":  "Unified the Download and Update Statistics tab across Windows, Android, and Linux: live GitHub release statistics for all three platforms (Windows Setup EXE / Portable ZIP / Update ZIP, Android APK, Linux DEB / AppImage / Portable tar.gz), per-version cross-platform comparison with download counts and dates, complete release history, summary copy, and CSV export."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "all",
+                                             "sr":  "Kartica Šta je novo usklađena na sve tri platforme sa jedinstvenim izvorom kompletne istorije svih objavljenih verzija (v1.0.0 – v4.6.6), prikazom novina posebno za Windows, Android, Linux i zajedničke izmene, filterima po platformi (Sve platforme, Windows, Android, Linux, Zajedničke funkcije), pretragom i kopiranjem pojedinačnih ili svih verzija.",
+                                             "en":  "Synchronized the What\u0027s New tab across all three platforms using one unified complete release history (v1.0.0 – v4.6.6), showing Windows, Android, Linux, and shared changes with platform filters (All, Windows, Android, Linux, Shared), search, and single/full version copy."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "all",
+                                             "sr":  "Kartica Ažuriranja proširena na sve tri platforme: pored automatske provere ažuriranja, korisnik na svakoj platformi ima direktan pristup ručnom preuzimanju paketa za Windows (Setup EXE i Portable ZIP), Android (APK) i Linux (.deb, .AppImage i Portable .tar.gz), uz jasne instalacione postupke za svaku platformu.",
+                                             "en":  "Expanded the Updates tab on all three platforms: alongside automatic update checks, users on every platform have direct manual download access for Windows (Setup EXE and Portable ZIP), Android (APK), and Linux (.deb, .AppImage, and Portable .tar.gz) packages with clear platform-specific installation instructions."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Windows 4.6.6 (Setup EXE, Portable ZIP i Update ZIP): zadržan postojeći prikaz Izabrano 14 od 30 u podešavanjima i sva postojeća funkcionalnost bez duplih kartica; proširene postojeće kartice 8 (Ažuriranja), 13 (Šta je novo) i 14 (Statistika preuzimanja i ažuriranja) sa potpunom Linux integracijom i NVDA/JAWS/Narrator pristupačnošću.",
+                                             "en":  "Windows 4.6.6 (Setup EXE, Portable ZIP, and Update ZIP): preserved the existing 14 of 30 settings tab layout and all existing features without duplicate tabs; expanded existing Tabs 8 (Updates), 13 (What\u0027s New), and 14 (Download \u0026 Update Statistics) with complete Linux integration and NVDA/JAWS/Narrator accessibility."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Android 4.6.6 (APK): postojeće kartice Ažuriranja, Šta je novo i Statistika preuzimanja i ažuriranja proširene podrškom za Linux izdanja, zajedničku statistiku za sve tri platforme, Linux filter u istoriji verzija i ručno preuzimanje Windows, Android i Linux paketa sa instalacionim uputstvima i punom TalkBack pristupačnošću.",
+                                             "en":  "Android 4.6.6 (APK): expanded existing Updates, What\u0027s New, and Download \u0026 Update Statistics tabs with Linux release tracking, unified three-platform statistics, Linux filter in version history, and manual downloads with install instructions for Windows, Android, and Linux with full TalkBack accessibility."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "linux",
+                                             "sr":  "Linux 4.6.6 (.deb, .AppImage i Portable .tar.gz): postojeće kartice 8 (Ažuriranja), 13 (Šta je novo) i 14 (Statistika preuzimanja i ažuriranja) potpuno usklađene sa Windows i Android verzijom (objedinjena statistika za sve tri platforme sa poređenjem i istorijom izdanja, ugrađeni filteri i kompletna istorija verzija u kartici 13, direktni linkovi i instalacioni postupci za sve tri platforme u kartici 8) uz punu Orca / AT-SPI2 pristupačnost.",
+                                             "en":  "Linux 4.6.6 (.deb, .AppImage, and Portable .tar.gz): aligned existing Tabs 8 (Updates), 13 (What\u0027s New), and 14 (Download \u0026 Update Statistics) with Windows and Android (unified 3-platform statistics with version comparison and release history, inline platform filters and full history in Tab 13, direct downloads and install procedures for all 3 platforms in Tab 8) with full Orca / AT-SPI2 accessibility."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.6.5",
                          "releaseDate":  "2026-12-28",
                          "platforms":  [
                                            "windows",
-                                           "android"
+                                           "android",
+                                           "linux"
                                        ],
                          "title":  {
-                                       "sr":  "Završna ispravka 2026 — Ispravljena jačina zvuka u sistemu reprodukcije (Windows i Android)",
-                                       "en":  "Final 2026 Fix — Calibrated Audio Playback Volume System (Windows \u0026 Android)"
+                                       "sr":  "Dare World Radio 4.6.5 — Potpuna Linux verzija (GTK 4 / Orca / AT-SPI2) i završna audio kalibracija (Windows i Android)",
+                                       "en":  "Dare World Radio 4.6.5 — Complete Linux Edition (GTK 4 / Orca / AT-SPI2) \u0026 Calibrated Audio Playback (Windows \u0026 Android)"
                                    },
                          "summary":  {
-                                         "sr":  "Definitivno poslednja završna ispravka Dare World Radio 4.6.5 za 2026. godinu (Windows i Android) koja u korenu rešava problem nedovoljno glasnog zvuka pri reprodukciji radio-stanica bez digitalnog izobličenja ili krčanja, uz očuvanje svih postojećih funkcionalnosti, dizajna, podešavanja i zajedničkog kataloga od 85.002 stanice.",
-                                         "en":  "The final Dare World Radio 4.6.5 audio maintenance release for 2026 (Windows \u0026 Android), fixing low radio playback volume at the audio engine level without digital clipping or distortion while keeping all existing features, UI, settings, and the 85,002-station shared catalog completely intact."
+                                         "sr":  "Dare World Radio 4.6.5 donosi kalibrisan sistem jačine zvuka bez izobličenja za Windows i Android, kao i kompletnu nativnu Linux verziju (C# .NET 10, GTK 4 / GirCore, LibVLC, puna Orca / AT-SPI2 pristupačnost, svih 30 kartica podešavanja, 27 jezika, 85.002 lokalne stanice i .deb / AppImage / Portable pakete).",
+                                         "en":  "Dare World Radio 4.6.5 delivers calibrated clip-free audio volume scaling on Windows and Android, alongside the complete native Linux desktop edition (C# .NET 10, GTK 4 / GirCore, LibVLC, native Orca / AT-SPI2 accessibility, all 30 settings tabs, 27 languages, 85,002 offline stations, and .deb / AppImage / Portable packages)."
                                      },
                          "entries":  [
                                          {
@@ -41,7 +97,25 @@
                                              "category":  "improved",
                                              "platform":  "both",
                                              "sr":  "Podrazumevana jačina zvuka za nove instalacije na Windowsu i Androidu postavljena na 70% (sačuvana podešavanja postojećih korisnika ostaju netaknuta); sve ostale funkcionalnosti, dizajn, 30 kartica podešavanja i zajednički katalog od 85.002 stanice ostaju nepromenjeni.",
-                                             "en":  "Default volume for new installations on both Windows and Android set to 70% (existing users' saved volume is preserved); all other features, UI, 30 settings tabs, and the 85,002-station shared catalog remain untouched."
+                                             "en":  "Default volume for new installations on both Windows and Android set to 70% (existing users\u0027 saved volume is preserved); all other features, UI, 30 settings tabs, and the 85,002-station shared catalog remain untouched."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "linux",
+                                             "sr":  "Kompletna nativna Linux desktop aplikacija (C# .NET 10 + GTK 4 / GirCore) sa punom AT-SPI2 / Orca podrškom za čitač ekrana, potpunim upravljanjem tastaturom i zaštitom od sukoba sa Orca prečicama.",
+                                             "en":  "Complete native Linux desktop application (C# .NET 10 + GTK 4 / GirCore) with native AT-SPI2 / Orca screen reader support, full keyboard-only navigation, and built-in Orca shortcut conflict protection."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "linux",
+                                             "sr":  "Svih 30 funkcionalnih kartica podešavanja, svih 27 jezika, 10-pojasni ekvilajzer, nezavisno snimanje radio-programa (MP3/AAC/OGG/FLAC/Opus/WAV), XDG standardi, .desktop integracija i .deb, AppImage i Portable tar.gz paketi.",
+                                             "en":  "All 30 functional settings tabs, all 27 languages, 10-band equalizer, independent radio stream recording (MP3/AAC/OGG/FLAC/Opus/WAV), XDG standards, .desktop integration, and .deb / AppImage / Portable tar.gz packages."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "linux",
+                                             "sr":  "Potpun lokalni SQLite katalog sa 85.002 radio-stanice (uključujući sve države, kompletnu Balkan / Ex-YU kategoriju, Srbiju, gradove i dijasporu) bez zavisnosti od Radio Browser API-ja.",
+                                             "en":  "Complete offline 85,002-station SQLite catalog (all countries, full Balkan / Ex-YU category, Serbia, cities, and diaspora) with zero mandatory Radio Browser API dependency."
                                          }
                                      ]
                      },

@@ -625,7 +625,7 @@
 
     <!-- v3.3.0 What's New / Version History -->
     <string name="settings_cat_whats_new">What\'s New &amp; Changed</string>
-    <string name="settings_cat_whats_new_sub">Complete changelog for Windows &amp; Android (v%1$s)</string>
+    <string name="settings_cat_whats_new_sub">Complete release history for Windows, Android &amp; Linux (v%1$s)</string>
     <string name="whats_new_home_banner_title">What\'s New &amp; Changed — v%1$s (%2$s)</string>
     <string name="whats_new_badge_latest">Latest release</string>
     <string name="whats_new_filter_label">Filter changes by platform:</string>
@@ -651,7 +651,7 @@
     <string name="whats_new_state_collapsed">Collapsed</string>
     <string name="whats_new_action_expand">Expand version %1$s</string>
     <string name="whats_new_action_collapse">Collapse version %1$s</string>
-    <string name="whats_new_sec_shared">Shared changes (Windows &amp; Android)</string>
+    <string name="whats_new_sec_shared">Shared Changes (All Platforms)</string>
     <string name="whats_new_sec_windows">Windows changes (Windows only)</string>
     <string name="whats_new_sec_android">Android changes (Android only)</string>
     <string name="update_status_error_detail">Update check failed: %1$s</string>
@@ -661,9 +661,9 @@
     <string name="update_err_timeout">Connection to the GitHub update server timed out. Please try again or use the direct download link below.</string>
     <string name="update_err_tls">Secure connection (HTTPS/TLS) to GitHub failed. Please check your device date, time, or network settings.</string>
     <string name="update_err_manifest_invalid">The update metadata returned by the server is invalid. Please try again later or download manually.</string>
-    <string name="update_direct_links_heading">Direct download links (manual update)</string>
-    <string name="update_direct_download_android">Download latest version for Android</string>
-    <string name="update_direct_download_windows">Download latest version for Windows</string>
+    <string name="update_direct_links_heading">Direct Manual Download Links (Windows, Android &amp; Linux)</string>
+    <string name="update_direct_download_android">Download Latest for Android (APK)</string>
+    <string name="update_direct_download_windows">Download Latest for Windows (Setup EXE / Portable ZIP)</string>
     <string name="action_share_station_title">Share radio station</string>
     <string name="action_share_station_desc">Share radio station %1$s</string>
     <string name="share_open_in_app_label">Open in Dare World Radio</string>
@@ -871,7 +871,7 @@
     <string name="import_preview_summary">Format: %1$s • Ready to import: %2$d • Duplicates skipped: %3$d</string>
     <string name="import_preview_confirm_btn">Import selected (%1$d)</string>
     <string name="settings_cat_download_stats">Download and update statistics</string>
-    <string name="settings_cat_download_stats_sub">GitHub downloads for Windows &amp; Android, full release history</string>
+    <string name="settings_cat_download_stats_sub">GitHub downloads for Windows, Android &amp; Linux, full release history</string>
     <string name="stats_btn_refresh">Refresh statistics</string>
     <string name="stats_btn_copy_summary">Copy summary</string>
     <string name="stats_copied_summary">Statistics summary copied to clipboard.</string>
@@ -889,7 +889,7 @@
     <string name="stats_section_release_history">Complete release history (all versions)</string>
     <string name="stats_total_windows_label">Total Windows downloads</string>
     <string name="stats_total_android_label">Total Android downloads</string>
-    <string name="stats_total_combined_label">Total downloads (both platforms)</string>
+    <string name="stats_total_combined_label">Total Combined Downloads (Windows, Android &amp; Linux)</string>
     <string name="stats_win_setup_label">Setup installer (.exe) downloads</string>
     <string name="stats_win_portable_label">Portable ZIP downloads</string>
     <string name="stats_win_update_zip_label">Update ZIP package downloads</string>
@@ -898,7 +898,7 @@
     <string name="stats_updates_windows_detail">Windows Update ZIP packages: %1$s • Update releases after v1.0: %2$s</string>
     <string name="stats_updates_android_detail">Android update releases after initial release: %1$s</string>
     <string name="stats_accuracy_heading">Accuracy and interpretation of statistics</string>
-    <string name="stats_accuracy_disclaimer">Important: GitHub counts package file downloads (.exe, Portable/Update .zip, .apk), not unique users, active installations, or verified completed updates. A single user may download a file more than once, and manifest/checksum checks are excluded from counters. Measuring verified updates would require a separate, transparent anonymous telemetry system.</string>
+    <string name="stats_accuracy_disclaimer">Note: GitHub counts release asset file downloads (.exe, Portable/Update .zip, .apk, .deb, .AppImage, .tar.gz), and cannot reliably determine unique users, active installations, or verified in-place upgrades. Auxiliary metadata files (manifests and checksums) are excluded from the counters.</string>
     <string name="now_playing_audio_quality_label">Audio quality: %1$s</string>
     <string name="now_playing_backup_stream_slot">Backup stream %1$d</string>
     <string name="topbar_recordings_section">Recordings</string>
@@ -1332,4 +1332,18 @@
     <string name="set464_diag_logs_cleared">Removed %1$d old log file(s).</string>
     <string name="set464_diag_shared">Diagnostic report ready to share.</string>
     <!-- End Version 4.6.4 -->
+    <string name="whats_new_filter_linux">Linux</string>
+    <string name="whats_new_platform_linux_only">Linux Only</string>
+    <string name="whats_new_platform_all3">Windows, Android &amp; Linux</string>
+    <string name="whats_new_sec_linux">Linux Changes (Linux Only)</string>
+    <string name="stats_section_linux">Linux Statistics</string>
+    <string name="stats_total_linux_label">Total Linux Downloads</string>
+    <string name="stats_linux_deb_label">Linux DEB Downloads (.deb)</string>
+    <string name="stats_linux_appimage_label">Linux AppImage Downloads (.AppImage)</string>
+    <string name="stats_linux_portable_label">Linux Portable Downloads (.tar.gz)</string>
+    <string name="stats_updates_linux_detail">Linux update releases after the initial release: %1$s</string>
+    <string name="stats_btn_copy_csv">Copy CSV Table</string>
+    <string name="update_direct_download_linux">Download Latest for Linux (.deb / AppImage / tar.gz)</string>
+    <string name="update_install_guides_heading">Installation Procedures (Windows, Android &amp; Linux)</string>
+    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.6-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.6-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.6-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.6-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
 </resources>

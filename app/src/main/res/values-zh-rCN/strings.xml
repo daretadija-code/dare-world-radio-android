@@ -661,7 +661,7 @@
     <string name="update_err_timeout">连接 GitHub 更新服务器超时。请重试或使用下方的直接下载链接。</string>
     <string name="update_err_tls">与 GitHub 建立安全连接 (HTTPS/TLS) 失败。请检查设备的日期、时间或网络设置。</string>
     <string name="update_err_manifest_invalid">服务器返回的更新元数据无效。请稍后重试或手动下载。</string>
-    <string name="update_direct_links_heading">直接下载链接（手动更新）</string>
+    <string name="update_direct_links_heading">Direct Manual Download Links (Windows, Android &amp; Linux)</string>
     <string name="update_direct_download_android">下载最新 Android 版本</string>
     <string name="update_direct_download_windows">下载最新 Windows 版本</string>
     <string name="action_share_station_title">分享广播电台</string>
@@ -889,7 +889,7 @@
     <string name="stats_section_release_history">完整发布历史（所有版本）</string>
     <string name="stats_total_windows_label">Windows 总下载量</string>
     <string name="stats_total_android_label">Android 总下载量</string>
-    <string name="stats_total_combined_label">总下载量（双平台合计）</string>
+    <string name="stats_total_combined_label">Total Combined Downloads (Windows, Android &amp; Linux)</string>
     <string name="stats_win_setup_label">安装程序 (.exe) 下载量</string>
     <string name="stats_win_portable_label">便携版 ZIP 下载量</string>
     <string name="stats_win_update_zip_label">更新 ZIP 包下载量</string>
@@ -1331,4 +1331,18 @@
     <string name="set464_diag_logs_cleared">Removed %1$d old log file(s).</string>
     <string name="set464_diag_shared">Diagnostic report ready to share.</string>
     <!-- End Version 4.6.4 -->
+    <string name="whats_new_filter_linux">Linux</string>
+    <string name="whats_new_platform_linux_only">Linux Only</string>
+    <string name="whats_new_platform_all3">Windows, Android &amp; Linux</string>
+    <string name="whats_new_sec_linux">Linux Changes (Linux Only)</string>
+    <string name="stats_section_linux">Linux Statistics</string>
+    <string name="stats_total_linux_label">Total Linux Downloads</string>
+    <string name="stats_linux_deb_label">Linux DEB Downloads (.deb)</string>
+    <string name="stats_linux_appimage_label">Linux AppImage Downloads (.AppImage)</string>
+    <string name="stats_linux_portable_label">Linux Portable Downloads (.tar.gz)</string>
+    <string name="stats_updates_linux_detail">Linux update releases after the initial release: %1$s</string>
+    <string name="stats_btn_copy_csv">Copy CSV Table</string>
+    <string name="update_direct_download_linux">Download Latest for Linux (.deb / AppImage / tar.gz)</string>
+    <string name="update_install_guides_heading">Installation Procedures (Windows, Android &amp; Linux)</string>
+    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.6-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.6-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.6-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.6-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
 </resources>
