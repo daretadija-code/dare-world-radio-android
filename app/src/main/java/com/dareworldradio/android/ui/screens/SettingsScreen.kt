@@ -3242,26 +3242,27 @@ private fun WhatsNewCategoryContent(
         VersionPlatformFilter.SHARED to R.string.whats_new_filter_shared,
     )
 
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("whats_new_filter_row"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         filterOptions.forEach { (filter, labelRes) ->
-            item(key = filter.name) {
-                val selected = activeFilter == filter
-                FilterChip(
-                    selected = selected,
-                    onClick = { platformFilterName = filter.name },
-                    label = { Text(stringResource(labelRes)) },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("whats_new_filter_${filter.name.lowercase()}")
-                        .accessibleFocusRing()
-                        .semantics {
-                            stateDescription = if (selected) selectedState else notSelectedState
-                        },
-                )
-            }
+            val selected = activeFilter == filter
+            FilterChip(
+                selected = selected,
+                onClick = { platformFilterName = filter.name },
+                label = { Text(stringResource(labelRes)) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("whats_new_filter_${filter.name.lowercase()}")
+                    .accessibleFocusRing()
+                    .semantics {
+                        stateDescription = if (selected) selectedState else notSelectedState
+                    },
+            )
         }
     }
 
