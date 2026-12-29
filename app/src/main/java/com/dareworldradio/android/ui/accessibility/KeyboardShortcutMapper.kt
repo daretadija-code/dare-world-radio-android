@@ -17,6 +17,7 @@ enum class HardwareShortcutAction {
     VOLUME_UP,
     ANNOUNCE_NOW_PLAYING,
     PLAY_RANDOM_STATION,
+    COPY_STREAM_URL,
     FOCUS_SEARCH,
     NEXT_STATION,
     PREVIOUS_STATION,
@@ -42,6 +43,7 @@ object KeyboardShortcutMapper {
         keyCode == KeyEvent.KEYCODE_F8 -> HardwareShortcutAction.VOLUME_DOWN
         keyCode == KeyEvent.KEYCODE_F9 -> HardwareShortcutAction.VOLUME_UP
         keyCode == KeyEvent.KEYCODE_F11 -> HardwareShortcutAction.ANNOUNCE_NOW_PLAYING
+        keyCode == KeyEvent.KEYCODE_C && isCtrlPressed && isShiftPressed -> HardwareShortcutAction.COPY_STREAM_URL
         keyCode == KeyEvent.KEYCODE_F && isCtrlPressed -> HardwareShortcutAction.FOCUS_SEARCH
         keyCode == KeyEvent.KEYCODE_L && isCtrlPressed -> HardwareShortcutAction.PLAY_RANDOM_STATION
         keyCode == KeyEvent.KEYCODE_M && isCtrlPressed -> HardwareShortcutAction.TOGGLE_MUTE

@@ -507,6 +507,7 @@ fun StationCard(
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_copy_url)) },
+                            modifier = Modifier.testTag("station_menu_copy_url_${station.stationUuid}"),
                             onClick = {
                                 contextMenuExpanded = false
                                 onCopyStreamUrl(station)
@@ -692,6 +693,7 @@ fun StationCard(
                         HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_copy_url)) },
+                            modifier = Modifier.testTag("station_menu_copy_url_${station.stationUuid}"),
                             onClick = {
                                 contextMenuExpanded = false
                                 onCopyStreamUrl(station)

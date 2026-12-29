@@ -108,9 +108,11 @@
     <string name="action_next_station">Stacioni tjetër</string>
     <string name="action_play_station">Luaj %1$s</string>
     <string name="action_stop_station">Ndalo %1$s</string>
-    <string name="action_copy_url">Kopjo URL-në e transmetimit</string>
-    <string name="action_copy_url_station">Kopjo URL-në e transmetimit për %1$s</string>
-    <string name="announce_url_copied">URL-ja e transmetimit u kopjua në kujtesë</string>
+    <string name="action_copy_url">Kopjo adresën URL</string>
+    <string name="action_copy_url_station">Kopjo adresën URL për %1$s</string>
+    <string name="announce_url_copied">Adresa URL e transmetimit u kopjua në kujtesë.</string>
+    <string name="announce_url_copied_station">Adresa URL e transmetimit për \"%1$s\" u kopjua në kujtesë.</string>
+    <string name="announce_url_unavailable">Një adresë e drejtpërdrejtë URL e transmetimit nuk është e disponueshme për stacionin e zgjedhur.</string>
     <string name="state_idle">Ndaluar</string>
     <string name="state_connecting">Duke u lidhur me %1$s</string>
     <string name="state_playing">Po luhet %1$s</string>
@@ -1267,5 +1269,5 @@
     <string name="stats_btn_copy_csv">Copy CSV Table</string>
     <string name="update_direct_download_linux">Download Latest for Linux (.deb / AppImage / tar.gz)</string>
     <string name="update_install_guides_heading">Installation Procedures (Windows, Android &amp; Linux)</string>
-    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.6-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.6-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.6-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.6-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
+    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.7-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.7-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.7-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.7-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
 </resources>

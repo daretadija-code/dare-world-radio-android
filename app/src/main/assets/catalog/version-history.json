@@ -1,8 +1,51 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-29T12:00:00Z",
-    "latestVersion":  "4.6.6",
+    "updatedAtUtc":  "2026-12-29T16:00:00Z",
+    "latestVersion":  "4.6.7",
     "releases":  [
+                     {
+                         "version":  "4.6.7",
+                         "releaseDate":  "2026-12-29",
+                         "platforms":  [
+                                           "windows",
+                                           "android",
+                                           "linux"
+                                       ],
+                         "title":  {
+                                       "sr":  "Vraćanje i usklađivanje kopiranja URL adrese radio stanice na sve tri platforme (Windows, Linux i Android)",
+                                       "en":  "Restored \u0026 Unified Copy Stream URL Functionality Across All Three Platforms (Windows, Linux \u0026 Android)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dare World Radio 4.6.7 vraća i u potpunosti usklađuje mogućnost kopiranja direktne URL adrese striminga svake radio stanice na sve tri platforme (Windows, Linux i Android), uz jedinstven naziv opcije („Kopiraj URL adresu“), identičan princip rada, lokalizaciju na svih 27 jezika i posebnu pažnju posvećenu pristupačnosti za slepe i slabovide korisnike (tastatura, NVDA, JAWS, Windows Narrator, Orca / AT-SPI2 i TalkBack).",
+                                         "en":  "Dare World Radio 4.6.7 restores and unifies direct radio station stream URL copying across all three platforms (Windows, Linux, and Android) with a consistent action name, unified behavior across all 27 languages, and full keyboard and screen-reader accessibility for blind and visually impaired users (NVDA, JAWS, Windows Narrator, Orca / AT-SPI2, and TalkBack)."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "all",
+                                             "sr":  "Jedinstvena opcija „Kopiraj URL adresu“ (prečica Ctrl+Shift+C) na sve tri platforme: kopira tačnu direktnu URL adresu striminga izabrane ili trenutno aktivne radio stanice (sa automatskim fallback-om na rezervne strim adrese ako je primarna prazna), uz jasno govorno obaveštenje čitača ekrana sa nazivom stanice.",
+                                             "en":  "Unified Copy Stream URL action (Ctrl+Shift+C shortcut) across all three platforms: copies the exact direct streaming URL of the selected or currently playing radio station (with automatic fallback to backup stream URLs when needed), accompanied by a clear screen-reader confirmation announcing the station name."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Windows 4.6.7 (Setup EXE, Portable ZIP i Update ZIP): opcija „Kopiraj URL adresu“ dostupna je tastaturom i čitačima ekrana (NVDA, JAWS, Narrator) u svim listama stanica (Početna, Sve stanice, Omiljene, Moje stanice, Istorija slušanja) putem kontekstnog menija (Apps / Shift+F10), gornjeg menija Stanice, trake sa alatkama, prozora Trenutno svira i prečice Ctrl+Shift+C.",
+                                             "en":  "Windows 4.6.7 (Setup EXE, Portable ZIP, and Update ZIP): Copy Stream URL is fully accessible via keyboard and screen readers (NVDA, JAWS, Narrator) across every station list (Home, All Stations, Favorites, My Stations, Listening History) via context menu (Apps / Shift+F10), the Stations menu bar, toolbar, Now Playing window, and Ctrl+Shift+C."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "linux",
+                                             "sr":  "Linux 4.6.7 (.deb, .AppImage i Portable .tar.gz): dodat pristupačan kontekstni meni liste radio stanica (taster Menu, Shift+F10 i desni klik) sa opcijom „Kopiraj URL adresu“, stavka u meniju Stanice, dugme na traci i prečica Ctrl+Shift+C, sa lokalizovanim Orca / AT-SPI2 obaveštenjem i potpunom proverom validnosti URL adrese.",
+                                             "en":  "Linux 4.6.7 (.deb, .AppImage, and Portable .tar.gz): added an accessible GTK 4 station context menu (Menu key, Shift+F10, and right-click) with Copy Stream URL, a Stations menu bar item, toolbar button, and Ctrl+Shift+C shortcut with localized Orca / AT-SPI2 announcements and stream URL validation."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Android 4.6.7 (APK): usklađen naziv opcije „Kopiraj URL adresu“ u kontekstnom meniju svake radio stanice, u TalkBack prilagođenim radnjama pristupačnosti, na ekranu Trenutno svira i putem Bluetooth tastature (Ctrl+Shift+C), uz validaciju URL adrese i jasno TalkBack obaveštenje sa nazivom radio stanice.",
+                                             "en":  "Android 4.6.7 (APK): unified the Copy Stream URL label across all 27 languages in every station card context menu, TalkBack custom accessibility actions, the Now Playing dialog, and Bluetooth keyboard shortcut (Ctrl+Shift+C), with URL validation and clear TalkBack confirmation including the station name."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.6.6",
                          "releaseDate":  "2026-12-29",

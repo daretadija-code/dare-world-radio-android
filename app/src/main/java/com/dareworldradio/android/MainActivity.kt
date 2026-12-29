@@ -28,6 +28,7 @@ import com.dareworldradio.android.domain.model.AppExitBehavior
 import com.dareworldradio.android.ui.DareRadioRootScreen
 import com.dareworldradio.android.ui.RadioViewModel
 import com.dareworldradio.android.ui.localization.AppLocaleResolver
+import com.dareworldradio.android.ui.share.StreamUrlCopyHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class IncomingImportRequest(
@@ -226,6 +227,18 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    return true
+                }
+                HardwareShortcutAction.COPY_STREAM_URL -> {
+                    val current = container?.playerController?.playbackState?.value?.currentStation
+                    val copied = StreamUrlCopyHelper.copyToClipboard(this, current)
+                    val announcement = if (copied != null && current != null) {
+                        getString(R.string.announce_url_copied_station, current.name)
+                    } else {
+                        getString(R.string.announce_url_unavailable)
+                    }
+                    @Suppress("DEPRECATION")
+                    window?.decorView?.announceForAccessibility(announcement)
                     return true
                 }
                 HardwareShortcutAction.FOCUS_SEARCH -> {

@@ -495,9 +495,17 @@ private fun DareRadioScaffoldContent(
 
     val copyStationUrl: (RadioStation) -> Unit = remember(context, viewModel) {
         { station: RadioStation ->
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText(station.name, station.effectiveStreamUrl))
-            viewModel.postAnnouncement(context.getString(R.string.announce_url_copied))
+            val copied = com.dareworldradio.android.ui.share.StreamUrlCopyHelper.copyToClipboard(context, station)
+            val msg = if (copied != null) {
+                if (station.name.isNotBlank()) {
+                    context.getString(R.string.announce_url_copied_station, station.name)
+                } else {
+                    context.getString(R.string.announce_url_copied)
+                }
+            } else {
+                context.getString(R.string.announce_url_unavailable)
+            }
+            viewModel.postAnnouncement(msg)
         }
     }
 
