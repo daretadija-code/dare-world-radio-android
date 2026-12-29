@@ -19,15 +19,15 @@ class Version384AndroidTests {
     fun version384_metadataAndHistoryAreAligned() {
         val repoRoot = findRepoRoot()
         val versionJson = JSONObject(File(repoRoot, "version.json").readText())
-        assertEquals("4.6.7", versionJson.getString("version"))
-        assertEquals("4.6.7.0", versionJson.getString("assemblyVersion"))
-        assertEquals(40607, versionJson.getInt("androidVersionCode"))
-        assertEquals("v4.6.7", versionJson.getString("releaseTag"))
+        assertEquals("4.7.0", versionJson.getString("version"))
+        assertEquals("4.7.0.0", versionJson.getString("assemblyVersion"))
+        assertEquals(40700, versionJson.getInt("androidVersionCode"))
+        assertEquals("v4.7.0", versionJson.getString("releaseTag"))
         assertEquals("com.dareworldradio.android", versionJson.getString("androidApplicationId"))
 
         val history = JSONObject(File(repoRoot, "app/src/main/assets/catalog/version-history.json").readText())
-        assertEquals("4.6.7", history.getString("latestVersion"))
-        assertEquals("4.6.7", history.getJSONArray("releases").getJSONObject(0).getString("version"))
+        assertEquals("4.7.0", history.getString("latestVersion"))
+        assertEquals("4.7.0", history.getJSONArray("releases").getJSONObject(0).getString("version"))
     }
 
     @Test

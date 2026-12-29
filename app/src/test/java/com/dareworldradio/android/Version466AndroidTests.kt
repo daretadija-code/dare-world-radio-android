@@ -30,10 +30,10 @@ class Version466AndroidTests {
     @Test
     fun versionJson_isSynchronizedTo466WithLinuxRepo() {
         val vJson = JSONObject(File(repoRoot(), "version.json").readText(Charsets.UTF_8))
-        assertEquals("4.6.7", vJson.getString("version"))
-        assertEquals("4.6.7.0", vJson.getString("assemblyVersion"))
-        assertEquals(40607, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.6.7", vJson.getString("releaseTag"))
+        assertEquals("4.7.0", vJson.getString("version"))
+        assertEquals("4.7.0.0", vJson.getString("assemblyVersion"))
+        assertEquals(40700, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.7.0", vJson.getString("releaseTag"))
         assertEquals("daretadija-code/dare-world-radio-linux", vJson.getString("linuxRepo"))
         assertEquals(
             "https://github.com/daretadija-code/dare-world-radio-linux/releases/latest",
@@ -45,15 +45,15 @@ class Version466AndroidTests {
     fun downloadStats_aggregatesWindowsAndroidAndLinuxAndSerializesV2() {
         assertEquals(
             ReleaseAssetKind.LINUX_DEB,
-            GitHubDownloadStatsRepository.classifyAsset("Dare-World-Radio-Linux-4.6.7-amd64.deb", "Linux"),
+            GitHubDownloadStatsRepository.classifyAsset("Dare-World-Radio-Linux-4.7.0-amd64.deb", "Linux"),
         )
         assertEquals(
             ReleaseAssetKind.LINUX_APPIMAGE,
-            GitHubDownloadStatsRepository.classifyAsset("Dare-World-Radio-Linux-4.6.7-x86_64.AppImage", "Linux"),
+            GitHubDownloadStatsRepository.classifyAsset("Dare-World-Radio-Linux-4.7.0-x86_64.AppImage", "Linux"),
         )
         assertEquals(
             ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ,
-            GitHubDownloadStatsRepository.classifyAsset("Dare-World-Radio-Linux-4.6.7-Portable-linux-x64.tar.gz", "Linux"),
+            GitHubDownloadStatsRepository.classifyAsset("Dare-World-Radio-Linux-4.7.0-Portable-linux-x64.tar.gz", "Linux"),
         )
         assertEquals(
             ReleaseAssetKind.AUXILIARY,
@@ -63,13 +63,13 @@ class Version466AndroidTests {
         val winJson = """
             [
               {
-                "tag_name": "v4.6.7",
+                "tag_name": "v4.7.0",
                 "published_at": "2026-12-29T12:00:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": [
-                  { "name": "Dare.World.Radio.4.6.7.Setup.exe", "download_count": 100, "size": 50000000 },
-                  { "name": "Dare.World.Radio.4.6.7.Portable.zip", "download_count": 40, "size": 52000000 }
+                  { "name": "Dare.World.Radio.4.7.0.Setup.exe", "download_count": 100, "size": 50000000 },
+                  { "name": "Dare.World.Radio.4.7.0.Portable.zip", "download_count": 40, "size": 52000000 }
                 ]
               }
             ]
@@ -78,12 +78,12 @@ class Version466AndroidTests {
         val andJson = """
             [
               {
-                "tag_name": "v4.6.7",
+                "tag_name": "v4.7.0",
                 "published_at": "2026-12-29T12:05:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": [
-                  { "name": "Dare-World-Radio-4.6.7-Android.apk", "download_count": 210, "size": 26000000 }
+                  { "name": "Dare-World-Radio-4.7.0-Android.apk", "download_count": 210, "size": 26000000 }
                 ]
               }
             ]
@@ -92,14 +92,14 @@ class Version466AndroidTests {
         val linJson = """
             [
               {
-                "tag_name": "v4.6.7",
+                "tag_name": "v4.7.0",
                 "published_at": "2026-12-29T12:10:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": [
-                  { "name": "Dare-World-Radio-Linux-4.6.7-amd64.deb", "download_count": 30, "size": 55000000 },
-                  { "name": "Dare-World-Radio-Linux-4.6.7-x86_64.AppImage", "download_count": 15, "size": 60000000 },
-                  { "name": "Dare-World-Radio-Linux-4.6.7-Portable-linux-x64.tar.gz", "download_count": 10, "size": 63000000 },
+                  { "name": "Dare-World-Radio-Linux-4.7.0-amd64.deb", "download_count": 30, "size": 55000000 },
+                  { "name": "Dare-World-Radio-Linux-4.7.0-x86_64.AppImage", "download_count": 15, "size": 60000000 },
+                  { "name": "Dare-World-Radio-Linux-4.7.0-Portable-linux-x64.tar.gz", "download_count": 10, "size": 63000000 },
                   { "name": "update-manifest.json", "download_count": 999, "size": 1500 }
                 ]
               }
@@ -120,7 +120,7 @@ class Version466AndroidTests {
         assertEquals(10L, snap.linuxPortableDownloads)
         assertEquals(405L, snap.totalCombinedDownloads)
 
-        val row466 = snap.versionComparisons.first { it.version == "4.6.7" }
+        val row466 = snap.versionComparisons.first { it.version == "4.7.0" }
         assertEquals(140L, row466.windowsDownloads)
         assertEquals(210L, row466.androidDownloads)
         assertEquals(55L, row466.linuxDownloads)
@@ -139,11 +139,11 @@ class Version466AndroidTests {
         val raw = File(repoRoot(), "app/src/main/assets/catalog/version-history.json").readText(Charsets.UTF_8)
         val releases = VersionHistoryRepository.parseJson(raw)
         assertTrue("Expected complete history >= 50 releases", releases.size >= 50)
-        assertEquals("4.6.7", releases.first().version)
+        assertEquals("4.7.0", releases.first().version)
         assertTrue(releases.first().platforms.containsAll(listOf("windows", "android", "linux")))
 
         val linuxFiltered = VersionHistoryRepository.filterReleases(releases, VersionPlatformFilter.LINUX)
-        assertTrue("Expected Linux releases (4.6.7 and 4.6.5)", linuxFiltered.size >= 2)
-        assertEquals("4.6.7", linuxFiltered.first().first.version)
+        assertTrue("Expected Linux releases (4.7.0 and 4.6.5)", linuxFiltered.size >= 2)
+        assertEquals("4.7.0", linuxFiltered.first().first.version)
     }
 }

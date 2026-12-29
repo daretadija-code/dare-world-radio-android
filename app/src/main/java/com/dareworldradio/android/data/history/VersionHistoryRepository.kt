@@ -214,6 +214,16 @@ object VersionHistoryRepository {
         else -> labels.platformBoth
     }
 
+    data class VersionReleaseSection(
+        val version: String,
+        val releaseDate: String,
+        val sectionKey: String,
+        val heading: String,
+        val entries: List<VersionChangeEntry>,
+        val bodyText: String,
+        val copyText: String,
+    )
+
     fun formatSingleVersionForCopy(
         release: VersionReleaseRecord,
         filter: VersionPlatformFilter,
@@ -221,8 +231,8 @@ object VersionHistoryRepository {
         labels: CopyLabels,
     ): String {
         val entries = filterReleases(listOf(release), filter).firstOrNull()?.second ?: emptyList()
-        val title = localizedText(release.titleSr, release.titleEn, languageTag)
-        val summary = localizedText(release.summarySr, release.summaryEn, languageTag)
+        val title = localizedText(release.titleByLang, release.titleSr, release.titleEn, languageTag)
+        val summary = localizedText(release.summaryByLang, release.summarySr, release.summaryEn, languageTag)
         val sb = StringBuilder()
         sb.appendLine("Dare World Radio ${release.version} (${release.releaseDate})")
         if (title.isNotBlank()) sb.appendLine(title)
@@ -236,7 +246,7 @@ object VersionHistoryRepository {
             sb.appendLine()
             sb.appendLine("${bucketHeading(bucket, labels)}:")
             items.forEach { item ->
-                val text = localizedText(item.sr, item.en, languageTag)
+                val text = localizedText(item.translations, item.sr, item.en, languageTag)
                 sb.appendLine("- [${platformBadge(item.platform, labels)}] $text")
             }
         }
@@ -258,10 +268,42 @@ object VersionHistoryRepository {
         val sb = StringBuilder()
         sb.appendLine("Dare World Radio ${release.version} (${release.releaseDate}) — ${bucketHeading(bucket, labels)}:")
         entries.forEach { item ->
-            val text = localizedText(item.sr, item.en, languageTag)
+            val text = localizedText(item.translations, item.sr, item.en, languageTag)
             sb.appendLine("- [${platformBadge(item.platform, labels)}] $text")
         }
         return sb.toString().trim()
+    }
+
+    fun buildSections(
+        release: VersionReleaseRecord,
+        filter: VersionPlatformFilter,
+        languageTag: String,
+        labels: CopyLabels,
+    ): List<VersionReleaseSection> {
+        val filteredEntries = filterReleases(listOf(release), filter).firstOrNull()?.second.orEmpty()
+        val result = ArrayList<VersionReleaseSection>(4)
+        for (bucket in listOf("added", "fixed", "changed", "removed")) {
+            val items = filteredEntries.filter { normalizeToFourSectionBucket(it.category) == bucket }
+            if (items.isEmpty()) continue
+            val heading = bucketHeading(bucket, labels)
+            val bodyText = items.joinToString("\n") { item ->
+                val text = localizedText(item.translations, item.sr, item.en, languageTag)
+                "• [${platformBadge(item.platform, labels)}] $text"
+            }
+            val copyText = formatSectionForCopy(release, bucket, filter, languageTag, labels)
+            result.add(
+                VersionReleaseSection(
+                    version = release.version,
+                    releaseDate = release.releaseDate,
+                    sectionKey = bucket,
+                    heading = heading,
+                    entries = items,
+                    bodyText = bodyText,
+                    copyText = copyText,
+                )
+            )
+        }
+        return result
     }
 
     fun formatAllVersionsForCopy(

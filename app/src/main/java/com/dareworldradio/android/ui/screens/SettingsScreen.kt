@@ -3195,14 +3195,15 @@ private fun WhatsNewCategoryContent(
         platformAll3 = stringResource(R.string.whats_new_platform_all3),
     )
 
-    fun copyToClipboard(text: String) {
+    fun copyToClipboard(text: String, announcement: String = copiedMsg) {
         if (text.isBlank()) return
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText("Dare World Radio", text))
-        copyFeedback = copiedMsg
-        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+        val msg = announcement.ifBlank { copiedMsg }
+        copyFeedback = msg
+        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         @Suppress("DEPRECATION")
-        hostView.announceForAccessibility(copiedMsg)
+        hostView.announceForAccessibility(msg)
     }
 
     var platformFilterName by rememberSaveable { mutableStateOf(VersionPlatformFilter.ALL.name) }
@@ -3348,11 +3349,12 @@ private fun WhatsNewCategoryContent(
             .accessibleHeading(),
     )
 
-    filtered.forEach { (rel, relEntries) ->
+    filtered.forEach { (rel, _) ->
         val isExpanded = rel.version in expandedVersions
+        val sections = VersionHistoryRepository.buildSections(rel, activeFilter, languageTag, copyLabels)
         VersionReleaseCard(
             release = rel,
-            entries = relEntries,
+            sections = sections,
             isLatest = rel.version == latestVersionKey,
             isExpanded = isExpanded,
             onToggleExpand = {
@@ -3367,10 +3369,9 @@ private fun WhatsNewCategoryContent(
                     VersionHistoryRepository.formatSingleVersionForCopy(rel, activeFilter, languageTag, copyLabels)
                 )
             },
-            onCopySection = { bucket ->
-                copyToClipboard(
-                    VersionHistoryRepository.formatSectionForCopy(rel, bucket, activeFilter, languageTag, copyLabels)
-                )
+            onCopySection = { section ->
+                val announced = context.getString(R.string.whats_new_msg_section_copied, section.heading, rel.version)
+                copyToClipboard(section.copyText, announced)
             },
             languageTag = languageTag,
         )
@@ -3381,12 +3382,12 @@ private fun WhatsNewCategoryContent(
 @Composable
 private fun VersionReleaseCard(
     release: VersionReleaseRecord,
-    entries: List<VersionChangeEntry>,
+    sections: List<VersionHistoryRepository.VersionReleaseSection>,
     isLatest: Boolean,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onCopyVersion: () -> Unit,
-    onCopySection: (String) -> Unit,
+    onCopySection: (VersionHistoryRepository.VersionReleaseSection) -> Unit,
     languageTag: String,
 ) {
     val platformBadge = formatReleasePlatformBadge(release.platforms)
@@ -3482,9 +3483,9 @@ private fun VersionReleaseCard(
                         )
                     }
 
-                    val hasNew = entries.any { VersionHistoryRepository.normalizeToFourSectionBucket(it.category) == "added" }
-                    val hasFixed = entries.any { VersionHistoryRepository.normalizeToFourSectionBucket(it.category) == "fixed" }
-                    val hasChanged = entries.any { VersionHistoryRepository.normalizeToFourSectionBucket(it.category) == "changed" }
+                    val copyCurrentLabel = stringResource(R.string.whats_new_btn_copy_current)
+                    val copyShortLabel = stringResource(R.string.whats_new_btn_copy)
+
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -3492,71 +3493,59 @@ private fun VersionReleaseCard(
                     ) {
                         OutlinedButton(
                             onClick = onCopyVersion,
-                            modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("whats_new_copy_version_${release.version}")
+                                .accessibleFocusRing()
+                                .semantics {
+                                    contentDescription = "$copyCurrentLabel — Dare World Radio ${release.version}"
+                                },
                         ) {
-                            Text(stringResource(R.string.whats_new_btn_copy_current))
-                        }
-                        if (hasNew) {
-                            OutlinedButton(
-                                onClick = { onCopySection("added") },
-                                modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
-                            ) {
-                                Text(stringResource(R.string.whats_new_btn_copy_sec_new))
-                            }
-                        }
-                        if (hasFixed) {
-                            OutlinedButton(
-                                onClick = { onCopySection("fixed") },
-                                modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
-                            ) {
-                                Text(stringResource(R.string.whats_new_btn_copy_sec_fixed))
-                            }
-                        }
-                        if (hasChanged) {
-                            OutlinedButton(
-                                onClick = { onCopySection("changed") },
-                                modifier = Modifier.heightIn(min = 48.dp).accessibleFocusRing(),
-                            ) {
-                                Text(stringResource(R.string.whats_new_btn_copy_sec_changed))
-                            }
+                            Text(copyCurrentLabel)
                         }
                     }
 
-                    val platformGroups: List<Pair<(VersionChangeEntry) -> Boolean, Int>> = listOf(
-                        { e: VersionChangeEntry -> e.platform.equals("all", ignoreCase = true) || e.platform.equals("both", ignoreCase = true) } to R.string.whats_new_sec_shared,
-                        { e: VersionChangeEntry -> e.platform.equals("windows", ignoreCase = true) } to R.string.whats_new_sec_windows,
-                        { e: VersionChangeEntry -> e.platform.equals("android", ignoreCase = true) } to R.string.whats_new_sec_android,
-                        { e: VersionChangeEntry -> e.platform.equals("linux", ignoreCase = true) } to R.string.whats_new_sec_linux,
-                    )
-
-                    platformGroups.forEach { (predicate, headingRes) ->
-                        val groupEntries = entries.filter(predicate)
-                        if (groupEntries.isNotEmpty()) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                            Text(
-                                text = stringResource(headingRes),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.accessibleHeading(),
-                            )
-                            VersionHistoryRepository.CATEGORY_ORDER.forEach { cat ->
-                                val catItems = groupEntries.filter { it.category == cat }
-                                if (catItems.isNotEmpty()) {
-                                    Text(
-                                        text = versionCategoryHeading(cat),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.accessibleHeading(),
-                                    )
-                                    catItems.forEach { item ->
-                                        val text = VersionHistoryRepository.localizedText(item.translations, item.sr, item.en, languageTag)
-                                        val badge = formatItemPlatformBadge(item.platform)
-                                        Text(
-                                            text = "• [$badge] $text",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
+                    sections.forEach { section ->
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("whats_new_section_${release.version}_${section.sectionKey}"),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = section.heading,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .accessibleHeading(),
+                                )
+                                OutlinedButton(
+                                    onClick = { onCopySection(section) },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("whats_new_copy_${release.version}_${section.sectionKey}")
+                                        .accessibleFocusRing()
+                                        .semantics {
+                                            contentDescription = "$copyShortLabel: ${section.heading} — Dare World Radio ${release.version}"
+                                        },
+                                ) {
+                                    Text(copyShortLabel)
                                 }
+                            }
+                            section.entries.forEach { item ->
+                                val text = VersionHistoryRepository.localizedText(item.translations, item.sr, item.en, languageTag)
+                                val badge = formatItemPlatformBadge(item.platform)
+                                Text(
+                                    text = "• [$badge] $text",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
                         }
                     }

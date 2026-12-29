@@ -1347,5 +1347,8 @@
     <string name="stats_btn_copy_csv">Copy CSV Table</string>
     <string name="update_direct_download_linux">Download Latest for Linux (.deb / AppImage / tar.gz)</string>
     <string name="update_install_guides_heading">Installation Procedures (Windows, Android &amp; Linux)</string>
-    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.6.7-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.6.7-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.6.7-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.6.7-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
+    <string name="update_install_guides_body">Windows: Run Setup EXE (preserves settings &amp; favorites) or extract Portable ZIP and launch Dare World Radio Portable.exe.\nAndroid: Download the official APK and install it directly over the existing version without losing data.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.7.0-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.7.0-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.7.0-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.7.0-Portable-linux-x64.tar.gz and run ./dare-world-radio-linux.</string>
+    <string name="whats_new_btn_copy">Kopiraj</string>
+    <string name="whats_new_btn_copy_sec_removed">Kopiraj: Kaj je odstranjeno</string>
+    <string name="whats_new_msg_section_copied">Kopirano: %1$s — Dare World Radio %2$s.</string>
 </resources>

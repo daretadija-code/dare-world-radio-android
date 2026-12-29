@@ -22,10 +22,10 @@ class Version404AndroidTests {
     fun version404_metadata_and_68555_catalog_integrity_match() {
         val root = findRepoRoot()
         val vJson = JSONObject(File(root, "version.json").readText())
-        assertEquals("4.6.7", vJson.getString("version"))
-        assertEquals("4.6.7.0", vJson.getString("assemblyVersion"))
-        assertEquals(40607, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.6.7", vJson.getString("releaseTag"))
+        assertEquals("4.7.0", vJson.getString("version"))
+        assertEquals("4.7.0.0", vJson.getString("assemblyVersion"))
+        assertEquals(40700, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.7.0", vJson.getString("releaseTag"))
 
         val catDir = File(root, "app/src/main/assets/catalog")
         val manifest = JSONObject(File(catDir, "catalog-manifest.json").readText())
@@ -40,8 +40,8 @@ class Version404AndroidTests {
         assertEquals(manifest.getString("gzip_sha256"), sha)
 
         val history = JSONObject(File(catDir, "version-history.json").readText())
-        assertEquals("4.6.7", history.getString("latestVersion"))
-        assertEquals("4.6.7", history.getJSONArray("releases").getJSONObject(0).getString("version"))
+        assertEquals("4.7.0", history.getString("latestVersion"))
+        assertEquals("4.7.0", history.getJSONArray("releases").getJSONObject(0).getString("version"))
     }
 
     @Test

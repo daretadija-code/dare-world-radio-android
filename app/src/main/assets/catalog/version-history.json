@@ -1,8 +1,121 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-29T16:00:00Z",
-    "latestVersion":  "4.6.7",
+    "updatedAtUtc":  "2026-12-29T18:00:00Z",
+    "latestVersion":  "4.7.0",
     "releases":  [
+                     {
+                         "version":  "4.7.0",
+                         "releaseDate":  "2026-12-29",
+                         "platforms":  [
+                                           "windows",
+                                           "android",
+                                           "linux"
+                                       ],
+                         "title":  {
+                                       "sr":  "Kopiranje opisa izdanja po stavkama u kartici Šta je novo i završno 2026. usklađivanje sve tri platforme (Windows, Android i Linux)",
+                                       "en":  "Per-Section Release Notes Copy in What\u0027s New \u0026 Final 2026 Three-Platform Edition (Windows, Android \u0026 Linux)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dare World Radio 4.7.0 (poslednje planirano izdanje za 2026. godinu) donosi u potpunosti usklađenu karticu „Šta je novo“ na sve tri platforme — Windows, Android i Linux — sa jasnom podelom svake objavljene verzije po stavkama (Šta je novo, Šta je popravljeno, Šta je izmenjeno, Šta je uklonjeno) i posebnim dugmetom „Kopiraj“ pored svake stavke. Klikom na dugme „Kopiraj“ u međuspremnik se kopira kompletan tekst te stavke uz jasno govorno obaveštenje čitača ekrana (potpuna podrška za NVDA/JAWS/Narrator na Windowsu, TalkBack na Androidu i Orca/AT-SPI2 na Linuxu). Sve postojeće funkcionalnosti, izgled i NVDA stabilnost iz verzija 4.6.8–4.6.9 su u potpunosti zadržani.",
+                                         "en":  "Dare World Radio 4.7.0 (the final planned release of 2026) delivers a fully unified What\u0027s New tab across Windows, Android, and Linux with structured per-section release notes (What\u0027s New, What\u0027s Fixed, What\u0027s Changed, What\u0027s Removed) and a dedicated Copy button next to every section of every published version. Clicking Copy places the complete text of that section onto the clipboard with clear screen-reader confirmation (full NVDA/JAWS/Narrator support on Windows, TalkBack on Android, and Orca/AT-SPI2 on Linux). All existing features, layout, and 4.6.8–4.6.9 NVDA stability fixes are preserved intact."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "added",
+                                             "platform":  "all",
+                                             "sr":  "Kartica „Šta je novo“ na sve tri platforme (Windows, Android i Linux): svaka objavljena verzija sada je jasno organizovana po stavkama (Šta je novo, Šta je popravljeno, Šta je izmenjeno i Šta je uklonjeno), a svaka stavka ima sopstveno dugme „Kopiraj“ koje kopira kompletan tekst te stavke u međuspremnik.",
+                                             "en":  "What\u0027s New tab across all three platforms (Windows, Android, and Linux): every published version is now clearly organized into dedicated sections (What\u0027s New, What\u0027s Fixed, What\u0027s Changed, and What\u0027s Removed), each with its own Copy button that copies the complete text of that section to the clipboard."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Windows 4.7.0 (potpuna NVDA pristupačnost): u glavnom prozoru i kartici 13 Podešavanja dodati su strukturirani blokovi stavki sa dugmetom „Kopiraj“ za svaku stavku svake verzije, jasnim UIA nazivima koji sadrže naziv stavke i broj verzije, govornim obaveštenjem nakon kopiranja, pouzdanim ponavljanjem upisa u međuspremnik, Linux filterom u glavnom prozoru i očuvanjem brze NVDA inicijalizacije bez UIA preopterećenja za skupljene verzije.",
+                                             "en":  "Windows 4.7.0 (full NVDA accessibility): added structured per-version section blocks with a dedicated Copy button for each section in both the main What\u0027s New view and Settings Tab 13, version-qualified UIA accessible names, spoken clipboard confirmation, retry-safe clipboard writes, Linux filter parity in the main window, and collapsed-Expander UIA guarding that preserves 4.6.9 NVDA startup speed."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Android 4.7.0 (TalkBack pristupačnost): svaka verzija u kartici „Šta je novo“ prikazuje identičnu podelu po stavkama (Šta je novo, Šta je popravljeno, Šta je izmenjeno, Šta je uklonjeno) sa sopstvenim dugmetom „Kopiraj“ (najmanje 48 dp, jasna TalkBack oznaka sa stavkom i verzijom, trenutno govorno obaveštenje) i punim poštovanjem svih 27 lokalizacija prilikom kopiranja.",
+                                             "en":  "Android 4.7.0 (TalkBack accessibility): every version card in What\u0027s New now uses the identical per-section structure (What\u0027s New, What\u0027s Fixed, What\u0027s Changed, What\u0027s Removed) with a dedicated 48dp Copy button per section, version-qualified TalkBack content descriptions, live confirmation announcements, and full 27-language localization when copying."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "linux",
+                                             "sr":  "Linux 4.7.0 (GTK 4 / Orca AT-SPI2): kartica 13 Podešavanja i puni prozor „Šta je novo“ u potpunosti su usklađeni sa Windows i Android verzijom — dodata je ista podela svake verzije po stavkama (Šta je novo, Šta je popravljeno, Šta je izmenjeno, Šta je uklonjeno) sa posebnim dugmetom „Kopiraj“ za svaku stavku, identičnim formatom kopiranja i potpunim Orca / AT-SPI2 nazivima i najavama.",
+                                             "en":  "Linux 4.7.0 (GTK 4 / Orca AT-SPI2): Settings Tab 13 and the full What\u0027s New window are now fully aligned with Windows and Android, featuring the same per-version section breakdown (What\u0027s New, What\u0027s Fixed, What\u0027s Changed, What\u0027s Removed) with a dedicated Copy button for each section, identical clipboard formatting, and complete Orca / AT-SPI2 accessible names and announcements."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "4.6.9",
+                         "releaseDate":  "2026-12-29",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Ispravka zamrzavanja NVDA čitača ekrana pri pokretanju aplikacije Dare World Radio (isključivo Windows)",
+                                       "en":  "Fixed NVDA Screen Reader Freezing on Application Launch (Windows Only)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dare World Radio 4.6.9 (isključivo Windows izdanje) otklanja zamrzavanje NVDA čitača ekrana prilikom samog pokretanja programa, pored svih ispravki iz verzije 4.6.8 za pokretanje radio stanice. Isključen je vizuelni splash ekran kada je aktivan čitač ekrana i sakriven iz UIA stabla, odloženo je pokretanje WinForms sistemske ikonice (NotifyIcon) i WinRT SMTC-a dok se glavni prozor potpuno ne učita, uklonjeno je prevremeno otvaranje LibVLC/WASAPI audio sesije na samom startu, odloženo je učitavanje 530+ nevirtualizovanih kontrola istorije verzija i 2.000+ skrivenih filter stavki dok korisnik ne otvori te sekcije, i uključena je .NET 8 WPF UIA stabilnost za stavke listi. Android i Linux ostaju potpuno netaknuti na 4.6.7.",
+                                         "en":  "Dare World Radio 4.6.9 (Windows-only release) fixes NVDA screen reader freezing when launching the application, building on all 4.6.8 playback-start fixes. Automatically skips and hides the visual SplashWindow from UIA when a screen reader is active, defers WinForms NotifyIcon and WinRT SMTC attachment until MainWindow settles at ContextIdle, stops premature LibVLC/WASAPI audio session creation during app startup, lazy-loads 530+ non-virtualized What\u0027s New controls and 2,000+ off-screen filter items on demand, batches Home station list updates, and enables .NET 8 WPF ItemAutomationPeer stability. Android and Linux remain untouched at 4.6.7."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Uklonjeno zamrzavanje NVDA pri pokretanju programa usled SplashWindow-a i WinForms/WinRT interopa (App.xaml.cs, SplashWindow.xaml.cs, MainWindow.xaml.cs): kada je aktivan čitač ekrana (SPI_GETSCREENREADER), vizuelni splash ekran se ne otvara i sakriven je iz UIA stabla, WinForms NotifyIcon i Windows SMTC/medijski tasteri inicijalizuju se tek nakon potpunog učitavanja glavnog prozora (ContextIdle), a upis dareworldradio:// protokola u Registry prebačen je u pozadinu.",
+                                             "en":  "Fixed NVDA freezes on app launch caused by SplashWindow and WinForms/WinRT interop (App.xaml.cs, SplashWindow.xaml.cs, MainWindow.xaml.cs): automatically skips and hides SplashWindow from UIA when a screen reader is active (SPI_GETSCREENREADER), defers WinForms NotifyIcon and Windows SMTC/media-hotkey attachment until ContextIdle after MainWindow loads, and moves dareworldradio:// Registry registration off the UI thread."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Uklonjeno prevremeno otvaranje LibVLC/WASAPI audio sesije na pokretanju programa (MainViewModel.cs, RadioPlayerService.cs): LibVLC se sada inicijalizuje tek na zahtev prilikom stvarnog pokretanja reprodukcije, pa pokretanje aplikacije više ne aktivira WASAPI sesiju u trenutku dok NVDA najavljuje glavni prozor (sprečava sukob sa NVDA utišavanjem zvuka).",
+                                             "en":  "Removed eager LibVLC/WASAPI initialization during app startup (MainViewModel.cs, RadioPlayerService.cs): LibVLC now initializes lazily on first playback so launching the app never opens a WASAPI session while NVDA announces the main window (preventing WASAPI Audio Ducking stalls)."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Drastično ubrzano i stabilizovano pokretanje WPF UIA stabla za NVDA/JAWS/Narrator (MainViewModel.cs, MainWindow.xaml.cs, App.xaml.cs): istorija verzija (530+ kontrola) i skriveni filteri (2.000+ gradova) učitavaju se tek kada korisnik otvori odgovarajuću sekciju, početne liste koriste grupno ažuriranje (BulkObservableCollection), uklonjeno je dvostruko pozivanje UpdateLayout() pri postavljanju fokusa i uključen je .NET 8 WPF prekidač ItemAutomationPeerKeepsItsItemAlive.",
+                                             "en":  "Significantly lightened and stabilized WPF UIA tree startup for NVDA/JAWS/Narrator (MainViewModel.cs, MainWindow.xaml.cs, App.xaml.cs): lazy-loads What\u0027s New history (530+ controls) and off-screen filter dropdowns (2,000+ cities) on demand, batches Home lists with BulkObservableCollection, removes redundant startup UpdateLayout() focus passes, and enables the .NET 8 WPF ItemAutomationPeerKeepsItsItemAlive switch."
+                                         }
+                                     ]
+                     },
+                     {
+                         "version":  "4.6.8",
+                         "releaseDate":  "2026-12-29",
+                         "platforms":  [
+                                           "windows"
+                                       ],
+                         "title":  {
+                                       "sr":  "Ispravka zamrzavanja NVDA čitača ekrana prilikom pokretanja radio stanice (isključivo Windows)",
+                                       "en":  "Fixed NVDA Screen Reader Freezing When Starting a Radio Station (Windows Only)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dare World Radio 4.6.8 (isključivo Windows izdanje) otklanja uzroke zamrzavanja NVDA čitača ekrana prilikom pokretanja radio stanice. Uklonjena je re-entrancija LibVLC nativnih audio callback-ova i suvišni WASAPI upisi jačine zvuka, objedinjene su i ublažene UIA LiveRegionChanged najave u pozadinskom prioritetu, sprečeno je nepotrebno menjanje UIA naziva fokusirane stanice tokom baferovanja, deduplikovani su SMTC i sistemski tray pozivi, a dekorativni indikator ekvilajzera je isključen iz UIA stabla bez ponovnog proračuna rasporeda. Sve postojeće Windows funkcije i pristupačnost su u potpunosti sačuvane; Android i Linux verzije ostaju neizmenjene na 4.6.7.",
+                                         "en":  "Dare World Radio 4.6.8 (Windows-only release) resolves NVDA screen reader freezing when starting a radio station. Eliminated LibVLC native callback re-entrancy and redundant WASAPI volume writes, coalesced and paced WPF UIA LiveRegionChanged announcements at Background priority, stopped focused station AccessibleLabel churn during buffering ticks, coalesced and deduplicated Windows SMTC and system tray IPC calls, and removed the decorative equalizer indicator from the UIA tree using layout-free ScaleTransform animations. All existing Windows features and accessibility remain preserved; Android and Linux remain untouched at 4.6.7."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Rešeno zamrzavanje NVDA čitača ekrana pri pokretanju radio stanice u LibVLC audio sloju (RadioPlayerService): svi nativni LibVLC događaji (Opening, Buffering, Playing, Paused, Stopped, EndReached, EncounteredError, MetaChanged) sada se obrađuju van nativne LibVLC callback niti kroz FIFO red, bez re-entrantnih poziva i bez suvišnih WASAPI ISimpleAudioVolume upisa koji mogu doći u sukob sa NVDA utišavanjem zvuka (audio ducking).",
+                                             "en":  "Fixed NVDA screen reader freezes when starting playback in the LibVLC audio layer (RadioPlayerService): all native LibVLC callbacks (Opening, Buffering, Playing, Paused, Stopped, EndReached, EncounteredError, MetaChanged) now return immediately and execute via a strictly ordered FIFO worker queue with zero native re-entrancy and no redundant WASAPI ISimpleAudioVolume writes during NVDA audio ducking."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Stabilizovane UIA LiveRegionChanged najave za NVDA, JAWS i Narrator (AccessibilityService): nagli niz najava pri pokretanju stanice bezbedno se objedinjuje i šalje u Background prioritetu sa zaštitom od re-entrancije, dok hitne poruke o greškama ostaju trenutne, a početno učitavanje metapodataka pesme je blago razmaknuto nakon najave pokretanja stanice.",
+                                             "en":  "Stabilized UIA LiveRegionChanged announcements for NVDA, JAWS, and Narrator (AccessibilityService): rapid startup announcement bursts are thread-safely coalesced and dispatched at Background priority with re-entrancy protection, assertive error alerts remain immediate, and initial track metadata reads are gently spaced after the station-started announcement."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Uklonjeno blokiranje WPF UI niti i UIA šum pri pokretanju stanice (MainViewModel, MainWindow, SettingsService, WindowsMediaControlsService, TrayIconService, AudioEqualizerIndicator): snimanje poslednje stanice prebačeno je u pozadinu bez suvišnog pisanja u Windows Registry, fokusirana stavka liste stanica više ne menja UIA naziv na svaku promenu procenta baferovanja, SMTC i tray obaveštenja su objedinjena i deduplikovana, a dekorativni ekvilajzer koristi ScaleTransform bez UIA izlaganja i miruje dok je aktivan čitač ekrana.",
+                                             "en":  "Eliminated WPF UI thread stalls and UIA noise on station startup (MainViewModel, MainWindow, SettingsService, WindowsMediaControlsService, TrayIconService, AudioEqualizerIndicator): last-played settings persistence runs off the UI thread without redundant Windows Registry writes, focused station list items no longer churn UIA Name changes on buffering percentage ticks, SMTC and tray IPC updates are coalesced and deduplicated, and the decorative equalizer uses layout-free ScaleTransform hidden from the UIA tree while staying calm when a screen reader is active."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.6.7",
                          "releaseDate":  "2026-12-29",
