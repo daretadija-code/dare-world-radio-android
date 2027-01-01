@@ -239,6 +239,18 @@ class RadioViewModel(
                 viewModelScope.launch { userDataRepository.recordListening(station) }
             }
         }
+        playerController.setOnPlayerAnnouncement { announcement ->
+            postAnnouncement(announcement)
+        }
+        playerController.setAllFavoritesProvider {
+            TextNormalizer.sortFavorites(
+                userDataRepository.favorites.value,
+                settings.value.favoriteSortMode,
+            ).map { it.toRadioStation() }
+        }
+        playerController.setCatalogFallbackProvider { referenceStation ->
+            buildCatalogFallbackQueue(referenceStation)
+        }
         observeSettings()
         observeFavoritesQueue()
         observeSavedRecordingsAutoRefresh()
@@ -274,9 +286,7 @@ class RadioViewModel(
                 TextNormalizer.sortFavorites(filtered, currentSettings.favoriteSortMode)
                     .map { it.toRadioStation() }
             }.collect { activeFavoritesQueue ->
-                if (activeFavoritesQueue.isNotEmpty()) {
-                    playerController.updateFavoritesQueue(activeFavoritesQueue)
-                }
+                playerController.updateFavoritesQueue(activeFavoritesQueue)
             }
         }
     }
@@ -288,6 +298,7 @@ class RadioViewModel(
                 playerController.setMaxReconnectAttempts(currentSettings.maxReconnectAttempts)
                 playerController.setAutoSkipBrokenStation(currentSettings.autoSkipBrokenStation)
                 playerController.setPlaybackBufferSeconds(currentSettings.playbackBufferSeconds)
+                playerController.setStreamConnectTimeoutSeconds(currentSettings.streamConnectTimeoutSeconds)
                 playerController.setShowSongMetadata(currentSettings.showSongMetadata)
                 userDataRepository.setMaxHistoryLimit(currentSettings.maxHistoryItems)
                 if (lastAppliedScope != null && lastAppliedScope != currentSettings.catalogScope) {
@@ -1326,6 +1337,44 @@ class RadioViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun buildCatalogFallbackQueue(
+        referenceStation: RadioStation?,
+    ): RadioPlayerController.CatalogFallbackQueue? {
+        return runCatching {
+            // Prefer working stations in the active browse scope or full catalog
+            val refCountry = referenceStation?.country?.trim().orEmpty()
+            if (refCountry.isNotEmpty()) {
+                val countryFilter = BrowseFilter(country = refCountry)
+                val countryTotal = catalogRepository.getStationCountForFilter(countryFilter, "")
+                if (countryTotal >= 2) {
+                    val countrySeeds = catalogRepository.getStationsSliceSync(countryFilter, limit = 50, offset = 0, inlineQuery = "")
+                    if (countrySeeds.size >= 2) {
+                        return@runCatching RadioPlayerController.CatalogFallbackQueue(
+                            totalCount = countryTotal,
+                            seedStations = countrySeeds,
+                            fetcher = { offset, limit ->
+                                catalogRepository.getStationsSliceSync(countryFilter, limit = limit, offset = offset, inlineQuery = "")
+                            },
+                        )
+                    }
+                }
+            }
+
+            val allFilter = BrowseFilter()
+            val total = catalogRepository.getStationCountForFilter(allFilter, "")
+            if (total <= 0) return@runCatching null
+            val seeds = catalogRepository.getStationsSliceSync(allFilter, limit = 50, offset = 0, inlineQuery = "")
+            if (seeds.isEmpty()) return@runCatching null
+            RadioPlayerController.CatalogFallbackQueue(
+                totalCount = total,
+                seedStations = seeds,
+                fetcher = { offset, limit ->
+                    catalogRepository.getStationsSliceSync(allFilter, limit = limit, offset = offset, inlineQuery = "")
+                },
+            )
+        }.getOrNull()
     }
 
     private fun playCatalogStationAndRecordHistory(

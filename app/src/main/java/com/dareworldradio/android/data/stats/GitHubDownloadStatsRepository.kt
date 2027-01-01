@@ -25,6 +25,7 @@ enum class ReleaseAssetKind {
     UPDATE_ZIP,
     ANDROID_APK,
     LINUX_DEB,
+    LINUX_RPM,
     LINUX_APPIMAGE,
     LINUX_PORTABLE_TAR_GZ,
     AUXILIARY,
@@ -42,6 +43,7 @@ data class ReleaseAssetDownloadInfo(
         ReleaseAssetKind.UPDATE_ZIP -> "Update ZIP"
         ReleaseAssetKind.ANDROID_APK -> "Android APK"
         ReleaseAssetKind.LINUX_DEB -> "Linux DEB (amd64)"
+        ReleaseAssetKind.LINUX_RPM -> "Linux RPM (x86_64)"
         ReleaseAssetKind.LINUX_APPIMAGE -> "Linux AppImage (x86_64)"
         ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ -> "Linux Portable tar.gz"
         ReleaseAssetKind.AUXILIARY -> "Ostalo"
@@ -61,6 +63,7 @@ data class ReleaseDownloadInfo(
     val totalPackageDownloads: Long,
     val assets: List<ReleaseAssetDownloadInfo>,
     val linuxDebDownloads: Long = 0L,
+    val linuxRpmDownloads: Long = 0L,
     val linuxAppImageDownloads: Long = 0L,
     val linuxPortableDownloads: Long = 0L,
 ) {
@@ -118,6 +121,7 @@ data class DownloadStatisticsSnapshot(
     val latestAndroidDate: String = "—",
     val totalLinuxDownloads: Long = 0L,
     val linuxDebDownloads: Long = 0L,
+    val linuxRpmDownloads: Long = 0L,
     val linuxAppImageDownloads: Long = 0L,
     val linuxPortableDownloads: Long = 0L,
     val linuxUpdateReleasesDownloads: Long = 0L,
@@ -254,6 +258,7 @@ class GitHubDownloadStatsRepository(
             }
             if (platform.equals("Linux", ignoreCase = true)) {
                 if (lower.endsWith(".deb")) return ReleaseAssetKind.LINUX_DEB
+                if (lower.endsWith(".rpm")) return ReleaseAssetKind.LINUX_RPM
                 if (lower.endsWith(".appimage")) return ReleaseAssetKind.LINUX_APPIMAGE
                 if (lower.endsWith(".tar.gz") || lower.endsWith(".tgz")) {
                     return ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ
@@ -297,6 +302,7 @@ class GitHubDownloadStatsRepository(
                 var updateZipDl = 0L
                 var apkDl = 0L
                 var linDebDl = 0L
+                var linRpmDl = 0L
                 var linAppImgDl = 0L
                 var linPortDl = 0L
                 var totalPkgDl = 0L
@@ -315,6 +321,7 @@ class GitHubDownloadStatsRepository(
                         ReleaseAssetKind.UPDATE_ZIP -> { updateZipDl += count; totalPkgDl += count }
                         ReleaseAssetKind.ANDROID_APK -> { apkDl += count; totalPkgDl += count }
                         ReleaseAssetKind.LINUX_DEB -> { linDebDl += count; totalPkgDl += count }
+                        ReleaseAssetKind.LINUX_RPM -> { linRpmDl += count; totalPkgDl += count }
                         ReleaseAssetKind.LINUX_APPIMAGE -> { linAppImgDl += count; totalPkgDl += count }
                         ReleaseAssetKind.LINUX_PORTABLE_TAR_GZ -> { linPortDl += count; totalPkgDl += count }
                         ReleaseAssetKind.AUXILIARY -> Unit
@@ -335,6 +342,7 @@ class GitHubDownloadStatsRepository(
                         totalPackageDownloads = totalPkgDl,
                         assets = assets,
                         linuxDebDownloads = linDebDl,
+                        linuxRpmDownloads = linRpmDl,
                         linuxAppImageDownloads = linAppImgDl,
                         linuxPortableDownloads = linPortDl,
                     )
@@ -381,6 +389,7 @@ class GitHubDownloadStatsRepository(
 
             val linTotal = linSorted.sumOf { it.totalPackageDownloads }
             val linDeb = linSorted.sumOf { it.linuxDebDownloads }
+            val linRpm = linSorted.sumOf { it.linuxRpmDownloads }
             val linAppImg = linSorted.sumOf { it.linuxAppImageDownloads }
             val linPort = linSorted.sumOf { it.linuxPortableDownloads }
             val linUpdateReleases = if (linSorted.size > 1) {
@@ -441,6 +450,7 @@ class GitHubDownloadStatsRepository(
                 latestAndroidDate = latestAnd?.publishedDateDisplay() ?: "—",
                 totalLinuxDownloads = linTotal,
                 linuxDebDownloads = linDeb,
+                linuxRpmDownloads = linRpm,
                 linuxAppImageDownloads = linAppImg,
                 linuxPortableDownloads = linPort,
                 linuxUpdateReleasesDownloads = linUpdateReleases,

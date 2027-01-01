@@ -56,23 +56,24 @@ class StationQueueNavigator(
     fun isPagedCatalog(): Boolean = synchronized(lock) { source is QueueSource.PagedCatalog }
 
     fun setStaticList(items: List<RadioStation>, activeStation: RadioStation? = null) {
+        val dedupItems = StationAutoSkipCoordinator.deduplicateStations(items)
         synchronized(lock) {
-            source = QueueSource.StaticList(items)
+            source = QueueSource.StaticList(dedupItems)
             pageCache.clear()
-            if (items.isEmpty()) {
+            if (dedupItems.isEmpty()) {
                 currentIdx = -1
                 currentStationCache = activeStation
             } else if (activeStation != null) {
-                val found = items.indexOfFirst { it.stationUuid == activeStation.stationUuid }
+                val found = dedupItems.indexOfFirst { it.stationUuid == activeStation.stationUuid }
                 currentIdx = if (found >= 0) found else 0
-                currentStationCache = if (found >= 0) items[found] else activeStation
+                currentStationCache = if (found >= 0) dedupItems[found] else activeStation
             } else {
                 val existingUuid = currentStationCache?.stationUuid
                 val found = if (existingUuid != null) {
-                    items.indexOfFirst { it.stationUuid == existingUuid }
+                    dedupItems.indexOfFirst { it.stationUuid == existingUuid }
                 } else -1
                 currentIdx = found
-                if (found >= 0) currentStationCache = items[found]
+                if (found >= 0) currentStationCache = dedupItems[found]
             }
         }
     }
@@ -165,6 +166,33 @@ class StationQueueNavigator(
         val targetIndex = peekPreviousIndex(currentStationUuid)
         if (targetIndex < 0) return null
         return loadAndSelectAtIndex(targetIndex)
+    }
+
+    /**
+     * Walks forward through the active queue (both StaticList and PagedCatalog) to find the next
+     * station that has not already failed in the current auto-skip chain and has a non-blank URL.
+     * Returns null when all candidate stations in the active queue are excluded (e.g. 1-station queue
+     * or every favorite failed), allowing the caller to fall back to the main catalog cleanly.
+     */
+    fun nextUntried(
+        isExcluded: (RadioStation) -> Boolean,
+        currentStationUuid: String? = null,
+        maxScan: Int = 60,
+    ): RadioStation? {
+        val total = size()
+        if (total <= 0) return null
+        val scanLimit = total.coerceAtMost(maxScan.coerceAtLeast(1))
+        var probeUuid = currentStationUuid
+        repeat(scanLimit) {
+            val idx = peekNextIndex(probeUuid)
+            if (idx < 0) return null
+            val candidate = loadAndSelectAtIndex(idx) ?: return null
+            if (candidate.effectiveStreamUrl.isNotBlank() && !isExcluded(candidate)) {
+                return candidate
+            }
+            probeUuid = candidate.stationUuid
+        }
+        return null
     }
 
     /**

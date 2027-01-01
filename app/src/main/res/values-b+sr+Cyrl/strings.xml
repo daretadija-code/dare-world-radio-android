@@ -1347,8 +1347,12 @@
     <string name="stats_btn_copy_csv">Копирај CSV табелу</string>
     <string name="update_direct_download_linux">Преузми за Linux (.deb / AppImage / tar.gz)</string>
     <string name="update_install_guides_heading">Инсталациони поступци (Windows, Android и Linux)</string>
-    <string name="update_install_guides_body">Windows: Покрените Setup EXE (чува подешавања и омиљене) или распакујте Portable ZIP и покрените Dare World Radio Portable.exe.\nAndroid: Преузмите званични APK и инсталирајте га директно преко постојеће верзије без губитка података.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.7.0-amd64.deb | AppImage: chmod +x Dare-World-Radio-Linux-4.7.0-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.7.0-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.7.0-Portable-linux-x64.tar.gz и покрените ./dare-world-radio-linux.</string>
+    <string name="update_install_guides_body">Windows: Покрените Setup EXE (чува подешавања и омиљене) или распакујте Portable ZIP и покрените Dare World Radio Portable.exe.\nAndroid: Преузмите званични APK и инсталирајте га директно преко постојеће верзије без губитка података.\nLinux: DEB: sudo apt install ./Dare-World-Radio-Linux-4.7.1-amd64.deb | RPM: sudo dnf install ./Dare-World-Radio-Linux-4.7.1-1.x86_64.rpm | AppImage: chmod +x Dare-World-Radio-Linux-4.7.1-x86_64.AppImage &amp;&amp; ./Dare-World-Radio-Linux-4.7.1-x86_64.AppImage | Portable: tar -xzf Dare-World-Radio-Linux-4.7.1-Portable-linux-x64.tar.gz и покрените ./dare-world-radio-linux.</string>
     <string name="whats_new_btn_copy">Копирај</string>
     <string name="whats_new_btn_copy_sec_removed">Копирај: Шта је уклоњено</string>
     <string name="whats_new_msg_section_copied">Копирано: %1$s — Dare World Radio %2$s.</string>
+    <string name="msg_single_favorite_switched_to_catalog">У омиљеним је сачувана само једна станица. Прелазак на другу станицу из каталога: %1$s.</string>
+    <string name="msg_auto_skipping_broken_station">Станица „%1$s“ није доступна. Аутоматско прескакање на: %2$s.</string>
+    <string name="msg_auto_skip_stopped_limit">Аутоматско прескакање је заустављено након %1$d узастопних недоступних станица.</string>
+    <string name="msg_auto_skip_no_working_station">Није пронађена ниједна доступна станица током аутоматског прескакања.</string>
 </resources>

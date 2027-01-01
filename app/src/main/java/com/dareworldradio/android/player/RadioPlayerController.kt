@@ -24,10 +24,12 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.dareworldradio.android.R
 import com.dareworldradio.android.data.playlist.PlaylistStreamResolver
 import com.dareworldradio.android.domain.model.PlaybackStatus
 import com.dareworldradio.android.domain.model.PlaybackUiState
 import com.dareworldradio.android.domain.model.RadioStation
+import com.dareworldradio.android.ui.localization.AppLocaleResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,16 +102,24 @@ class RadioPlayerController(private val context: Context) {
                 }
     }
 
+    data class CatalogFallbackQueue(
+        val totalCount: Int,
+        val seedStations: List<RadioStation>,
+        val fetcher: (offset: Int, limit: Int) -> List<RadioStation>,
+    )
+
     private var mediaController: MediaController? = null
     private var connectJob: Job? = null
     private var playJob: Job? = null
     private var stepJob: Job? = null
+    private var autoSkipJob: Job? = null
     private var prefetchJob: Job? = null
     private var reconnectJob: Job? = null
     private var bufferingWatchdogJob: Job? = null
     private var sleepTimerJob: Job? = null
 
     private val queueNavigator = StationQueueNavigator()
+    private val autoSkipCoordinator = StationAutoSkipCoordinator()
 
     @Volatile
     private var isFavoritesQueueActive: Boolean = false
@@ -117,8 +127,10 @@ class RadioPlayerController(private val context: Context) {
     private var maxReconnectAttempts: Int = MAX_RECONNECT_ATTEMPTS
     private var autoSkipBrokenStationEnabled: Boolean = false
     private var playbackBufferSeconds: Int = 15
+    private var streamConnectTimeoutSeconds: Int = 15
     private var showSongMetadataEnabled: Boolean = true
     private var userStopped: Boolean = true
+    private var hasPlayedAudioInSession: Boolean = false
     private var reconnectAttempts: Int = 0
     private val triedStreamUrls: MutableSet<String> = LinkedHashSet()
     private var activeStreamUrl: String = ""
@@ -145,6 +157,9 @@ class RadioPlayerController(private val context: Context) {
     private var onStationStartedCallback: ((RadioStation) -> Unit)? = null
     private var onBluetoothDisconnectStoppedCallback: (() -> Unit)? = null
     private var onBeforePlayLiveStreamCallback: (() -> Unit)? = null
+    private var onPlayerAnnouncementCallback: ((String) -> Unit)? = null
+    private var allFavoritesProvider: (() -> List<RadioStation>)? = null
+    private var catalogFallbackProvider: (suspend (referenceStation: RadioStation?) -> CatalogFallbackQueue?)? = null
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -154,15 +169,19 @@ class RadioPlayerController(private val context: Context) {
                     reconnectJob?.cancel()
                     bufferingWatchdogJob?.cancel()
                     unregisterNetworkRecoveryCallback()
+                    if (mediaController?.playWhenReady == true) {
+                        hasPlayedAudioInSession = true
+                        autoSkipCoordinator.reset()
+                    }
                 }
                 Player.STATE_BUFFERING -> {
-                    startBufferingWatchdog()
+                    startConnectOrBufferingWatchdog()
                 }
                 Player.STATE_ENDED -> {
                     bufferingWatchdogJob?.cancel()
                     if (!userStopped && _playbackState.value.currentStation != null) {
                         if (trySwitchToNextBackupStream()) return
-                        if (autoReconnectEnabled) {
+                        if (autoReconnectEnabled || autoSkipBrokenStationEnabled) {
                             _playbackState.update {
                                 it.copy(
                                     status = PlaybackStatus.ERROR,
@@ -183,6 +202,8 @@ class RadioPlayerController(private val context: Context) {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+                hasPlayedAudioInSession = true
+                autoSkipCoordinator.reset()
                 reconnectAttempts = 0
                 reconnectJob?.cancel()
                 bufferingWatchdogJob?.cancel()
@@ -233,7 +254,8 @@ class RadioPlayerController(private val context: Context) {
                     errorMessage = message,
                 )
             }
-            scheduleReconnectIfAllowed()
+            val isPermanent = StationAutoSkipCoordinator.isPermanentStreamErrorCode(error.errorCode)
+            scheduleReconnectIfAllowed(permanentError = isPermanent)
         }
     }
 
@@ -250,10 +272,30 @@ class RadioPlayerController(private val context: Context) {
 
     fun setAutoSkipBrokenStation(enabled: Boolean) {
         autoSkipBrokenStationEnabled = enabled
+        if (!enabled) {
+            autoSkipJob?.cancel()
+            autoSkipCoordinator.reset()
+        }
     }
 
     fun setPlaybackBufferSeconds(seconds: Int) {
         playbackBufferSeconds = seconds.coerceIn(5, 30)
+    }
+
+    fun setStreamConnectTimeoutSeconds(seconds: Int) {
+        streamConnectTimeoutSeconds = seconds.coerceIn(5, 30)
+    }
+
+    fun setOnPlayerAnnouncement(callback: (String) -> Unit) {
+        onPlayerAnnouncementCallback = callback
+    }
+
+    fun setAllFavoritesProvider(provider: () -> List<RadioStation>) {
+        allFavoritesProvider = provider
+    }
+
+    fun setCatalogFallbackProvider(provider: suspend (referenceStation: RadioStation?) -> CatalogFallbackQueue?) {
+        catalogFallbackProvider = provider
     }
 
     fun setShowSongMetadata(enabled: Boolean) {
@@ -359,7 +401,11 @@ class RadioPlayerController(private val context: Context) {
      */
     fun updateFavoritesQueue(allSortedFavorites: List<RadioStation>) {
         if (isFavoritesQueueActive) {
-            queueNavigator.setStaticList(allSortedFavorites, activeStation = _playbackState.value.currentStation)
+            if (allSortedFavorites.isEmpty()) {
+                isFavoritesQueueActive = false
+            } else {
+                queueNavigator.setStaticList(allSortedFavorites, activeStation = _playbackState.value.currentStation)
+            }
         }
     }
 
@@ -415,6 +461,8 @@ class RadioPlayerController(private val context: Context) {
         isFavoritesQueue: Boolean = false,
     ) {
         if (station.effectiveStreamUrl.isBlank()) return
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
         if (!queueContext.isNullOrEmpty()) {
             queueNavigator.setStaticList(queueContext, activeStation = station)
             isFavoritesQueueActive = isFavoritesQueue
@@ -440,6 +488,8 @@ class RadioPlayerController(private val context: Context) {
         fetcher: (offset: Int, limit: Int) -> List<RadioStation>,
     ) {
         if (station.effectiveStreamUrl.isBlank()) return
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
         isFavoritesQueueActive = false
         queueNavigator.setPagedCatalog(
             totalCount = totalCount,
@@ -464,9 +514,13 @@ class RadioPlayerController(private val context: Context) {
             lower.startsWith("mmsh://")
     }
 
-    private fun startPlaybackForStation(station: RadioStation) {
+    private fun startPlaybackForStation(station: RadioStation, fromAutoSkip: Boolean = false) {
         onBeforePlayLiveStreamCallback?.invoke()
         userStopped = false
+        hasPlayedAudioInSession = false
+        if (!fromAutoSkip) {
+            autoSkipJob?.cancel()
+        }
         reconnectJob?.cancel()
         bufferingWatchdogJob?.cancel()
         unregisterNetworkRecoveryCallback()
@@ -482,6 +536,7 @@ class RadioPlayerController(private val context: Context) {
                     errorMessage = "Invalid or unsupported stream URL",
                 )
             }
+            scheduleReconnectIfAllowed(permanentError = true)
             return
         }
         triedStreamUrls.add(activeStreamUrl.lowercase())
@@ -515,6 +570,8 @@ class RadioPlayerController(private val context: Context) {
             return
         }
 
+        startConnectOrBufferingWatchdog()
+
         playJob = scope.launch {
             try {
                 val rawUrl = station.effectiveStreamUrl
@@ -523,6 +580,7 @@ class RadioPlayerController(private val context: Context) {
                 } else {
                     rawUrl
                 }
+                if (userStopped) return@launch
                 activeStreamUrl = directUrl
                 triedStreamUrls.add(directUrl.trim().lowercase())
                 val activeItem = buildMediaItem(station, directUrl)
@@ -538,17 +596,28 @@ class RadioPlayerController(private val context: Context) {
             } catch (ce: CancellationException) {
                 throw ce
             } catch (throwable: Throwable) {
+                bufferingWatchdogJob?.cancel()
+                if (!userStopped && trySwitchToNextBackupStream()) {
+                    return@launch
+                }
                 _playbackState.update {
                     it.copy(
                         status = PlaybackStatus.ERROR,
                         errorMessage = throwable.localizedMessage ?: "Playback start error",
                     )
                 }
+                scheduleReconnectIfAllowed()
             }
         }
     }
 
     fun playNextStation(): RadioStation? {
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
+        if (!queueNavigator.hasMultiple()) {
+            playNextStationAsync()
+            return null
+        }
         val currentUuid = _playbackState.value.currentStation?.stationUuid
         val nextStation = queueNavigator.next(currentUuid) ?: return null
         startPlaybackForStation(nextStation)
@@ -557,6 +626,12 @@ class RadioPlayerController(private val context: Context) {
     }
 
     fun playPreviousStation(): RadioStation? {
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
+        if (!queueNavigator.hasMultiple()) {
+            playPreviousStationAsync()
+            return null
+        }
         val currentUuid = _playbackState.value.currentStation?.stationUuid
         val prevStation = queueNavigator.previous(currentUuid) ?: return null
         startPlaybackForStation(prevStation)
@@ -565,51 +640,143 @@ class RadioPlayerController(private val context: Context) {
     }
 
     /**
-     * Async-safe Next step: uses cached page instantaneously (0 ms) when warm, or fetches the next
-     * SQLite page on Dispatchers.IO without blocking the UI/Main thread.
+     * Async-safe Next step: uses cached page instantaneously (0 ms) when warm, fetches the next
+     * SQLite page on Dispatchers.IO without blocking UI, and seamlessly transitions out of a
+     * single-favorite / single-station queue into the full catalog instead of replaying itself.
      */
     fun playNextStationAsync(onSwitched: ((RadioStation) -> Unit)? = null) {
-        val currentUuid = _playbackState.value.currentStation?.stationUuid
-        val cached = queueNavigator.tryStepCached(+1, currentUuid)
-        if (cached != null) {
-            startPlaybackForStation(cached)
-            scheduleAdjacentPrefetch()
-            onSwitched?.invoke(cached)
-            return
-        }
-        stepJob?.cancel()
-        stepJob = scope.launch {
-            val nextStation = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                queueNavigator.next(currentUuid)
-            } ?: return@launch
-            startPlaybackForStation(nextStation)
-            scheduleAdjacentPrefetch()
-            onSwitched?.invoke(nextStation)
-        }
+        stepAdjacentStationAsync(step = +1, onSwitched = onSwitched)
     }
 
     /**
-     * Async-safe Previous step: uses cached page instantaneously (0 ms) when warm, or fetches the
-     * previous/last SQLite page on Dispatchers.IO without blocking the UI/Main thread.
+     * Async-safe Previous step: uses cached page instantaneously (0 ms) when warm, fetches the
+     * previous/last SQLite page on Dispatchers.IO without blocking UI, and seamlessly transitions
+     * out of a single-favorite / single-station queue into the full catalog instead of replaying itself.
      */
     fun playPreviousStationAsync(onSwitched: ((RadioStation) -> Unit)? = null) {
-        val currentUuid = _playbackState.value.currentStation?.stationUuid
-        val cached = queueNavigator.tryStepCached(-1, currentUuid)
-        if (cached != null) {
-            startPlaybackForStation(cached)
-            scheduleAdjacentPrefetch()
-            onSwitched?.invoke(cached)
+        stepAdjacentStationAsync(step = -1, onSwitched = onSwitched)
+    }
+
+    private fun stepAdjacentStationAsync(step: Int, onSwitched: ((RadioStation) -> Unit)? = null) {
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
+        val currentStation = _playbackState.value.currentStation
+        val currentUuid = currentStation?.stationUuid
+        val currentUrl = currentStation?.effectiveStreamUrl
+
+        // Fast path when active queue has >= 2 distinct stations
+        if (queueNavigator.hasMultiple()) {
+            val cached = queueNavigator.tryStepCached(step, currentUuid)
+            if (cached != null && !StationAutoSkipCoordinator.isSameStation(cached, currentUuid, currentUrl)) {
+                startPlaybackForStation(cached)
+                scheduleAdjacentPrefetch()
+                onSwitched?.invoke(cached)
+                return
+            }
+            stepJob?.cancel()
+            stepJob = scope.launch {
+                val target = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    if (step >= 0) queueNavigator.next(currentUuid) else queueNavigator.previous(currentUuid)
+                } ?: return@launch
+                startPlaybackForStation(target)
+                scheduleAdjacentPrefetch()
+                onSwitched?.invoke(target)
+            }
             return
         }
+
+        // Single-station or empty queue (including a 1-favorite queue like AVAZ Radio):
+        // 1) If playing a filtered favorite category with 1 item while total favorites >= 2, expand to ALL favorites.
+        // 2) Otherwise transition seamlessly to the full catalog and select a DIFFERENT station.
+        val wasSingleFavorite = isFavoritesQueueActive
         stepJob?.cancel()
         stepJob = scope.launch {
-            val prevStation = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                queueNavigator.previous(currentUuid)
+            if (wasSingleFavorite) {
+                val allFavs = StationAutoSkipCoordinator.deduplicateStations(allFavoritesProvider?.invoke().orEmpty())
+                if (allFavs.size >= 2) {
+                    queueNavigator.setStaticList(allFavs, activeStation = currentStation)
+                    isFavoritesQueueActive = true
+                    val nextFav = if (step >= 0) queueNavigator.next(currentUuid) else queueNavigator.previous(currentUuid)
+                    if (nextFav != null && !StationAutoSkipCoordinator.isSameStation(nextFav, currentUuid, currentUrl)) {
+                        startPlaybackForStation(nextFav)
+                        onSwitched?.invoke(nextFav)
+                        return@launch
+                    }
+                }
+            }
+
+            val fallback = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                catalogFallbackProvider?.invoke(currentStation)
+            }
+            if (fallback != null && fallback.seedStations.isNotEmpty()) {
+                val target = pickDifferentFromCatalogFallback(fallback, currentStation, step)
+                if (target != null) {
+                    isFavoritesQueueActive = false
+                    startPlaybackForStation(target)
+                    scheduleAdjacentPrefetch()
+                    if (wasSingleFavorite) {
+                        val localized = runCatching {
+                            AppLocaleResolver.wrap(context)
+                                .getString(R.string.msg_single_favorite_switched_to_catalog, target.name)
+                        }.getOrNull()
+                        if (!localized.isNullOrBlank()) {
+                            onPlayerAnnouncementCallback?.invoke(localized)
+                        }
+                    }
+                    onSwitched?.invoke(target)
+                    return@launch
+                }
+            }
+
+            val existing = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                if (step >= 0) queueNavigator.next(currentUuid) else queueNavigator.previous(currentUuid)
             } ?: return@launch
-            startPlaybackForStation(prevStation)
+            startPlaybackForStation(existing)
             scheduleAdjacentPrefetch()
-            onSwitched?.invoke(prevStation)
+            onSwitched?.invoke(existing)
         }
+    }
+
+    private fun pickDifferentFromCatalogFallback(
+        fallback: CatalogFallbackQueue,
+        currentStation: RadioStation?,
+        step: Int,
+        excludedPredicate: ((RadioStation) -> Boolean)? = null,
+    ): RadioStation? {
+        val currentUuid = currentStation?.stationUuid
+        val currentUrl = currentStation?.effectiveStreamUrl
+        val seeds = fallback.seedStations
+        if (seeds.isEmpty()) return null
+
+        val currentIdx = seeds.indexOfFirst { StationAutoSkipCoordinator.isSameStation(it, currentUuid, currentUrl) }
+        val startIdx = if (currentIdx >= 0) {
+            (currentIdx + (if (step >= 0) 1 else -1) + seeds.size) % seeds.size
+        } else {
+            if (step >= 0) 0 else seeds.lastIndex
+        }
+
+        var chosenIdx = -1
+        for (offset in seeds.indices) {
+            val idx = (startIdx + (if (step >= 0) offset else -offset) + seeds.size * 2) % seeds.size
+            val candidate = seeds[idx]
+            if (candidate.effectiveStreamUrl.isBlank()) continue
+            if (StationAutoSkipCoordinator.isSameStation(candidate, currentUuid, currentUrl)) continue
+            if (excludedPredicate != null && excludedPredicate(candidate)) continue
+            chosenIdx = idx
+            break
+        }
+        if (chosenIdx < 0) return null
+
+        val target = seeds[chosenIdx]
+        queueNavigator.setPagedCatalog(
+            totalCount = fallback.totalCount.coerceAtLeast(seeds.size),
+            activeStation = target,
+            activeIndex = chosenIdx,
+            seedOffset = 0,
+            seedStations = seeds,
+            fetcher = fallback.fetcher,
+        )
+        return target
     }
 
     private fun scheduleAdjacentPrefetch() {
@@ -634,6 +801,8 @@ class RadioPlayerController(private val context: Context) {
         userStopped = true
         playJob?.cancel()
         stepJob?.cancel()
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
         prefetchJob?.cancel()
         reconnectJob?.cancel()
         bufferingWatchdogJob?.cancel()
@@ -669,6 +838,8 @@ class RadioPlayerController(private val context: Context) {
         connectJob?.cancel()
         playJob?.cancel()
         stepJob?.cancel()
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
         prefetchJob?.cancel()
         reconnectJob?.cancel()
         bufferingWatchdogJob?.cancel()
@@ -755,6 +926,8 @@ class RadioPlayerController(private val context: Context) {
         connectJob?.cancel()
         playJob?.cancel()
         stepJob?.cancel()
+        autoSkipJob?.cancel()
+        autoSkipCoordinator.reset()
         prefetchJob?.cancel()
         reconnectJob?.cancel()
         bufferingWatchdogJob?.cancel()
@@ -765,30 +938,47 @@ class RadioPlayerController(private val context: Context) {
         mediaController = null
     }
 
-    private fun startBufferingWatchdog() {
+    private fun startConnectOrBufferingWatchdog() {
         bufferingWatchdogJob?.cancel()
-        if (userStopped || !autoReconnectEnabled) return
+        if (userStopped || (!autoReconnectEnabled && !autoSkipBrokenStationEnabled)) return
         val stationUuid = _playbackState.value.currentStation?.stationUuid ?: return
-        val timeoutMs = maxOf(16_000L, playbackBufferSeconds * 1_500L)
+        val connectMs = streamConnectTimeoutSeconds.coerceIn(5, 30) * 1_000L
+        val timeoutMs = if (hasPlayedAudioInSession) {
+            maxOf(connectMs, playbackBufferSeconds * 1_200L)
+        } else {
+            connectMs
+        }
         bufferingWatchdogJob = scope.launch {
             delay(timeoutMs)
             val controller = mediaController ?: return@launch
-            if (!userStopped &&
-                _playbackState.value.currentStation?.stationUuid == stationUuid &&
-                controller.playbackState == Player.STATE_BUFFERING
-            ) {
+            val state = _playbackState.value
+            val stillStuck = !userStopped &&
+                state.currentStation?.stationUuid == stationUuid &&
+                !controller.isPlaying &&
+                (controller.playbackState == Player.STATE_BUFFERING ||
+                    state.status == PlaybackStatus.CONNECTING)
+            if (stillStuck) {
                 if (trySwitchToNextBackupStream()) return@launch
-                if (autoReconnectEnabled) {
+                if (autoReconnectEnabled || autoSkipBrokenStationEnabled) {
                     _playbackState.update {
                         it.copy(
                             status = PlaybackStatus.ERROR,
-                            errorMessage = "Buffering timeout",
+                            errorMessage = "Connection / buffering timeout",
                         )
                     }
                     scheduleReconnectIfAllowed()
                 }
             }
         }
+    }
+
+    private fun isDeviceOnline(): Boolean {
+        val cm = connectivityManager ?: return true
+        return runCatching {
+            val active = cm.activeNetwork ?: return@runCatching false
+            val caps = cm.getNetworkCapabilities(active) ?: return@runCatching false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }.getOrDefault(true)
     }
 
     private fun registerNetworkRecoveryCallback() {
@@ -812,20 +1002,32 @@ class RadioPlayerController(private val context: Context) {
         networkCallbackRegistered = false
     }
 
-    private fun scheduleReconnectIfAllowed(immediate: Boolean = false) {
+    private fun scheduleReconnectIfAllowed(immediate: Boolean = false, permanentError: Boolean = false) {
         if (userStopped) return
         val station = _playbackState.value.currentStation ?: return
+
+        if (StationAutoSkipCoordinator.shouldFastSkipWithoutRetries(
+                autoSkipEnabled = autoSkipBrokenStationEnabled,
+                autoReconnectEnabled = autoReconnectEnabled,
+                hasPlayedAudioInSession = hasPlayedAudioInSession,
+                isPermanentError = permanentError,
+            )
+        ) {
+            triggerAutoSkipBrokenStation(station)
+            return
+        }
+
         if (!autoReconnectEnabled) {
-            if (autoSkipBrokenStationEnabled && hasMultipleInQueue()) {
-                playNextStationAsync()
+            if (autoSkipBrokenStationEnabled) {
+                triggerAutoSkipBrokenStation(station)
             }
             return
         }
         registerNetworkRecoveryCallback()
         if (reconnectAttempts >= maxReconnectAttempts) {
-            if (autoSkipBrokenStationEnabled && hasMultipleInQueue()) {
+            if (autoSkipBrokenStationEnabled) {
                 reconnectAttempts = 0
-                playNextStationAsync()
+                triggerAutoSkipBrokenStation(station)
             }
             return
         }
@@ -880,6 +1082,103 @@ class RadioPlayerController(private val context: Context) {
         }
     }
 
+    private fun triggerAutoSkipBrokenStation(failedStation: RadioStation) {
+        val decision = autoSkipCoordinator.tryBeginAutoSkip(
+            autoSkipEnabled = autoSkipBrokenStationEnabled,
+            isNetworkAvailable = isDeviceOnline(),
+            failedStation = failedStation,
+        )
+        if (decision == AutoSkipDecision.LIMIT_REACHED) {
+            val limitMsg = runCatching {
+                AppLocaleResolver.wrap(context)
+                    .getString(R.string.msg_auto_skip_stopped_limit, autoSkipCoordinator.maxConsecutiveSkips)
+            }.getOrNull()
+            if (!limitMsg.isNullOrBlank()) {
+                onPlayerAnnouncementCallback?.invoke(limitMsg)
+            }
+            return
+        }
+        if (decision != AutoSkipDecision.PROCEED) return
+
+        val skipGen = autoSkipCoordinator.currentGeneration()
+        autoSkipJob?.cancel()
+        autoSkipJob = scope.launch {
+            try {
+                delay(350L)
+                if (userStopped || !autoSkipCoordinator.isCurrentGeneration(skipGen)) return@launch
+
+                // 1. Try next untried station in the active queue (Favorites or Catalog)
+                var nextTarget = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    queueNavigator.nextUntried(
+                        isExcluded = { autoSkipCoordinator.isStationFailed(it) },
+                        currentStationUuid = failedStation.stationUuid,
+                    )
+                }
+
+                // 2. If playing a filtered favorite category with no other untried station, expand to ALL favorites
+                if (nextTarget == null && isFavoritesQueueActive) {
+                    val allFavs = StationAutoSkipCoordinator.deduplicateStations(allFavoritesProvider?.invoke().orEmpty())
+                    val untriedFav = autoSkipCoordinator.pickNextUntried(allFavs, failedStation)
+                    if (untriedFav != null) {
+                        queueNavigator.setStaticList(allFavs, activeStation = untriedFav)
+                        isFavoritesQueueActive = true
+                        nextTarget = untriedFav
+                    }
+                }
+
+                // 3. If active queue had only 1 station (e.g. 1 favorite) or all favorites failed, fall back to catalog
+                if (nextTarget == null) {
+                    val fallback = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        catalogFallbackProvider?.invoke(failedStation)
+                    }
+                    if (fallback != null && fallback.seedStations.isNotEmpty()) {
+                        nextTarget = pickDifferentFromCatalogFallback(
+                            fallback = fallback,
+                            currentStation = failedStation,
+                            step = +1,
+                            excludedPredicate = { autoSkipCoordinator.isStationFailed(it) },
+                        )
+                        if (nextTarget != null) {
+                            isFavoritesQueueActive = false
+                        }
+                    }
+                }
+
+                if (userStopped || !autoSkipCoordinator.isCurrentGeneration(skipGen)) return@launch
+
+                if (nextTarget == null) {
+                    val noStationMsg = runCatching {
+                        AppLocaleResolver.wrap(context).getString(R.string.msg_auto_skip_no_working_station)
+                    }.getOrNull()
+                    if (!noStationMsg.isNullOrBlank()) {
+                        onPlayerAnnouncementCallback?.invoke(noStationMsg)
+                    }
+                    return@launch
+                }
+
+                val skipAnnouncement = runCatching {
+                    AppLocaleResolver.wrap(context).getString(
+                        R.string.msg_auto_skipping_broken_station,
+                        failedStation.name,
+                        nextTarget.name,
+                    )
+                }.getOrNull()
+                if (!skipAnnouncement.isNullOrBlank()) {
+                    onPlayerAnnouncementCallback?.invoke(skipAnnouncement)
+                }
+
+                startPlaybackForStation(nextTarget, fromAutoSkip = true)
+                scheduleAdjacentPrefetch()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (throwable: Throwable) {
+                android.util.Log.w("RadioPlayerController", "Auto-skip broken station failed safely", throwable)
+            } finally {
+                autoSkipCoordinator.endSkipAttempt()
+            }
+        }
+    }
+
     /**
      * Controlled multi-stream failover (Primary -> Backup 1 -> Backup 2) guarded by [triedStreamUrls]
      * so each backup URL is attempted at most once per playback session (zero loops, zero duplicate playback).
@@ -913,6 +1212,8 @@ class RadioPlayerController(private val context: Context) {
                 liveChannels = 0,
             )
         }
+
+        startConnectOrBufferingWatchdog()
 
         playJob = scope.launch {
             try {

@@ -33,7 +33,7 @@ class Version470AndroidTests {
         val raw = File(root, "app/src/main/assets/catalog/version-history.json").readText(Charsets.UTF_8)
         val releases = VersionHistoryRepository.parseJson(raw)
         assertTrue(releases.isNotEmpty())
-        assertEquals("4.7.0", releases.first().version)
+        assertEquals("4.7.1", releases.first().version)
 
         val labels = VersionHistoryRepository.CopyLabels(
             allVersionsHeading = "Istorija svih verzija",
@@ -48,7 +48,7 @@ class Version470AndroidTests {
             platformAll3 = "Windows, Android i Linux",
         )
 
-        val latest = releases.first()
+        val latest = releases.first { it.version == "4.7.0" }
         val sections = VersionHistoryRepository.buildSections(latest, VersionPlatformFilter.ALL, "sr-Latn", labels)
         assertTrue(sections.isNotEmpty())
 
@@ -84,10 +84,10 @@ class Version470AndroidTests {
     fun version470_metadataAndAll27LocalesIncludePerSectionCopyStrings() {
         val root = findRepoRoot()
         val vJson = JSONObject(File(root, "version.json").readText(Charsets.UTF_8))
-        assertEquals("4.7.0", vJson.getString("version"))
-        assertEquals("4.7.0.0", vJson.getString("assemblyVersion"))
-        assertEquals(40700, vJson.getInt("androidVersionCode"))
-        assertEquals("v4.7.0", vJson.getString("releaseTag"))
+        assertEquals("4.7.1", vJson.getString("version"))
+        assertEquals("4.7.1.0", vJson.getString("assemblyVersion"))
+        assertEquals(40701, vJson.getInt("androidVersionCode"))
+        assertEquals("v4.7.1", vJson.getString("releaseTag"))
 
         val resDir = File(root, "app/src/main/res")
         val valueDirs = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.toList().orEmpty()

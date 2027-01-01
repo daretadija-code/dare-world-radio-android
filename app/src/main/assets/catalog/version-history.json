@@ -1,8 +1,63 @@
 {
     "schemaVersion":  1,
-    "updatedAtUtc":  "2026-12-29T18:00:00Z",
-    "latestVersion":  "4.7.0",
+    "updatedAtUtc":  "2026-12-31T12:30:00Z",
+    "latestVersion":  "4.7.1",
     "releases":  [
+                     {
+                         "version":  "4.7.1",
+                         "releaseDate":  "2026-12-31",
+                         "platforms":  [
+                                           "windows",
+                                           "android",
+                                           "linux"
+                                       ],
+                         "title":  {
+                                       "sr":  "Ispravka navigacije u omiljenim stanicama, automatskog preskakanja neispravnih streamova i precizniji Linux paketi (Windows, Android i Linux)",
+                                       "en":  "Favorites Navigation Fix, Reliable Broken-Stream Auto-Skip \u0026 Precise Linux Packages (Windows, Android \u0026 Linux)"
+                                   },
+                         "summary":  {
+                                         "sr":  "Dare World Radio 4.7.1 rešava prijavljene probleme iz verzije 4.7.0 na sve tri platforme (Windows, Android i Linux). Popravljena je navigacija dugmadima „Sledeća“ i „Prethodna“ u omiljenim stanicama (uključujući slučaj kada je dodata samo jedna omiljena stanica, npr. AVAZ Radio — aplikacija sada automatski prelazi na drugu stanicu iz kataloga uz jasnu govornu najavu). Potpuno je popravljeno i usklađeno automatsko preskakanje neispravnih radio-stanica (AutoSkipBrokenStation) sa pouzdanijom detekcijom nedostupnih servera, mrežnih grešaka, neispravnih URL adresa i prekoračenja vremena povezivanja, zaštitom od beskonačnih petlji i automatskim nastavkom bez ručnog pokretanja „Pusti nasumično“. Dodati su precizniji Linux paketi (.deb, .rpm, .AppImage, Portable .tar.gz, Arch PKGBUILD i Flatpak manifest) uz potpunu sinhronizaciju Linux repozitorijuma sa Windows i Android repozitorijumima.",
+                                         "en":  "Dare World Radio 4.7.1 resolves the playback and navigation issues reported in 4.7.0 across Windows, Android, and Linux. Fixed Next and Previous station navigation in Favorites (including when only a single favorite such as AVAZ Radio is saved — playback now seamlessly transitions to a different working station from the catalog with clear NVDA, TalkBack, and Orca announcements). Fully implemented and fixed automatic skipping of broken radio streams (AutoSkipBrokenStation) with improved dead-server, network error, invalid URL, and timeout detection, infinite-loop and offline protection, and catalog fallback without requiring manual Play Random. Added precise Linux packaging (.deb, .rpm, .AppImage, Portable .tar.gz, Arch PKGBUILD, and Flatpak manifest) and synchronized the Linux repository with Windows and Android."
+                                     },
+                         "entries":  [
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "all",
+                                             "sr":  "Navigacija „Sledeća“ i „Prethodna“ u omiljenim stanicama (Windows, Android i Linux): uklonjeno zaglavljivanje kada je dodata samo jedna omiljena stanica (npr. AVAZ Radio) — aplikacija sada automatski prelazi na drugu stanicu iz kataloga i nastavlja kretanje kroz katalog uz jasnu najavu čitača ekrana (NVDA, TalkBack, Orca), dok liste sa dve ili više omiljenih stanica rade bez duplikata i sa pravilnim prelaskom sa kraja na početak.",
+                                             "en":  "Favorites Next / Previous navigation (Windows, Android, and Linux): fixed getting stuck on the same station when only one favorite (such as AVAZ Radio) is saved — Next and Previous now seamlessly transition to a different station from the catalog with clear NVDA, TalkBack, and Orca announcements, while multi-favorite queues deduplicate by UUID and wrap cleanly."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "all",
+                                             "sr":  "Automatsko preskakanje neispravnih radio-stanica (AutoSkipBrokenStation): opcija je u potpunosti povezana i pouzdano radi na Windowsu, Androidu i Linuxu. Detektuje nedostupne servere, mrežne i HTTP greške, neispravne URL adrese, prekoračenja vremena povezivanja/baferovanja i neočekivane prekide strima, preskače neispravne stanice bez dugog čekanja na beskorisne ponovne pokušaje, štiti od beskonačne petlje (maks. 10 uzastopnih preskakanja) i proverava dostupnost interneta.",
+                                             "en":  "Automatic skipping of broken radio streams (AutoSkipBrokenStation): fully wired and reliable across Windows, Android, and Linux. Detects unreachable servers, HTTP/network failures, invalid URLs, connect/buffering timeouts, and unexpected stream drops; skips initially dead servers promptly without burning long retry cycles; guards against infinite loops (max 10 consecutive skips) and offline states; and falls back to the catalog when all queued stations fail."
+                                         },
+                                         {
+                                             "category":  "fixed",
+                                             "platform":  "windows",
+                                             "sr":  "Windows 4.7.1 — JAWS / NVDA / Narrator pristupačnost zatvorenih padajućih lista (ComboBox): zamenjene su sve 62 padajuće liste u aplikaciji (Kontinent, Država, Grad, Žanr, Jezik, Kategorija, Sortiranje, Podešavanja i dijalozi) pristupačnom kontrolom AccessibleComboBox koja izlaže UIA ValuePattern (IValueProvider) i kada je lista zatvorena i neizmenjiva, šalje UIA ValueProperty obaveštenje pri kretanju strelicama gore/dole bez otvaranja liste, pravilno imenuje stavke i za DisplayMemberPath i skriva ukrasnu strelicu iz UIA stabla — čime JAWS odmah izgovara trenutno izabranu stavku pri fokusu i pri kretanju strelicama.",
+                                             "en":  "Windows 4.7.1 — JAWS / NVDA / Narrator closed ComboBox accessibility: upgraded all 62 Windows ComboBoxes (Continent, Country, City, Genre, Language, Category, Sort, Search Scope, Settings, and dialogs) to AccessibleComboBox exposing UIA ValuePattern (IValueProvider) on closed non-editable dropdowns, raising ValueProperty change events when arrowing Up/Down without opening the list, resolving accurate ComboBoxItem names for DisplayMemberPath and explicit items, and hiding the decorative dropdown glyph from UIA so JAWS announces the current selection on focus and during closed arrow-key navigation."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "windows",
+                                             "sr":  "Windows 4.7.1: dodat PlaybackQueueNavigator i AutoSkipCoordinator, povezan AutoSkipBrokenStation u MainViewModel, unapređena detekcija neočekivanih LibVLC prekida u RadioPlayerService sa zaštitom od paralelnih obrada grešaka, ažurirana podrška za Linux RPM statistiku preuzimanja i proverena paritetnost sva tri repozitorijuma u Build-Release.ps1.",
+                                             "en":  "Windows 4.7.1: added PlaybackQueueNavigator and AutoSkipCoordinator, wired AutoSkipBrokenStation into MainViewModel, improved unexpected LibVLC stop detection with concurrent drop-handling guards in RadioPlayerService, added Linux RPM download statistics tracking, and expanded Build-Release.ps1 parity verification across all three repositories."
+                                         },
+                                         {
+                                             "category":  "improved",
+                                             "platform":  "android",
+                                             "sr":  "Android 4.7.1: dodat StationAutoSkipCoordinator, uklonjeno ograničenje hasMultipleInQueue() koje je blokiralo preskakanje pri jednoj stanici, povezan StreamConnectTimeoutSeconds i watchdog od samog početka povezivanja (nezavisno od AutoReconnect), obrađeni STATE_ENDED i greške pokretanja/neispravnog URL-a, i dodato automatsko proširenje sa kategorije omiljenih na sve omiljene odnosno puni katalog uz lokalizovane TalkBack najave.",
+                                             "en":  "Android 4.7.1: added StationAutoSkipCoordinator, removed the hasMultipleInQueue() blocker on single-station queues, wired StreamConnectTimeoutSeconds and connect/buffering watchdog regardless of AutoReconnect, handled STATE_ENDED and startup/invalid-URL failures, and added seamless fallback from single-favorite queues to all favorites or the full paged catalog with localized TalkBack announcements."
+                                         },
+                                         {
+                                             "category":  "added",
+                                             "platform":  "linux",
+                                             "sr":  "Linux 4.7.1 — precizniji paketi i usklađivanje repozitorijuma: unapređen .deb paket (precizne Debian/Ubuntu zavisnosti, md5sums, DEP-5 copyright), dodat nativni .rpm paket (Fedora/RHEL/openSUSE) sa RPM podrškom u UpdateService i statistici preuzimanja, unapređeni .AppImage (ugrađen AppStream metainfo) i Portable .tar.gz (install-desktop-entry.sh i README-PORTABLE.txt), dodati Arch PKGBUILD, Flatpak manifest i AGENTS.md, a GitHub Actions workflow dinamički čita verziju iz version.json.",
+                                             "en":  "Linux 4.7.1 — precise Linux packages and repository alignment: upgraded .deb packaging (precise Debian/Ubuntu dependencies, md5sums, DEP-5 copyright), added native .rpm packaging (Fedora/RHEL/openSUSE) with RPM support in UpdateService and download statistics, upgraded .AppImage (embedded AppStream metadata) and Portable .tar.gz (install-desktop-entry.sh and README-PORTABLE.txt), added Arch PKGBUILD, Flatpak manifest, and AGENTS.md, and updated GitHub Actions CI to read version metadata dynamically from version.json."
+                                         }
+                                     ]
+                     },
                      {
                          "version":  "4.7.0",
                          "releaseDate":  "2026-12-29",
